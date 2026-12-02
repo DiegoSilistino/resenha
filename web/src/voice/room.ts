@@ -92,7 +92,7 @@ export async function joinVoice(channelId: string): Promise<void> {
       adaptiveStream: { pixelDensity: "screen" },
       dynacast: true,
       // Mixagem via Web Audio: permite volume individual acima de 100%.
-      webAudioMix: true,
+      webAudioMix: { audioContext: callMixer() },
       audioCaptureDefaults: micOptions(),
       audioOutput: s.speakerDeviceId ? { deviceId: s.speakerDeviceId } : undefined,
       publishDefaults: {
@@ -181,6 +181,8 @@ export async function leaveVoice({ sound = true }: { sound?: boolean } = {}): Pr
 function resetCallState() {
   useUi.getState().setShareDialogOpen(false);
   stopPing();
+  mixerPauseReported = false;
+  void mixer?.suspend().catch(() => undefined); // fora da chamada o mixer não gasta bateria
   setV((s) => ({
     status: "idle",
     channelId: null,
@@ -475,8 +477,45 @@ export function applyVolumes() {
 
 /** Alguns navegadores bloqueiam áudio até um clique: chamado pelo botão "Ativar som". */
 export async function unlockAudio(): Promise<void> {
+  // iPhone: depois de uma interrupção o mixer fica "interrupted", que o startAudio do LiveKit não religa
+  await mixer?.resume().catch(() => undefined);
   await room?.startAudio();
   setV({ audioBlocked: room ? !room.canPlaybackAudio : false });
+}
+
+/**
+ * Mixer do som dos outros. É nosso, e não do LiveKit, porque o celular o pausa no meio da chamada
+ * (tela apagada, outro app tocando, notificação, ligação) e o LiveKit não religa: a chamada seguia
+ * conectada e muda. Um só para a página toda; fora da chamada fica suspenso.
+ */
+let mixer: AudioContext | null = null;
+let mixerPauseReported = false;
+
+function callMixer(): AudioContext {
+  if (!mixer) {
+    mixer = new AudioContext({ latencyHint: "interactive" });
+    mixer.addEventListener("statechange", () => void wakeMixer());
+    document.addEventListener("visibilitychange", () => void wakeMixer());
+  }
+  return mixer;
+}
+
+/** Religa o mixer parado no meio da chamada; se o navegador exigir um toque, aparece o "Ativar som". */
+async function wakeMixer(): Promise<void> {
+  const ctx = mixer;
+  // antes de conectar, o suspenso é o nosso (da chamada anterior) e o LiveKit religa ao entrar
+  if (!room || !established.has(room) || !ctx || ctx.state === "running" || ctx.state === "closed") return;
+  if (!mixerPauseReported) {
+    mixerPauseReported = true;
+    reportError("voz", "O aparelho pausou o som da chamada", undefined, {
+      estado: ctx.state,
+      paginaVisivel: document.visibilityState === "visible",
+      app: desktop ? "desktop" : "navegador",
+    });
+  }
+  await unlockAudio().catch(() => undefined);
+  // pelo mixer, não pelo LiveKit: ele dá o som por liberado mesmo com o mixer ainda "interrupted"
+  if (room) setV({ audioBlocked: (ctx.state as AudioContextState) !== "running" });
 }
 
 // ---------------------------------------------------------------- microfone
