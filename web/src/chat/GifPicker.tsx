@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Search, Star, TrendingUp } from "lucide-react";
 import type { GifCategories, GifResult } from "@resenha/shared";
@@ -162,7 +162,7 @@ export function GifPicker({ anchor, onPick, onClose }: Props) {
                 {col.map((g) => (
                   <div key={g.id} className="gif-item">
                     <button type="button" className="gif-pick" onClick={() => onPick(g)} title={g.title} aria-label={g.title}>
-                      <video src={g.previewUrl} autoPlay loop muted playsInline style={{ aspectRatio: `${g.width} / ${g.height}` }} />
+                      <VisiblePreview src={g.previewUrl} style={{ aspectRatio: `${g.width} / ${g.height}` }} />
                     </button>
                     <button
                       type="button"
@@ -196,11 +196,30 @@ export function GifPicker({ anchor, onPick, onClose }: Props) {
   );
 }
 
+/**
+ * Prévia que só baixa e toca enquanto aparece no painel: com todas tocando juntas, abrir o seletor
+ * no 4G baixava a página inteira (24 vídeos e os quadrinhos) e gastava bateria.
+ */
+function VisiblePreview({ src, style }: { src: string; style?: CSSProperties }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) void el.play().catch(() => undefined);
+      else el.pause();
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <video ref={ref} src={src} loop muted playsInline preload="none" style={style} aria-hidden="true" />;
+}
+
 /** Quadrinho da tela inicial: um GIF de fundo, escurecido, com o nome por cima (como no Discord). */
 function Tile({ label, icon, gif, tone, onClick }: { label: string; icon?: ReactNode; gif: GifResult | null; tone?: "fav"; onClick(): void }) {
   return (
     <button type="button" className="gif-tile" data-tone={tone} onClick={onClick}>
-      {gif && <video src={gif.previewUrl} autoPlay loop muted playsInline aria-hidden="true" />}
+      {gif && <VisiblePreview src={gif.previewUrl} />}
       <span className="gif-tile-label">
         {icon}
         {label}

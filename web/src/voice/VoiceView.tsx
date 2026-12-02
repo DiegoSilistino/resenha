@@ -404,12 +404,20 @@ function SpeakerControl({ connected }: { connected: boolean }) {
   const [route, setRoute] = useState<{ speaker: string; earpiece: string; headset: boolean } | null>(null);
   useEffect(() => {
     if (!connected || !/Android/.test(navigator.userAgent)) return;
+    let hadHeadset = false;
     const refresh = () =>
       void listDevices("audioinput").then((mics) => {
         const speaker = mics.find((d) => /speaker/i.test(d.label))?.deviceId;
         const earpiece = mics.find((d) => /earpiece/i.test(d.label))?.deviceId;
         const headset = mics.some((d) => /wired|bluetooth|usb/i.test(d.label));
         setRoute(speaker && earpiece ? { speaker, earpiece, headset } : null);
+        // Fone conectado (no começo da chamada ou no meio): o som vai para ele, como num app de ligação,
+        // mesmo que o viva-voz ou o fone do celular tenham ficado salvos de antes.
+        const s = useSettings.getState();
+        if (headset && !hadHeadset && s.micDeviceId && (s.micDeviceId === speaker || s.micDeviceId === earpiece)) {
+          s.set({ micDeviceId: null });
+        }
+        hadHeadset = headset;
       });
     refresh();
     navigator.mediaDevices.addEventListener("devicechange", refresh); // fone conectado no meio da chamada
