@@ -34,7 +34,7 @@ import { micChainConfig, micOptions } from "./controller.ts";
 import { MicProcessor } from "./gate/processor.ts";
 import { useVoice } from "./state.ts";
 import { participantVolumes } from "./volumes.ts";
-import { linkSnapshot, parsePing, type LinkTotals, type StatLike } from "./quality.ts";
+import { callStats, linkSnapshot, parsePing, type LinkTotals, type StatLike } from "./quality.ts";
 import { CallEncryption, e2eeSupported } from "./e2ee.ts";
 
 const setV = useVoice.setState;
@@ -266,12 +266,13 @@ async function roomStats(r: Room): Promise<StatLike[]> {
   const remote = [...r.remoteParticipants.values()]
     .map((p) => p.getTrackPublication(Track.Source.Microphone)?.track)
     .find(Boolean);
-  const merged = new Map<string, StatLike>();
-  for (const track of [r.localParticipant.getTrackPublication(Track.Source.Microphone)?.track, remote]) {
-    const report = await track?.getRTCStatsReport().catch(() => undefined);
-    report?.forEach((s: StatLike) => merged.set(s.id, s));
-  }
-  return [...merged.values()];
+  const [sending = [], receiving = []] = await Promise.all(
+    [r.localParticipant.getTrackPublication(Track.Source.Microphone)?.track, remote].map(async (track) => {
+      const report = await track?.getRTCStatsReport().catch(() => undefined);
+      return report ? ([...report.values()] as StatLike[]) : [];
+    }),
+  );
+  return callStats(sending, receiving);
 }
 
 async function watchSignal(r: Room): Promise<void> {
@@ -298,6 +299,8 @@ async function watchSignal(r: Room): Promise<void> {
     envioKbps: snap.upKbps,
     pessoas: r.remoteParticipants.size + 1,
     transmitindoTela: r.localParticipant.isScreenShareEnabled,
+    // no celular, tela apagada ou outro app na frente costuma parar o microfone sem cair a rede
+    paginaVisivel: document.visibilityState === "visible",
     app: desktop ? "desktop" : "navegador",
   });
 }

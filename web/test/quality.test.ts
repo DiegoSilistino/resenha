@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linkSnapshot, parsePing, qualityInfo } from "../src/voice/quality.ts";
+import { callStats, linkSnapshot, parsePing, qualityInfo } from "../src/voice/quality.ts";
 
 describe("ping que chega pela sala", () => {
   const bytes = (s: string) => new TextEncoder().encode(s);
@@ -32,6 +32,18 @@ describe("resumo da conexão para o relatório de sinal ruim", () => {
     expect(linkSnapshot(stats(1, 0, 1, 0, 0, { candidateType: "relay", protocol: "udp", relayProtocol: "tcp" }), null, 5).path).toBe("TURN (tcp)");
     expect(linkSnapshot(stats(1, 0, 1, 0, 0, { candidateType: "host", protocol: "tcp" }), null, 5).path).toBe("TCP direto");
     expect(linkSnapshot([], null, 5).path).toBe("desconhecido");
+  });
+
+  it("caminho, ping e envio vêm da conexão do microfone, mesmo com ids repetidos na de recebimento", () => {
+    const receiving = [
+      { type: "transport", id: "T", selectedCandidatePairId: "P2" },
+      { type: "candidate-pair", id: "P2", localCandidateId: "L2", currentRoundTripTime: 0.5, bytesSent: 625 },
+      { type: "local-candidate", id: "L2", candidateType: "relay", protocol: "tcp" },
+      { type: "inbound-rtp", id: "I", packetsReceived: 2000, packetsLost: 0, jitter: 0.003 },
+    ];
+    const sending = stats(1000, 0, 0, 0, 625_000).filter((s) => s.type !== "inbound-rtp");
+    const s = linkSnapshot(callStats(sending, receiving), null, 5);
+    expect(s).toMatchObject({ path: "UDP direto", rttMs: 19, upKbps: 1000, downJitterMs: 3 });
   });
 });
 

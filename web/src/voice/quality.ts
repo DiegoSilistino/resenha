@@ -55,6 +55,15 @@ export interface LinkSnapshot {
   totals: LinkTotals;
 }
 
+/**
+ * Junta as estatísticas do envio (as do microfone) e do recebimento (o som de outra pessoa). São duas
+ * conexões com os mesmos ids (o Chrome chama as duas de "T01"): do recebimento só entra o inbound-rtp,
+ * senão o caminho, o ping e o envio acabam sendo os da conexão errada.
+ */
+export function callStats(sending: StatLike[], receiving: StatLike[]): StatLike[] {
+  return [...sending, ...receiving.filter((s) => s.type === "inbound-rtp")];
+}
+
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 const pct = (lost: number, total: number) => (total > 0 ? Math.round((Math.max(0, lost) / total) * 1000) / 10 : 0);
 
