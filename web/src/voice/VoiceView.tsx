@@ -395,26 +395,35 @@ function ControlBar({ channelId, watch }: { channelId: string; watch: WatchVisib
 
 /**
  * Viva-voz (Android): o Chrome decide por onde sai o som da chamada pelo "microfone" escolhido,
- * que lá vem como "Speakerphone" (alto-falante) ou "Headset earpiece" (o fone de ouvido do celular).
- * Desligar volta ao padrão, que segue para o fone com fio ou Bluetooth quando houver.
+ * que lá vem como "Speakerphone" (alto-falante), "Headset earpiece" (o fone de ouvido do celular),
+ * "Wired headset", "Bluetooth headset" ou "USB audio". No padrão ele usa o fone conectado e, sem fone,
+ * o alto-falante: por isso a chamada já começa no viva-voz.
  */
 function SpeakerControl({ connected }: { connected: boolean }) {
   const micId = useSettings((s) => s.micDeviceId);
-  const [speakerId, setSpeakerId] = useState<string | null>(null);
+  const [route, setRoute] = useState<{ speaker: string; earpiece: string; headset: boolean } | null>(null);
   useEffect(() => {
     if (!connected || !/Android/.test(navigator.userAgent)) return;
-    void listDevices("audioinput").then((mics) => {
-      const speaker = mics.find((d) => /speaker/i.test(d.label));
-      setSpeakerId(speaker && mics.some((d) => /earpiece/i.test(d.label)) ? speaker.deviceId : null);
-    });
+    const refresh = () =>
+      void listDevices("audioinput").then((mics) => {
+        const speaker = mics.find((d) => /speaker/i.test(d.label))?.deviceId;
+        const earpiece = mics.find((d) => /earpiece/i.test(d.label))?.deviceId;
+        const headset = mics.some((d) => /wired|bluetooth|usb/i.test(d.label));
+        setRoute(speaker && earpiece ? { speaker, earpiece, headset } : null);
+      });
+    refresh();
+    navigator.mediaDevices.addEventListener("devicechange", refresh); // fone conectado no meio da chamada
+    return () => navigator.mediaDevices.removeEventListener("devicechange", refresh);
   }, [connected]);
-  if (!speakerId) return null;
-  const on = micId === speakerId;
+  if (!route) return null;
+  const on = micId === route.speaker || (!micId && !route.headset);
+  // Desligar com fone conectado volta ao padrão (o fone); sem fone, vai para o fone de ouvido do celular.
+  const next = on ? (route.headset ? null : route.earpiece) : route.speaker;
   return (
     <ControlButton
       label={on ? "Desligar viva-voz" : "Ligar viva-voz"}
       active={on}
-      onClick={() => useSettings.getState().set({ micDeviceId: on ? null : speakerId })}
+      onClick={() => useSettings.getState().set({ micDeviceId: next })}
     >
       <Volume2 />
     </ControlButton>
