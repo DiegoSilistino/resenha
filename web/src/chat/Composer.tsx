@@ -6,7 +6,8 @@ import { lazyChunk } from "../lib/chunks.ts";
 import { formatBytes, formatDuration } from "../lib/format.ts";
 import { realtime } from "../lib/realtime.ts";
 import { displayNameOf, useApp } from "../state/app.ts";
-import { rememberEmoji, useSettings } from "../state/settings.ts";
+import { rememberEmoji } from "../state/settings.ts";
+import { micOptions } from "../voice/controller.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 import { EmojiPicker } from "./EmojiPicker.tsx";
@@ -161,8 +162,15 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
     recorder.current = opening;
     let stream: MediaStream;
     try {
-      const mic = useSettings.getState().micDeviceId;
-      stream = await navigator.mediaDevices.getUserMedia({ audio: mic ? { deviceId: { ideal: mic } } : true });
+      // o mesmo microfone e ajustes da chamada; o aparelho tem de ser "exact": com "ideal" o Chrome
+      // fica com o padrão do Windows (ex.: um headset desligado) e o áudio sai mudo
+      const { deviceId, ...processing } = micOptions();
+      const open = (id?: string) =>
+        navigator.mediaDevices.getUserMedia({ audio: { ...processing, ...(id ? { deviceId: { exact: id } } : {}) } });
+      // o microfone salvo pode ter sido desconectado: aí vai o padrão
+      stream = await open(deviceId).catch((err: unknown) =>
+        deviceId && (err as Error).name === "OverconstrainedError" ? open() : Promise.reject(err),
+      );
     } catch {
       if (recorder.current === opening) recorder.current = null;
       toast.error("Não deu para usar o microfone. Libere o microfone para o Resenha e tente de novo.");
