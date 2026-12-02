@@ -2126,7 +2126,8 @@ img.roda-badge {
 .voice-play:hover {
   filter: brightness(1.08);
 }
-.voice-body {
+/* não é .voice-body: esse nome já é o corpo da tela da chamada (o tocador desmontava a chamada) */
+.voice-note-body {
   flex: 1;
   min-width: 0;
   display: flex;

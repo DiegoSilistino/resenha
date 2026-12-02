@@ -206,7 +206,7 @@ export function AudioAttachment({ a }: { a: Attachment }) {
       <button type="button" className="voice-play" onClick={toggle} aria-label={playing ? "Pausar" : "Tocar"}>
         {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
       </button>
-      <div className="voice-body">
+      <div className="voice-note-body">
         <div className="voice-wave">
           {bars.map((h, i) => (
             <span key={i} style={{ height: `${Math.round(h * 100)}%` }} data-played={i < played || undefined} />
