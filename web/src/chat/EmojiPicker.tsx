@@ -67,7 +67,8 @@ export function EmojiPicker({ anchor, onPick, onClose }: Props) {
       <label className="emoji-search">
         <Search size={16} aria-hidden="true" />
         <input
-          autoFocus
+          // no celular o teclado cobriria os emojis: lá a busca só abre quando a pessoa toca nela
+          autoFocus={!matchMedia("(hover: none)").matches}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar (ex.: risada, fogo, coração)"

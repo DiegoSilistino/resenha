@@ -66,6 +66,14 @@ textarea {
   font: inherit;
   color: inherit;
 }
+/* iPhone: campo com fonte menor que 16px faz o Safari dar zoom na tela ao tocar nele */
+@supports (-webkit-touch-callout: none) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
 
 a {
   color: var(--accent);
@@ -2920,6 +2928,14 @@ img.roda-badge {
 .tile-volume:focus-within,
 .tile-volume[data-open] {
   opacity: 1;
+}
+/* no toque não há "passar o mouse": invisíveis, esses botões eram tocados sem querer e ninguém os achava */
+@media (hover: none) {
+  .voice-chat-link,
+  .room-edit,
+  .tile-volume {
+    opacity: 1;
+  }
 }
 .tile-volume .icon-btn {
   background: rgb(12 12 14 / 0.78);
