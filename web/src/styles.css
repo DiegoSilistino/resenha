@@ -2098,12 +2098,12 @@ img.roda-badge {
 .attachment-file:hover {
   border-color: var(--muted);
 }
-/* áudio no chat (como no WhatsApp): tocar, o desenho do áudio e o tempo */
+/* áudio no chat (como no WhatsApp): tocar, o desenho do áudio, o tempo e o volume */
 .voice-note {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: min(340px, 100%);
+  width: min(420px, 100%);
   padding: 8px 14px 8px 8px;
   border-radius: 26px;
   border: 1px solid var(--line);
@@ -2176,6 +2176,21 @@ img.roda-badge {
   font: 500 12px var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--muted);
+}
+.voice-note .voice-mute {
+  flex: none;
+  margin: 0 -6px 0 -4px;
+  color: var(--muted);
+}
+.voice-volume {
+  flex: none;
+  width: 64px;
+  accent-color: var(--accent);
+}
+@media (max-width: 760px) {
+  .voice-volume {
+    display: none;
+  }
 }
 .voice-file {
   display: flex;

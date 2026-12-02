@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
-import { Download, ExternalLink, Pause, Play, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Download, ExternalLink, Pause, Play, Volume2, VolumeX, X, ZoomIn, ZoomOut } from "lucide-react";
 import type { Attachment } from "@resenha/shared";
 import { Modal } from "../components/Modal.tsx";
 import { formatBytes, formatDuration } from "../lib/format.ts";
@@ -164,12 +164,15 @@ function loadWave(url: string) {
   return wave;
 }
 
+// o volume escolhido vale para os próximos áudios desta sessão
+let lastVolume = 1;
+
 // shortcut: o áudio gravado no chat é reconhecido pelo nome que o Composer dá; para distinguir de verdade, marcar o anexo no servidor
 const isVoiceNote = (a: Attachment) => /^Áudio\.\w+$/.test(a.filename);
 
 /**
- * Áudio no chat (como no WhatsApp): tocar, o desenho do áudio (clique ou arraste nele para pular) e o
- * tempo. Áudio gravado no chat não mostra nome nem tamanho; arquivo de áudio enviado mostra, com o baixar.
+ * Áudio no chat (como no WhatsApp): tocar, o desenho do áudio (clique ou arraste nele para pular), o
+ * tempo e o volume. Áudio gravado no chat não mostra nome nem tamanho; arquivo de áudio enviado mostra, com o baixar.
  */
 export function AudioAttachment({ a }: { a: Attachment }) {
   const ref = useRef<HTMLAudioElement>(null);
@@ -179,6 +182,16 @@ export function AudioAttachment({ a }: { a: Attachment }) {
   const [bars, setBars] = useState(FLAT_WAVE);
   /** Pulou para o fim só para o navegador medir a duração (webm sem duração). */
   const measuring = useRef(false);
+  const [volume, setVolume] = useState(lastVolume);
+  const [muted, setMuted] = useState(false);
+
+  // curva perceptual, como nos sons do app: 50% no controle soa como metade
+  const apply = (v: number, mute: boolean) => {
+    const el = ref.current;
+    if (!el) return;
+    el.volume = v ** 2;
+    el.muted = mute;
+  };
 
   useEffect(() => {
     if (a.size > WAVE_MAX_BYTES) return;
@@ -242,6 +255,36 @@ export function AudioAttachment({ a }: { a: Attachment }) {
       <span className="voice-time">
         {playing || time > 0 ? formatDuration(time) : duration ? formatDuration(duration) : "--:--"}
       </span>
+      <button
+        type="button"
+        className="icon-btn voice-mute"
+        onClick={() => {
+          setMuted(!muted);
+          apply(volume, !muted);
+        }}
+        aria-label={muted ? "Ligar o som" : "Silenciar"}
+        title={muted ? "Ligar o som" : "Silenciar"}
+      >
+        {muted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
+      </button>
+      {/* no celular some (não cabe ao lado do desenho): lá o volume é o dos botões do aparelho */}
+      <input
+        type="range"
+        className="voice-volume"
+        min={0}
+        max={1}
+        step={0.01}
+        value={muted ? 0 : volume}
+        aria-label="Volume"
+        aria-valuetext={`${Math.round((muted ? 0 : volume) * 100)}%`}
+        onChange={(e) => {
+          const v = Number(e.target.value);
+          lastVolume = v;
+          setVolume(v);
+          setMuted(false);
+          apply(v, false);
+        }}
+      />
       <audio
         ref={ref}
         src={a.url}
@@ -254,6 +297,7 @@ export function AudioAttachment({ a }: { a: Attachment }) {
             el.currentTime = 1e101;
           }
           setDuration((d) => (Number.isFinite(el.duration) ? el.duration : d));
+          apply(volume, muted);
           // toca na saída de som escolhida nas configurações (fone, caixa…), como as chamadas
           const sink = useSettings.getState().speakerDeviceId;
           if (sink && "setSinkId" in el) void el.setSinkId(sink).catch(() => undefined);
