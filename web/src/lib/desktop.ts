@@ -39,6 +39,36 @@ export const DESKTOP_DOWNLOAD_URL = "https://github.com/DiegoSilistino/resenha/r
 /** Oferece o download no Windows, fora do próprio app. */
 export const offerDesktopApp = !desktop && typeof navigator !== "undefined" && /Windows/.test(navigator.userAgent);
 
+/** iPhone e iPad (o iPad se apresenta como Mac, mas tem toque). Lá só se instala pelo menu Compartilhar. */
+export const isIos =
+  typeof navigator !== "undefined" &&
+  (/iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+
+/** Celular no navegador: oferece instalar o site como app (some quando já está aberto como app). */
+export const offerPhoneApp =
+  typeof navigator !== "undefined" &&
+  (isIos || /Android/.test(navigator.userAgent)) &&
+  !matchMedia("(display-mode: standalone)").matches &&
+  !(navigator as { standalone?: boolean }).standalone;
+
+/** O Chrome do Android entrega aqui o pedido de instalação; guardado para o botão do topo. */
+let installPrompt: (Event & { prompt(): Promise<unknown> }) | null = null;
+if (offerPhoneApp) {
+  addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault(); // sem a faixa automática do Chrome: quem instala é o botão
+    installPrompt = e as typeof installPrompt;
+  });
+}
+
+/** Abre a instalação do navegador. false: ele não oferece (iPhone, Firefox...) e cabe mostrar o passo a passo. */
+export async function installPhoneApp(): Promise<boolean> {
+  if (!installPrompt) return false;
+  const prompt = installPrompt;
+  installPrompt = null; // cada pedido só abre uma vez
+  await prompt.prompt();
+  return true;
+}
+
 /** Clique numa notificação: no app, a janela pode estar escondida na bandeja. */
 export function focusApp(): void {
   desktop?.show(true);
