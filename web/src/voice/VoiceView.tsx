@@ -13,6 +13,7 @@ import {
   Tv,
   Video,
   VideoOff,
+  Volume2,
 } from "lucide-react";
 import { Track } from "livekit-client";
 import { useLocation } from "react-router";
@@ -32,6 +33,7 @@ import { Captions } from "./Captions.tsx";
 import {
   joinVoice,
   leaveVoice,
+  listDevices,
   roomParticipants,
   toggleCamera,
   toggleDeafen,
@@ -348,6 +350,7 @@ function ControlBar({ channelId, watch }: { channelId: string; watch: WatchVisib
       <ControlButton label={deafened ? "Voltar a ouvir" : "Ensurdecer"} danger={deafened} onClick={toggleDeafen}>
         {deafened ? <HeadphoneOff /> : <Headphones />}
       </ControlButton>
+      <SpeakerControl connected={connected} />
       {canScreen && (
         <ControlButton
           label={sharing ? "Parar de compartilhar a tela" : "Compartilhar a tela"}
@@ -387,6 +390,34 @@ function ControlBar({ channelId, watch }: { channelId: string; watch: WatchVisib
         <span className="control-text">Sair da call</span>
       </ControlButton>
     </div>
+  );
+}
+
+/**
+ * Viva-voz (Android): o Chrome decide por onde sai o som da chamada pelo "microfone" escolhido,
+ * que lá vem como "Speakerphone" (alto-falante) ou "Headset earpiece" (o fone de ouvido do celular).
+ * Desligar volta ao padrão, que segue para o fone com fio ou Bluetooth quando houver.
+ */
+function SpeakerControl({ connected }: { connected: boolean }) {
+  const micId = useSettings((s) => s.micDeviceId);
+  const [speakerId, setSpeakerId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!connected || !/Android/.test(navigator.userAgent)) return;
+    void listDevices("audioinput").then((mics) => {
+      const speaker = mics.find((d) => /speaker/i.test(d.label));
+      setSpeakerId(speaker && mics.some((d) => /earpiece/i.test(d.label)) ? speaker.deviceId : null);
+    });
+  }, [connected]);
+  if (!speakerId) return null;
+  const on = micId === speakerId;
+  return (
+    <ControlButton
+      label={on ? "Desligar viva-voz" : "Ligar viva-voz"}
+      active={on}
+      onClick={() => useSettings.getState().set({ micDeviceId: on ? null : speakerId })}
+    >
+      <Volume2 />
+    </ControlButton>
   );
 }
 

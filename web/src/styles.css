@@ -3242,6 +3242,7 @@ img.roda-badge {
 /* "Sair da call": a única pílula com texto */
 .control-btn:has(.control-text) {
   align-items: center;
+  justify-content: center;
   width: auto;
   display: flex;
   gap: 8px;

@@ -765,7 +765,9 @@ useSettings.subscribe((s, prev) => {
     );
   }
   // Reiniciar o microfone também reconstrói a cadeia (o LiveKit chama restart no processador).
+  // Microfone de volta ao "Padrão" (ou viva-voz desligado): não há id para trocar, então reinicia sem id.
   if (
+    (s.micDeviceId !== prev.micDeviceId && !s.micDeviceId) ||
     s.noiseMode !== prev.noiseMode ||
     s.echoCancellation !== prev.echoCancellation ||
     s.autoGainControl !== prev.autoGainControl
