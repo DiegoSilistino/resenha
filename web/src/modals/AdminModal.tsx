@@ -67,15 +67,6 @@ export function AdminModal() {
   );
 }
 
-async function copy(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.info("Link copiado.");
-  } catch {
-    prompt("Copie o link:", text);
-  }
-}
-
 const EXPIRY_OPTIONS = [
   { label: "1 dia", hours: 24 },
   { label: "3 dias", hours: 72 },
@@ -114,6 +105,18 @@ function InvitesTab() {
       load();
     } catch (err) {
       toast.fromError(err);
+    }
+  }
+
+  // Sem área de transferência: o link vai para o quadro em destaque para selecionar e copiar
+  // (o prompt() do navegador não existe no app do Windows e não aparecia nada).
+  async function copy(invite: InviteWithUrl) {
+    try {
+      await navigator.clipboard.writeText(invite.url);
+      toast.info("Link copiado.");
+    } catch {
+      setLatest(invite);
+      toast.error("Não deu para copiar. O link está em destaque acima: selecione e copie.");
     }
   }
 
@@ -171,7 +174,7 @@ function InvitesTab() {
         <div className="callout invite-latest">
           <span>Mande este link para quem você quer convidar:</span>
           <code>{latest.url}</code>
-          <button type="button" className="btn btn-small" onClick={() => void copy(latest.url)}>
+          <button type="button" className="btn btn-small" onClick={() => void copy(latest)}>
             <Copy size={14} aria-hidden="true" /> Copiar link
           </button>
         </div>
@@ -193,7 +196,7 @@ function InvitesTab() {
                   {i.expiresAt ? `Vale até ${formatFull(i.expiresAt)}.` : "Não expira."}
                 </span>
               </div>
-              <button type="button" className="icon-btn" onClick={() => void copy(i.url)} aria-label="Copiar link">
+              <button type="button" className="icon-btn" onClick={() => void copy(i)} aria-label="Copiar link">
                 <Copy size={16} />
               </button>
               <button
