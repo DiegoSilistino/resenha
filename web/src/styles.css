@@ -2148,6 +2148,23 @@ img.roda-badge {
   object-fit: contain;
   border-radius: var(--r-md);
 }
+/* zoom: a moldura corta a foto ampliada; os gestos de toque ficam com o app, não com a página */
+.lightbox-zoom {
+  overflow: hidden;
+  border-radius: var(--r-md);
+  touch-action: none;
+  user-select: none;
+}
+.lightbox-zoom[data-zoomed] {
+  cursor: grab;
+}
+.lightbox-zoom img {
+  transform-origin: 0 0;
+}
+.lightbox figcaption .link-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .lightbox-close {
   position: absolute;
   top: 0;

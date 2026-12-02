@@ -1,10 +1,11 @@
-import { useRef, useState, type MouseEvent } from "react";
-import { Download, ExternalLink, FileAudio, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { Download, ExternalLink, FileAudio, Pause, Play, Volume2, VolumeX, X, ZoomIn, ZoomOut } from "lucide-react";
 import type { Attachment } from "@resenha/shared";
 import { Modal } from "../components/Modal.tsx";
 import { formatBytes, formatDuration } from "../lib/format.ts";
 import { useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
+import { NO_ZOOM, panBy, zoomAt, type ZoomView } from "./zoom.ts";
 
 /** Foto do chat: clicar abre ampliada aqui mesmo (como no Discord); Ctrl+clique ou o botão do meio ainda abrem outra aba. */
 export function ImageAttachment({ a }: { a: Attachment }) {
@@ -22,20 +23,121 @@ export function ImageAttachment({ a }: { a: Attachment }) {
       {open && (
         <Modal title={a.filename} onClose={() => setOpen(false)} bare>
           <figure className="lightbox">
-            <div className="lightbox-frame">
-              <img src={a.url} alt={a.filename} />
-              <button type="button" className="lightbox-close" onClick={() => setOpen(false)} aria-label="Fechar" title="Fechar (Esc)">
-                <X size={20} />
-              </button>
-            </div>
-            <figcaption>
-              <a href={a.url} target="_blank" rel="noreferrer">
-                <ExternalLink size={14} aria-hidden="true" /> Abrir no navegador
-              </a>
-            </figcaption>
+            <ZoomableImage src={a.url} alt={a.filename} onClose={() => setOpen(false)} />
           </figure>
         </Modal>
       )}
+    </>
+  );
+}
+
+const ZOOM_STEP = 1.5;
+const DOUBLE_TAP_MS = 300;
+
+/** Foto ampliada com zoom: rodinha, pinça com dois dedos, arrastar para mover e duplo clique (ou toque) para alternar. */
+function ZoomableImage({ src, alt, onClose }: { src: string; alt: string; onClose(): void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<ZoomView>(NO_ZOOM);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const tap = useRef({ t: 0, x: 0, y: 0, moved: false });
+
+  /** Aplica uma mudança com o tamanho da moldura e o ponto (da tela) convertido para dentro dela. */
+  const change = (f: (v: ZoomView, px: number, py: number, w: number, h: number) => ZoomView, cx?: number, cy?: number) => {
+    const r = box.current?.getBoundingClientRect();
+    if (!r) return;
+    setView((v) => f(v, (cx ?? r.left + r.width / 2) - r.left, (cy ?? r.top + r.height / 2) - r.top, r.width, r.height));
+  };
+
+  // Rodinha do mouse: ouvinte nativo (não passivo) para a página não rolar junto.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      const factor = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+      setView((v) => zoomAt(v, factor, e.clientX - r.left, e.clientY - r.top, r.width, r.height));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 1) tap.current.moved = false;
+  };
+
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const ps = pointers.current;
+    const prev = ps.get(e.pointerId);
+    if (!prev) return;
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    if (Math.abs(dx) + Math.abs(dy) > 2) tap.current.moved = true;
+    const other = [...ps].find(([id]) => id !== e.pointerId)?.[1];
+    if (other) {
+      // pinça: zoom pela mudança de distância entre os dedos, em volta do meio deles, e o meio arrasta
+      const before = Math.hypot(prev.x - other.x, prev.y - other.y);
+      const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+      const midX = (prev.x + other.x) / 2;
+      const midY = (prev.y + other.y) / 2;
+      if (before > 0) change((v, px, py, w, h) => panBy(zoomAt(v, after / before, px, py, w, h), dx / 2, dy / 2, w, h), midX, midY);
+    } else {
+      change((v, _px, _py, w, h) => panBy(v, dx, dy, w, h));
+    }
+    ps.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  };
+
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const wasSingle = pointers.current.size === 1;
+    pointers.current.delete(e.pointerId);
+    if (!wasSingle || tap.current.moved) return;
+    const last = tap.current;
+    const now = e.timeStamp;
+    if (now - last.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30) {
+      change((v, px, py, w, h) => (v.scale > 1 ? NO_ZOOM : zoomAt(v, 2.5, px, py, w, h)), e.clientX, e.clientY);
+      tap.current = { t: 0, x: 0, y: 0, moved: false };
+    } else {
+      tap.current = { t: now, x: e.clientX, y: e.clientY, moved: false };
+    }
+  };
+
+  const zoomed = view.scale > 1;
+  return (
+    <>
+      <div className="lightbox-frame">
+        <div
+          ref={box}
+          className="lightbox-zoom"
+          data-zoomed={zoomed || undefined}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        >
+          <img
+            src={src}
+            alt={alt}
+            draggable={false}
+            style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
+          />
+        </div>
+        <button type="button" className="lightbox-close" onClick={onClose} aria-label="Fechar" title="Fechar (Esc)">
+          <X size={20} />
+        </button>
+      </div>
+      <figcaption>
+        <button type="button" className="link-btn" onClick={() => change((v, px, py, w, h) => zoomAt(v, 1 / ZOOM_STEP, px, py, w, h))} disabled={!zoomed}>
+          <ZoomOut size={14} aria-hidden="true" /> Diminuir
+        </button>
+        <button type="button" className="link-btn" onClick={() => change((v, px, py, w, h) => zoomAt(v, ZOOM_STEP, px, py, w, h))}>
+          <ZoomIn size={14} aria-hidden="true" /> Aumentar
+        </button>
+        <a href={src} target="_blank" rel="noreferrer">
+          <ExternalLink size={14} aria-hidden="true" /> Abrir no navegador
+        </a>
+      </figcaption>
     </>
   );
 }
