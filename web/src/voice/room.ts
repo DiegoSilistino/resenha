@@ -31,7 +31,8 @@ import { SpeechCaptioner, type CaptionChunk } from "./speech.ts";
 import { screenQuality, screenShareErrorAdvice, screenShareOptions, type ScreenQualityId } from "./screenQuality.ts";
 import { useUi } from "../state/ui.ts";
 import { micChainConfig, micOptions } from "./controller.ts";
-import { MicProcessor } from "./gate/processor.ts";
+import { currentMicLevel, MicProcessor } from "./gate/processor.ts";
+import { MicSilenceWatch } from "./micSilence.ts";
 import { useVoice } from "./state.ts";
 import { participantVolumes } from "./volumes.ts";
 import { callStats, linkSnapshot, parsePing, type LinkTotals, type StatLike } from "./quality.ts";
@@ -120,6 +121,7 @@ export async function joinVoice(channelId: string): Promise<void> {
     realtime.send({ type: "voice.join", channelId });
     applyVolumes();
     await applyMic();
+    watchMicSilence();
     syncFlags();
     bump();
   } catch (err) {
@@ -181,6 +183,8 @@ export async function leaveVoice({ sound = true }: { sound?: boolean } = {}): Pr
 function resetCallState() {
   useUi.getState().setShareDialogOpen(false);
   stopPing();
+  if (micSilenceTimer) clearInterval(micSilenceTimer);
+  micSilenceTimer = null;
   mixerPauseReported = false;
   void mixer?.suspend().catch(() => undefined); // fora da chamada o mixer não gasta bateria
   setV((s) => ({
@@ -190,6 +194,7 @@ function resetCallState() {
     cameraOn: false,
     pttActive: false,
     audioBlocked: false,
+    micSilent: false,
     speaking: {},
     captions: {},
     pings: {},
@@ -305,6 +310,26 @@ async function watchSignal(r: Room): Promise<void> {
     paginaVisivel: document.visibilityState === "visible",
     app: desktop ? "desktop" : "navegador",
   });
+}
+
+// ---------------------------------------------------------------- microfone sem som (aviso como no Discord)
+
+const micSilence = new MicSilenceWatch();
+let micSilenceTimer: ReturnType<typeof setInterval> | null = null;
+
+function watchMicSilence(): void {
+  micSilence.arm();
+  if (micSilenceTimer) clearInterval(micSilenceTimer);
+  micSilenceTimer = setInterval(() => {
+    const silent = micSilence.step(currentMicLevel()?.level ?? null, micShouldBeLive(), Date.now());
+    if (silent === useVoice.getState().micSilent) return;
+    setV({ micSilent: silent });
+    if (!silent) return;
+    toast.error("Não está saindo som do seu microfone. Confira se ele não está mudo e se é o certo em Configurações → Áudio.");
+    reportError("voz", "Microfone sem som (só silêncio) depois de entrar ou trocar de microfone", undefined, {
+      app: desktop ? "desktop" : "navegador",
+    });
+  }, 1000);
 }
 
 // ---------------------------------------------------------------- eventos da sala
@@ -798,6 +823,15 @@ useSettings.subscribe((s, prev) => {
     gate?.reconfigure();
   }
   if (!r) return;
+  // microfone novo (ou cadeia refeita): volta a conferir se sai som
+  if (
+    s.micDeviceId !== prev.micDeviceId ||
+    s.noiseMode !== prev.noiseMode ||
+    s.echoCancellation !== prev.echoCancellation ||
+    s.autoGainControl !== prev.autoGainControl
+  ) {
+    micSilence.arm();
+  }
   if (s.micDeviceId !== prev.micDeviceId && s.micDeviceId) {
     void r.switchActiveDevice("audioinput", s.micDeviceId).catch((e) => toast.error(deviceErrorMessage(e)));
   }

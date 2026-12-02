@@ -201,6 +201,7 @@ function Stage({ channel }: { channel: Channel }) {
   useVoice((s) => s.version);
   const status = useVoice((s) => s.status);
   const audioBlocked = useVoice((s) => s.audioBlocked);
+  const micSilent = useVoice((s) => s.micSilent);
   const captionsView = useSettings((s) => s.captionsView);
   const watch = useApp((s) => s.watch[channel.id]);
   const visibility = useWatchVisibility(channel.id, watch);
@@ -225,6 +226,11 @@ function Stage({ channel }: { channel: Channel }) {
       {audioBlocked && (
         <button type="button" className="stage-banner stage-banner-action" onClick={() => void unlockAudio()}>
           O navegador bloqueou o som. Clique aqui para ouvir a turma.
+        </button>
+      )}
+      {micSilent && (
+        <button type="button" className="stage-banner stage-banner-action" onClick={() => useUi.getState().setSettingsOpen(true, "audio")}>
+          Não está saindo som do seu microfone. Confira se ele não está mudo e clique aqui para escolher o microfone certo.
         </button>
       )}
 

@@ -24,6 +24,8 @@ export interface VoiceState {
   pttActive: boolean;
   /** O navegador bloqueou o áudio até a pessoa clicar em algo. */
   audioBlocked: boolean;
+  /** Seu microfone só entrega silêncio absoluto desde que você entrou ou trocou de microfone. */
+  micSilent: boolean;
   /** Incrementa a cada mudança na sala, para o React redesenhar. */
   version: number;
   speaking: Record<string, true>;
@@ -51,6 +53,7 @@ export const useVoice = create<VoiceState>()(() => ({
   cameraOn: false,
   pttActive: false,
   audioBlocked: false,
+  micSilent: false,
   version: 0,
   speaking: {},
   captions: {},
