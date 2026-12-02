@@ -142,9 +142,10 @@ export const useSettings = create<Settings>()(
     }),
     {
       name: "resenha-settings",
-      version: 2,
+      version: 3,
       // v2: a redução de ruído padrão passou a ser a do navegador (voz igual à do Discord); quem tinha IA salva muda uma vez
-      migrate: (old, version) => (version < 2 ? { ...(old as Settings), noiseMode: "browser" } : old) as Settings,
+      // v3 (2026-12): de novo, todo mundo volta para a do navegador (sinal ruim num celular com IA); dá para escolher a IA depois
+      migrate: (old, version) => (version < 3 ? { ...(old as Settings), noiseMode: "browser" } : old) as Settings,
     },
   ),
 );
