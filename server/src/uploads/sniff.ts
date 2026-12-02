@@ -15,18 +15,23 @@ const startsWith = (buf: Buffer, bytes: number[], offset = 0) =>
 
 const ascii = (buf: Buffer, start: number, end: number) => buf.subarray(start, end).toString("latin1");
 
-export function sniffMime(head: Buffer): Sniffed {
+/**
+ * `declared` é o tipo que o navegador informou. Ele nunca decide o formato (esse vem dos bytes), só
+ * desempata WebM e MP4, que servem tanto para vídeo quanto para áudio (ex.: áudio gravado no chat).
+ */
+export function sniffMime(head: Buffer, declared = ""): Sniffed {
+  const saysAudio = declared.startsWith("audio/");
   if (startsWith(head, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { mime: "image/png", inline: true };
   if (startsWith(head, [0xff, 0xd8, 0xff])) return { mime: "image/jpeg", inline: true };
   if (ascii(head, 0, 6) === "GIF87a" || ascii(head, 0, 6) === "GIF89a") return { mime: "image/gif", inline: true };
   if (ascii(head, 0, 4) === "RIFF" && ascii(head, 8, 12) === "WEBP") return { mime: "image/webp", inline: true };
-  if (startsWith(head, [0x1a, 0x45, 0xdf, 0xa3])) return { mime: "video/webm", inline: true };
+  if (startsWith(head, [0x1a, 0x45, 0xdf, 0xa3])) return { mime: saysAudio ? "audio/webm" : "video/webm", inline: true };
   if (ascii(head, 4, 8) === "ftyp") {
     const brand = ascii(head, 8, 12);
     // vídeo do iPhone; se o navegador não abrir o codec, o chat mostra o download no lugar
     if (brand === "qt  ") return { mime: "video/quicktime", inline: true };
     if (brand === "M4A ") return { mime: "audio/mp4", inline: true }; // áudio do celular/iTunes
-    return { mime: "video/mp4", inline: true };
+    return { mime: saysAudio ? "audio/mp4" : "video/mp4", inline: true };
   }
   // áudio (mp3, ogg, wav, flac) toca no próprio chat; webm e m4a já caíram nos casos acima
   const audio = audioMime(head);

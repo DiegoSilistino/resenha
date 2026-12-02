@@ -35,7 +35,7 @@ export function registerUploadRoutes(app: FastifyInstance, ctx: AppContext) {
         throw badRequest("Arquivo vazio");
       }
 
-      const sniffed = sniffMime(saved.head);
+      const sniffed = sniffMime(saved.head, file.mimetype);
       const attachment = store.insertAttachment({
         id,
         uploaderId: currentUser(req).id,

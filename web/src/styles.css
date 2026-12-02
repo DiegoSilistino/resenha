@@ -2289,6 +2289,34 @@ img.roda-badge {
   color: var(--faint);
   opacity: 1;
 }
+/* gravando áudio: relógio no lugar da caixa de texto */
+.composer-recording {
+  align-items: center;
+  gap: 10px;
+}
+.recording-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: recording-pulse 1.2s ease-in-out infinite;
+}
+@keyframes recording-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+.recording-time {
+  font: 600 14px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.recording-label {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
 .composer-row > .gif-btn {
   width: auto;
   height: 30px;

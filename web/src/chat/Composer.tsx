@@ -1,12 +1,12 @@
 import { Suspense, useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
-import { Paperclip, SendHorizontal, Smile, Sticker, X } from "lucide-react";
+import { Mic, Paperclip, SendHorizontal, Smile, Sticker, Trash2, X } from "lucide-react";
 import { LIMITS, type Attachment, type Channel } from "@resenha/shared";
 import { api, uploadFile } from "../lib/api.ts";
 import { lazyChunk } from "../lib/chunks.ts";
-import { formatBytes } from "../lib/format.ts";
+import { formatBytes, formatDuration } from "../lib/format.ts";
 import { realtime } from "../lib/realtime.ts";
 import { displayNameOf, useApp } from "../state/app.ts";
-import { rememberEmoji } from "../state/settings.ts";
+import { rememberEmoji, useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 import { EmojiPicker } from "./EmojiPicker.tsx";
@@ -31,9 +31,14 @@ interface Pending {
 
 /** Rascunho por canal: trocar de canal e voltar não perde o texto. */
 const drafts = new Map<string, string>();
-/** Tem texto digitado e não enviado (recarregar a página o perderia). */
-export const hasUnsentDraft = () => [...drafts.values()].some((t) => t.trim() !== "");
+/** Um áudio está sendo gravado. */
+let recordingNow = false;
+/** Tem texto digitado e não enviado, ou um áudio sendo gravado (recarregar a página os perderia). */
+export const hasUnsentDraft = () => recordingNow || [...drafts.values()].some((t) => t.trim() !== "");
 const TYPING_EVERY_MS = 2_500;
+const canRecord = typeof MediaRecorder !== "undefined";
+/** Voz em 48 kbps já soa limpa e sobe rápido pelo celular (o padrão do Chrome é ~128 kbps). */
+const VOICE_BITS_PER_SECOND = 48_000;
 let pendingKey = 0;
 
 export function Composer({ channel, ref, canAttach = true }: { channel: Channel; ref: Ref<ComposerHandle>; canAttach?: boolean }) {
@@ -71,6 +76,18 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
 
   // cancela envios em andamento ao sair do canal
   useEffect(() => () => pendingRef.current.forEach((p) => p.controller.abort()), []);
+
+  /** Áudio em gravação: quando começou (para o relógio) e como parar, enviando ou descartando. */
+  const [recordingSince, setRecordingSince] = useState<number | null>(null);
+  const [now, setNow] = useState(0);
+  const recorder = useRef<{ stop(send: boolean): void } | null>(null);
+  useEffect(() => {
+    if (recordingSince === null) return;
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, [recordingSince]);
+  // sair do canal no meio da gravação descarta o áudio e solta o microfone
+  useEffect(() => () => recorder.current?.stop(false), []);
 
   // Altura automática (até ~10 linhas).
   useEffect(() => {
@@ -134,6 +151,65 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
     } finally {
       setSending(false);
       textarea.current?.focus();
+    }
+  }
+
+  async function startRecording() {
+    if (recorder.current) return;
+    // segura um segundo clique enquanto o microfone abre; sair do canal nesse meio-tempo cancela
+    const opening = { stop: () => void (recorder.current = null) };
+    recorder.current = opening;
+    let stream: MediaStream;
+    try {
+      const mic = useSettings.getState().micDeviceId;
+      stream = await navigator.mediaDevices.getUserMedia({ audio: mic ? { deviceId: { ideal: mic } } : true });
+    } catch {
+      if (recorder.current === opening) recorder.current = null;
+      toast.error("Não deu para usar o microfone. Libere o microfone para o Resenha e tente de novo.");
+      return;
+    }
+    if (recorder.current !== opening) {
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    const rec = new MediaRecorder(stream, { audioBitsPerSecond: VOICE_BITS_PER_SECOND });
+    const chunks: Blob[] = [];
+    let send = false;
+    rec.ondataavailable = (e) => chunks.push(e.data);
+    rec.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop());
+      recordingNow = false;
+      setRecordingSince(null);
+      if (send) void sendVoice(new Blob(chunks, { type: rec.mimeType }));
+    };
+    recorder.current = {
+      stop(s) {
+        send = s;
+        recorder.current = null; // um clique só: o segundo não para de novo
+        if (rec.state !== "inactive") rec.stop();
+      },
+    };
+    recordingNow = true;
+    rec.start();
+    setNow(Date.now());
+    setRecordingSince(Date.now());
+  }
+
+  async function sendVoice(blob: Blob) {
+    if (!blob.size) return;
+    // Chrome e Android gravam webm; iPhone, mp4; Firefox, ogg
+    const type = blob.type.split(";")[0] || "audio/webm";
+    const ext = type.endsWith("mp4") ? "m4a" : type.endsWith("ogg") ? "ogg" : "webm";
+    setSending(true);
+    try {
+      const attachment = await uploadFile(new File([blob], `Áudio.${ext}`, { type }), () => undefined);
+      const { message } = await api.sendMessage(channel.id, "", [attachment.id], replyingId);
+      useApp.getState().upsertMessage(message);
+      cancelReply();
+    } catch (err) {
+      toast.fromError(err, "Não foi possível enviar o áudio");
+    } finally {
+      setSending(false);
     }
   }
 
@@ -231,6 +307,34 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
           ))}
         </ul>
       )}
+      {recordingSince !== null ? (
+        <div className="composer-row composer-recording">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => recorder.current?.stop(false)}
+            aria-label="Descartar áudio"
+            title="Descartar áudio"
+          >
+            <Trash2 size={20} />
+          </button>
+          <span className="recording-dot" aria-hidden="true" />
+          <span className="recording-time" role="timer" aria-label="Tempo gravado">
+            {formatDuration((now - recordingSince) / 1000)}
+          </span>
+          <span className="recording-label">Gravando áudio…</span>
+          <button
+            type="button"
+            className="icon-btn send-btn"
+            onClick={() => recorder.current?.stop(true)}
+            aria-label="Enviar áudio"
+            title="Enviar áudio"
+            autoFocus
+          >
+            <SendHorizontal size={20} />
+          </button>
+        </div>
+      ) : (
       <div className="composer-row">
         {canAttach && (
           <button
@@ -314,17 +418,32 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
         >
           <Smile size={20} />
         </button>
-        <button
-          type="button"
-          className="icon-btn send-btn"
-          disabled={!canSend}
-          onClick={() => void send()}
-          aria-label="Enviar"
-          title={uploading ? "Aguarde o envio dos arquivos" : "Enviar"}
-        >
-          <SendHorizontal size={20} />
-        </button>
+        {/* caixa vazia e sem anexos: o enviar vira gravar áudio (como no WhatsApp) */}
+        {canRecord && canAttach && !text.trim() && pending.length === 0 ? (
+          <button
+            type="button"
+            className="icon-btn send-btn"
+            disabled={sending}
+            onClick={() => void startRecording()}
+            aria-label="Gravar áudio"
+            title={sending ? "Enviando o áudio…" : "Gravar áudio"}
+          >
+            <Mic size={20} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="icon-btn send-btn"
+            disabled={!canSend}
+            onClick={() => void send()}
+            aria-label="Enviar"
+            title={uploading ? "Aguarde o envio dos arquivos" : "Enviar"}
+          >
+            <SendHorizontal size={20} />
+          </button>
+        )}
       </div>
+      )}
       {picker?.kind === "emoji" && (
         <EmojiPicker
           anchor={picker.anchor}

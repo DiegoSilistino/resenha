@@ -238,11 +238,19 @@ export function AudioAttachment({ a }: { a: Attachment }) {
         preload="metadata"
         onLoadedMetadata={(e) => {
           const el = e.currentTarget;
+          // áudio gravado no navegador (webm) vem sem duração: pular para o fim faz o navegador medi-la
+          if (el.duration === Infinity) el.currentTime = 1e101;
           setDuration(Number.isFinite(el.duration) ? el.duration : 0);
           apply(volume, muted);
           // toca na saída de som escolhida nas configurações (fone, caixa…), como as chamadas
           const sink = useSettings.getState().speakerDeviceId;
           if (sink && "setSinkId" in el) void el.setSinkId(sink).catch(() => undefined);
+        }}
+        onDurationChange={(e) => {
+          const el = e.currentTarget;
+          if (!Number.isFinite(el.duration)) return;
+          if (!duration && el.paused) el.currentTime = 0; // volta do fim depois da medição acima
+          setDuration(el.duration);
         }}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onPlay={() => setPlaying(true)}

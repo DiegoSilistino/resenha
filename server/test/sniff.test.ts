@@ -21,4 +21,12 @@ describe("tipo do anexo pelos bytes", () => {
     expect(sniffMime(bytes([0, 0, 0, 0x14], "ftypqt  "))).toEqual({ mime: "video/quicktime", inline: true });
     expect(sniffMime(bytes("<svg onload=alert(1)>"))).toEqual({ mime: "application/octet-stream", inline: false });
   });
+
+  it("WebM e MP4 declarados como áudio (gravados no chat) tocam como áudio; o declarado nunca muda o formato", () => {
+    expect(sniffMime(bytes([0x1a, 0x45, 0xdf, 0xa3]), "audio/webm;codecs=opus")).toEqual({ mime: "audio/webm", inline: true });
+    expect(sniffMime(bytes([0x1a, 0x45, 0xdf, 0xa3]), "video/webm")).toEqual({ mime: "video/webm", inline: true });
+    expect(sniffMime(bytes([0, 0, 0, 0x20], "ftypisom"), "audio/mp4")).toEqual({ mime: "audio/mp4", inline: true });
+    expect(sniffMime(bytes([0, 0, 0, 0x14], "ftypqt  "), "audio/mp4")).toEqual({ mime: "video/quicktime", inline: true });
+    expect(sniffMime(bytes("<svg onload=alert(1)>"), "audio/webm")).toEqual({ mime: "application/octet-stream", inline: false });
+  });
 });
