@@ -8,6 +8,7 @@ import { realtime } from "../lib/realtime.ts";
 import { displayNameOf, useApp } from "../state/app.ts";
 import { rememberEmoji } from "../state/settings.ts";
 import { micOptions } from "../voice/controller.ts";
+import { levelOf } from "./waveform.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 import { EmojiPicker } from "./EmojiPicker.tsx";
@@ -40,6 +41,38 @@ const TYPING_EVERY_MS = 2_500;
 const canRecord = typeof MediaRecorder !== "undefined";
 /** Voz em 48 kbps já soa limpa e sobe rápido pelo celular (o padrão do Chrome é ~128 kbps). */
 const VOICE_BITS_PER_SECOND = 48_000;
+const METER_BARS = 40;
+const METER_EVERY_MS = 80;
+
+/**
+ * Barras do volume do microfone enquanto grava (como no WhatsApp): a mais nova entra pela direita.
+ * Paradas no chão = não está chegando som.
+ */
+function RecordingMeter({ stream, audio }: { stream: MediaStream; audio: AudioContext }) {
+  const [levels, setLevels] = useState<number[]>(() => new Array<number>(METER_BARS).fill(0));
+  useEffect(() => {
+    const source = audio.createMediaStreamSource(stream);
+    const analyser = audio.createAnalyser();
+    analyser.fftSize = 1024;
+    source.connect(analyser);
+    const samples = new Float32Array(analyser.fftSize);
+    const timer = setInterval(() => {
+      analyser.getFloatTimeDomainData(samples);
+      setLevels((l) => [...l.slice(1), levelOf(samples)]);
+    }, METER_EVERY_MS);
+    return () => {
+      clearInterval(timer);
+      source.disconnect();
+    };
+  }, [stream, audio]);
+  return (
+    <div className="voice-wave" aria-hidden="true">
+      {levels.map((h, i) => (
+        <span key={i} style={{ height: `${Math.round(h * 100)}%` }} />
+      ))}
+    </div>
+  );
+}
 let pendingKey = 0;
 
 export function Composer({ channel, ref, canAttach = true }: { channel: Channel; ref: Ref<ComposerHandle>; canAttach?: boolean }) {
@@ -78,15 +111,16 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
   // cancela envios em andamento ao sair do canal
   useEffect(() => () => pendingRef.current.forEach((p) => p.controller.abort()), []);
 
-  /** Áudio em gravação: quando começou (para o relógio) e como parar, enviando ou descartando. */
-  const [recordingSince, setRecordingSince] = useState<number | null>(null);
+  /** Áudio em gravação: quando começou (relógio), o microfone e o contexto das barras de volume. */
+  const [recording, setRecording] = useState<{ since: number; stream: MediaStream; meter: AudioContext } | null>(null);
   const [now, setNow] = useState(0);
+  /** Como parar a gravação, enviando ou descartando. */
   const recorder = useRef<{ stop(send: boolean): void } | null>(null);
   useEffect(() => {
-    if (recordingSince === null) return;
+    if (!recording) return;
     const timer = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(timer);
-  }, [recordingSince]);
+  }, [recording]);
   // sair do canal no meio da gravação descarta o áudio e solta o microfone
   useEffect(() => () => recorder.current?.stop(false), []);
 
@@ -160,6 +194,8 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
     // segura um segundo clique enquanto o microfone abre; sair do canal nesse meio-tempo cancela
     const opening = { stop: () => void (recorder.current = null) };
     recorder.current = opening;
+    // criado ainda no clique: o iPhone só libera áudio dentro do gesto (depois do await já não vale)
+    const meter = new AudioContext();
     let stream: MediaStream;
     try {
       // o mesmo microfone e ajustes da chamada; o aparelho tem de ser "exact": com "ideal" o Chrome
@@ -173,11 +209,13 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
       );
     } catch {
       if (recorder.current === opening) recorder.current = null;
+      void meter.close();
       toast.error("Não deu para usar o microfone. Libere o microfone para o Resenha e tente de novo.");
       return;
     }
     if (recorder.current !== opening) {
       stream.getTracks().forEach((t) => t.stop());
+      void meter.close();
       return;
     }
     const rec = new MediaRecorder(stream, { audioBitsPerSecond: VOICE_BITS_PER_SECOND });
@@ -186,8 +224,9 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
     rec.ondataavailable = (e) => chunks.push(e.data);
     rec.onstop = () => {
       stream.getTracks().forEach((t) => t.stop());
+      void meter.close();
       recordingNow = false;
-      setRecordingSince(null);
+      setRecording(null);
       if (send) void sendVoice(new Blob(chunks, { type: rec.mimeType }));
     };
     recorder.current = {
@@ -200,7 +239,7 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
     recordingNow = true;
     rec.start();
     setNow(Date.now());
-    setRecordingSince(Date.now());
+    setRecording({ since: Date.now(), stream, meter });
   }
 
   async function sendVoice(blob: Blob) {
@@ -315,8 +354,8 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
           ))}
         </ul>
       )}
-      {recordingSince !== null ? (
-        <div className="composer-row composer-recording">
+      {recording ? (
+        <div className="composer-row composer-recording" role="group" aria-label="Gravando áudio">
           <button
             type="button"
             className="icon-btn"
@@ -328,9 +367,9 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
           </button>
           <span className="recording-dot" aria-hidden="true" />
           <span className="recording-time" role="timer" aria-label="Tempo gravado">
-            {formatDuration((now - recordingSince) / 1000)}
+            {formatDuration((now - recording.since) / 1000)}
           </span>
-          <span className="recording-label">Gravando áudio…</span>
+          <RecordingMeter stream={recording.stream} audio={recording.meter} />
           <button
             type="button"
             className="icon-btn send-btn"

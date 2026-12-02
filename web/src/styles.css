@@ -2098,37 +2098,94 @@ img.roda-badge {
 .attachment-file:hover {
   border-color: var(--muted);
 }
-/* áudio no chat: nome, baixar e um tocador com posição e volume */
-.audio-attachment {
+/* áudio no chat (como no WhatsApp): tocar, o desenho do áudio e o tempo */
+.voice-note {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: min(420px, 100%);
-  padding: 10px 12px 8px 14px;
-  border-radius: var(--r-md);
+  align-items: center;
+  gap: 10px;
+  width: min(340px, 100%);
+  padding: 8px 14px 8px 8px;
+  border-radius: 26px;
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--text);
 }
-.audio-head,
-.audio-controls {
+.voice-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+.voice-play:hover {
+  filter: brightness(1.08);
+}
+.voice-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/* barras do áudio (tocador e gravação); o range invisível por cima faz o clique, o arraste e o teclado */
+.voice-wave {
+  position: relative;
+  /* altura fixa (sem flex: 1 na coluna do tocador): é dela que saem as alturas em % das barras */
+  flex: none;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 2px;
+  height: 30px;
 }
-.audio-time {
+/* barras finas e espaçadas, como no WhatsApp; em espaço curto afinam até 2px */
+.voice-wave > span {
+  flex: 0 1 3px;
+  min-width: 2px;
+  min-height: 3px;
+  border-radius: 2px;
+  background: color-mix(in oklch, var(--muted) 45%, transparent);
+}
+.voice-wave > span[data-played] {
+  background: var(--accent);
+}
+.voice-seek {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.voice-wave:has(.voice-seek:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.voice-time {
+  flex: none;
   font: 500 12px var(--font-mono);
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
-  white-space: nowrap;
 }
-.audio-seek {
-  flex: 1;
-  min-width: 50px;
-  accent-color: var(--accent);
+.voice-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
 }
-.audio-volume {
-  width: 72px;
-  accent-color: var(--accent);
+.voice-file a {
+  display: inline-flex;
+  color: inherit;
 }
 /* foto ampliada (clique numa imagem do chat): tamanho real até 1200×800, acima disso reduz para caber */
 .modal[data-bare]:has(> .lightbox) {
@@ -2311,11 +2368,12 @@ img.roda-badge {
   font: 600 14px var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.recording-label {
+/* gravando: as barras são o volume do microfone, na cor de destaque para ver bem se mexem */
+.composer-recording .voice-wave {
   flex: 1;
-  min-width: 0;
-  color: var(--muted);
-  font-size: 13px;
+}
+.composer-recording .voice-wave > span {
+  background: var(--accent);
 }
 .composer-row > .gif-btn {
   width: auto;
