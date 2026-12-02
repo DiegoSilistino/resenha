@@ -19,13 +19,18 @@ export function usePopoverDismiss(panel: RefObject<HTMLElement | null>, anchor: 
     const scroll = (e: Event) => {
       if (!panel.current?.contains(e.target as Node)) onClose();
     };
+    // O teclado do celular só muda a altura: fechar aí sumia com o painel ao tocar na busca.
+    const width = window.innerWidth;
+    const resize = () => {
+      if (window.innerWidth !== width) onClose();
+    };
     document.addEventListener("pointerdown", outside, true);
     window.addEventListener("scroll", scroll, true);
-    window.addEventListener("resize", onClose);
+    window.addEventListener("resize", resize);
     return () => {
       document.removeEventListener("pointerdown", outside, true);
       window.removeEventListener("scroll", scroll, true);
-      window.removeEventListener("resize", onClose);
+      window.removeEventListener("resize", resize);
     };
   }, [panel, anchor, onClose]);
 }

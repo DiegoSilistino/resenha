@@ -123,7 +123,8 @@ export function GifPicker({ anchor, onPick, onClose }: Props) {
           <Search size={16} aria-hidden="true" />
           <input
             ref={input}
-            autoFocus
+            // no celular o teclado cobriria os GIFs: lá a busca só abre quando a pessoa toca nela
+            autoFocus={!matchMedia("(hover: none)").matches}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={placeholder}
