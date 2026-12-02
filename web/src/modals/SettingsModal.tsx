@@ -384,11 +384,15 @@ function AppearanceTab() {
 
 const NOISE_MODES: { id: NoiseMode; label: string; hint: string }[] = [
   {
+    id: "browser",
+    label: "Do navegador (recomendado)",
+    hint: "Voz natural, igual à do Discord. Tira ruído constante, como ventilador e chiado. Teclado passa.",
+  },
+  {
     id: "ai",
-    label: "Com IA (recomendado)",
+    label: "Com IA",
     hint: "Tira teclado, mouse, ventilador e barulho de fundo, até enquanto você fala. A voz fica um pouco menos aguda, como numa boa ligação.",
   },
-  { id: "browser", label: "Básica do navegador", hint: "Só tira ruído constante, como ventilador e chiado. Teclado passa." },
   { id: "off", label: "Desligada", hint: "Som puro do microfone. Para quem tem um microfone bom num lugar silencioso." },
 ];
 

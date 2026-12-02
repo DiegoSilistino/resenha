@@ -8,8 +8,8 @@ export interface Settings {
   micDeviceId: string | null;
   speakerDeviceId: string | null;
   /**
-   * Redução de ruído: "ai" = GTCRN (tira teclado até durante a fala), "browser" = a do
-   * navegador (só ruído constante), "off" = som puro.
+   * Redução de ruído: "browser" (padrão) = a do navegador (só ruído constante, voz natural),
+   * "ai" = GTCRN (tira teclado até durante a fala), "off" = som puro.
    */
   noiseMode: NoiseMode;
   echoCancellation: boolean;
@@ -102,7 +102,7 @@ export const useSettings = create<Settings>()(
     (set) => ({
       micDeviceId: null,
       speakerDeviceId: null,
-      noiseMode: "ai",
+      noiseMode: "browser",
       echoCancellation: true,
       autoGainControl: false,
       pttEnabled: false,
@@ -140,7 +140,12 @@ export const useSettings = create<Settings>()(
       setStreamVolume: (userId, volume) =>
         set((s) => ({ streamVolumes: { ...s.streamVolumes, [userId]: Math.min(2, Math.max(0, volume)) } })),
     }),
-    { name: "resenha-settings", version: 1 },
+    {
+      name: "resenha-settings",
+      version: 2,
+      // v2: a redução de ruído padrão passou a ser a do navegador (voz igual à do Discord); quem tinha IA salva muda uma vez
+      migrate: (old, version) => (version < 2 ? { ...(old as Settings), noiseMode: "browser" } : old) as Settings,
+    },
   ),
 );
 

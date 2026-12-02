@@ -484,7 +484,7 @@ function aiUnavailable() {
   warnedAi = true;
   reportError("ruido", "A redução de ruído com IA não carregou");
   toast.error(
-    "A redução de ruído com IA não funcionou neste navegador. Em Configurações → Áudio, escolha a básica do navegador.",
+    "A redução de ruído com IA não funcionou neste navegador. Em Configurações → Áudio, escolha a do navegador.",
   );
 }
 
