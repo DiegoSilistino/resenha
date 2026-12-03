@@ -218,8 +218,9 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
     >
       <div className="watch-video">
         <div ref={hostRef} className="watch-iframe-host" />
-        {/* o iframe do YouTube engole o movimento do mouse: em tela cheia, esta camada percebe por ele */}
-        {fullscreen && <div className="watch-catcher" />}
+        {/* clicar no iframe pausaria só o seu player (e o sync desfazia): esta camada pausa para todos.
+            Também percebe o mouse que o iframe engoliria, para os controles da tela cheia */}
+        <div className="watch-catcher" onClick={() => send({ kind: state.playing ? "pause" : "resume" })} />
         {mini && <MiniResize />}
         {mini && (
           <Link
