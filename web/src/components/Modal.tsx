@@ -42,7 +42,10 @@ export function Modal({ title, onClose, children, wide, bare }: Props) {
       data-bare={bare || undefined}
       aria-label={title}
       onMouseDown={(e) => {
-        if (e.target === ref.current) closeRef.current(); // clique no fundo escurecido
+        // O fundo escurecido e a barra de rolagem do diálogo dão o mesmo alvo; só o que cai fora da caixa fecha.
+        const box = e.currentTarget.getBoundingClientRect();
+        const inside = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+        if (e.target === e.currentTarget && !inside) closeRef.current();
       }}
     >
       {bare ? (
