@@ -1,0 +1,40 @@
+# O que o Discord tem e o Resenha não
+
+Lista para escolher o que fazer a seguir. Saiu de uma comparação com o Discord feita procurando cada recurso no código (dezembro de 2026). Marque `[x]` quando ficar pronto.
+
+Já existe no Resenha e ficou de fora da lista: privado, grupos, amigos, cargos, @todos, respostas, reações, GIFs, figurinhas, áudio gravado, busca, compartilhar a tela, mesa de sons, assistir juntos, criptografia, legendas, silenciar por sala e loja.
+
+## Primeiro (mais uso para um grupo de amigos)
+
+- [x] **Notificação no celular com o app fechado.** Feito no Android com o app (pasta `android/`, push pelo Firebase). No iPhone continua sendo o site, sem aviso com ele fechado.
+- [ ] **Não lidas das rodas guardadas no servidor.** Hoje elas ficam só no navegador: somem ao recarregar e não passam do PC para o celular. No privado e nos grupos isso já funciona.
+- [ ] **Prévia de links.** Um link vira texto azul simples. No Discord aparece o título e a imagem, e o YouTube toca dentro da conversa.
+- [ ] **Fixar mensagens** numa sala.
+- [ ] **Enquetes** ("que dia a gente joga?").
+
+## Chat
+
+- [ ] Tópicos (conversa paralela a partir de uma mensagem)
+- [ ] Encaminhar mensagem para outra sala ou conversa
+- [ ] Emojis próprios da roda (`:caramelo:` no meio do texto). Hoje só existem figurinhas
+- [ ] Eventos marcados ("sexta 21h, filme") com aviso na hora
+- [ ] Linha "novas mensagens" marcando onde você parou de ler. Hoje só existe o botão que desce até o fim
+
+## Rodas e moderação
+
+- [ ] **Banir.** Hoje só dá para expulsar, e numa roda aberta a pessoa volta na hora
+- [ ] Castigo temporário (a pessoa fica sem falar por X minutos)
+- [ ] Sala visível só para um cargo (hoje as permissões valem para a roda inteira)
+- [ ] Categorias para agrupar as salas
+- [ ] Apelido diferente em cada roda
+
+## Voz
+
+- [ ] Moderador mutar ou ensurdecer alguém na chamada, mover a pessoa para outra sala ou tirar ela de lá
+- [ ] Limite de pessoas por sala
+- [ ] Desfoque ou fundo virtual na câmera
+- [ ] "Jogando X" automático pelo app do Windows (hoje a pessoa escreve o status na mão)
+
+## Não vale a pena para a turma
+
+Bots e webhooks, modo lento, canais de anúncio, sobreposição dentro do jogo, gravar clipes, palco e descoberta de servidores.
