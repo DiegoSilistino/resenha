@@ -72,7 +72,7 @@ export function Sidebar({ rodaId }: { rodaId: string }) {
             <span className="mono-label">ver a roda</span>
           </span>
         </Link>
-        <MuteButton id={roda.id} name={roda.name} className="icon-btn" size={18} />
+        <MuteButton id={roda.id} name={roda.name} levels className="icon-btn" size={18} />
         {rodaPerms(roda, me).has("convidar") && (
           <button
             type="button"

@@ -42,11 +42,6 @@ export interface Settings {
   /** Quando avisar no Windows: todas as mensagens, só menções ou nunca. */
   notifyMode: NotifyMode;
   notifySound: boolean;
-  /**
-   * Rodas, salas, conversas e pessoas silenciadas: sem notificação, som, não lida nem número no ícone.
-   * shortcut: ficam só neste aparelho, como o resto das notificações; se precisar nos outros, guardar no servidor.
-   */
-  muted: string[];
   /** Sons de entrar, sair, mutar e ensurdecer na chamada. */
   callSounds: boolean;
   /** Volume dos sons do app, de 0 a 1. */
@@ -128,7 +123,6 @@ export const useSettings = create<Settings>()(
       micGateDb: -50,
       notifyMode: "all",
       notifySound: true,
-      muted: [],
       callSounds: true,
       soundVolume: 0.6,
       notifyPromptDismissed: false,

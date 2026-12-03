@@ -22,7 +22,7 @@ export function ChatView({ channel }: { channel: Channel }) {
           <span className="main-sub">{rodaName}</span>
         </div>
         <div className="header-actions">
-          <MuteButton id={channel.id} name={`#${channel.name}`} />
+          <MuteButton id={channel.id} name={`#${channel.name}`} levels />
           <SearchButton />
         </div>
       </header>

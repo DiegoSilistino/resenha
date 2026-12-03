@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { changePasswordBody, SHOP_SLOTS, updateMeBody, WS_CLOSE_SESSION_REVOKED } from "@resenha/shared";
+import { changePasswordBody, notifyPrefBody, SHOP_SLOTS, updateMeBody, WS_CLOSE_SESSION_REVOKED } from "@resenha/shared";
 import { rateLimited, requireUser, type AppContext } from "../app.ts";
 import { badRequest, currentUser, parse } from "../http.ts";
 import { hashPassword, verifyPassword } from "../auth/password.ts";
@@ -24,6 +24,23 @@ export function registerMeRoutes(app: FastifyInstance, ctx: AppContext) {
     publishUser(ctx, me);
     return { me };
   });
+
+  // Silenciar (até quando) e o que avisar numa roda, sala, conversa ou pessoa. Só muda o que chega
+  // para você, então não precisa conferir o alvo; o tamanho do id vem limitado como nos outros.
+  app.put<{ Params: { targetId: string } }>(
+    "/api/me/notify/:targetId",
+    { preHandler: requireUser, config: rateLimited(ctx, 60, "1 minute") },
+    async (req, reply) => {
+      const body = parse(notifyPrefBody, req.body);
+      const targetId = req.params.targetId;
+      if (targetId.length > 64) throw badRequest("Id inválido");
+      const me = currentUser(req);
+      const pref = { targetId, ...body };
+      store.setNotifyPref(me.id, pref);
+      hub.sendToUser(me.id, { type: "notify.pref", pref }); // os outros aparelhos e abas
+      return reply.status(204).send();
+    },
+  );
 
   app.post(
     "/api/me/password",

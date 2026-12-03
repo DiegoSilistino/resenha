@@ -124,5 +124,8 @@ export const WS_CLOSE_UNAUTHORIZED = 4401;
 /** Tópico usado no data channel do LiveKit para legendas ao vivo. */
 export const CAPTIONS_TOPIC = "captions";
 
+/** "Silenciar até eu reativar": o maior horário que uma data do JavaScript aceita. */
+export const MUTE_FOREVER = 8_640_000_000_000_000;
+
 /** Prefixo das salas LiveKit; a sala é `${prefix}${channelId}`. */
 export const LIVEKIT_ROOM_PREFIX = "ch_";

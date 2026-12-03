@@ -78,6 +78,18 @@ export interface UserNotice {
 
 export type Me = PublicUser;
 
+/** Avisar de todas as mensagens, só das menções a você ou de nada. */
+export type NotifyLevel = "all" | "mentions" | "none";
+
+/** Como avisar de uma roda, sala, conversa ou pessoa. Fica no servidor: vale em todos os seus aparelhos. */
+export interface NotifyPref {
+  targetId: string;
+  /** Silenciado até este horário (ms); MUTE_FOREVER = até você reativar; null = não silenciado. */
+  mutedUntil: number | null;
+  /** Rodas e salas: o que avisa ali; null = o padrão (o da roda, senão o das Configurações). */
+  level: NotifyLevel | null;
+}
+
 export interface Channel {
   id: string;
   name: string;

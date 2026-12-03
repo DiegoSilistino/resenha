@@ -4,7 +4,7 @@
  * - `ServerEvent` descreve tudo que o servidor envia pelo WebSocket.
  */
 import { z } from "zod";
-import { AVATAR_COLORS, LIMITS, PROFILE_COLORS, shopItem, USERNAME_PATTERN, type ShopSlot } from "./constants.ts";
+import { AVATAR_COLORS, LIMITS, MUTE_FOREVER, PROFILE_COLORS, shopItem, USERNAME_PATTERN, type ShopSlot } from "./constants.ts";
 import { PERMISSIONS } from "./types.ts";
 import type {
   CallRing,
@@ -16,6 +16,7 @@ import type {
   Roda,
   RodaSummary,
   Message,
+  NotifyPref,
   PublicUser,
   Reaction,
   SoundboardSound,
@@ -93,6 +94,12 @@ export const reportBody = z.object({
   /** Sem mensagem: denúncia da pessoa (pelo perfil). */
   messageId: z.number().int().positive().optional(),
   reason: z.string().trim().max(LIMITS.reportReasonMax).default(""),
+});
+
+/** Silenciar (até quando) e o que avisar numa roda, sala, conversa ou pessoa; null nos dois volta ao padrão. */
+export const notifyPrefBody = z.object({
+  mutedUntil: z.number().int().positive().max(MUTE_FOREVER).nullable(),
+  level: z.enum(["all", "mentions", "none"]).nullable(),
 });
 
 const shopSlot = (slot: ShopSlot) =>
@@ -280,6 +287,8 @@ export interface HelloEvent {
   latestFeedbackId?: number;
   /** Quem você bloqueou. */
   blocked: string[];
+  /** O que você silenciou e como quer ser avisado em cada roda, sala, conversa ou pessoa. */
+  notifyPrefs?: NotifyPref[];
   /** Só para admins: denúncias ainda não resolvidas. */
   openReports?: number;
   /** Suas conversas privadas, com quantas mensagens você ainda não leu em cada uma. */
@@ -447,6 +456,8 @@ export type ServerEvent =
   | { type: "stickers"; ids: string[] }
   /** Quem você bloqueou mudou (em outro aparelho também). */
   | { type: "blocks"; ids: string[] }
+  /** Você silenciou ou mudou o aviso de algo (em outro aparelho também); null nos dois = voltou ao padrão. */
+  | { type: "notify.pref"; pref: NotifyPref }
   /** Só para administradores: quantas denúncias estão em aberto. */
   | { type: "admin.reports"; open: number }
   /** Só para administradores: um navegador reportou uma falha. */

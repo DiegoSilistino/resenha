@@ -132,7 +132,7 @@ export function VoiceView({ channel }: { channel: Channel }) {
         <span className="mono-label voice-count">{inCall > 0 ? `${inCall} na call` : "ninguém na call"}</span>
         {here && status === "connected" && <EncryptionBadge />}
         <div className="header-actions">
-          <MuteButton id={channel.id} name={channel.name} />
+          <MuteButton id={channel.id} name={channel.name} levels={!channel.conversation} />
           <SearchButton />
           <button
             type="button"

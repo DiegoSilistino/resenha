@@ -319,6 +319,16 @@ export const MIGRATIONS: string[] = [
     done_at INTEGER
   );
   `,
+  // 16: silenciar (até quando) e o que avisar por roda, sala, conversa ou pessoa, em todos os aparelhos.
+  `
+  CREATE TABLE notify_prefs (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    target_id TEXT NOT NULL,
+    muted_until INTEGER,
+    level TEXT,
+    PRIMARY KEY (user_id, target_id)
+  );
+  `,
 ];
 
 /**

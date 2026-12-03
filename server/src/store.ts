@@ -24,6 +24,8 @@ import {
   type Invite,
   type Message,
   type MessageReference,
+  type NotifyLevel,
+  type NotifyPref,
   type ProfileLook,
   type PublicUser,
   type Reaction,
@@ -538,6 +540,7 @@ export class Store {
       this.db.prepare("DELETE FROM auth_codes WHERE user_id = ?").run(id);
       this.db.prepare("DELETE FROM recovery_codes WHERE user_id = ?").run(id);
       this.db.prepare("DELETE FROM blocks WHERE blocker_id = ? OR blocked_id = ?").run(id, id);
+      this.db.prepare("DELETE FROM notify_prefs WHERE user_id = ?").run(id);
       return { user: this.userById(id)!, avatarId: before.avatarId, bannerId: before.bannerId, orphanAttachmentIds: orphans };
     });
   }
@@ -1819,6 +1822,27 @@ export class Store {
 
   unblock(blockerId: string, blockedId: string): void {
     this.db.prepare("DELETE FROM blocks WHERE blocker_id = ? AND blocked_id = ?").run(blockerId, blockedId);
+  }
+
+  // ---------- silenciar e avisos ----------
+
+  /** O que a pessoa silenciou (ainda valendo) e o aviso que escolheu por roda, sala, conversa ou pessoa. */
+  notifyPrefs(userId: string): NotifyPref[] {
+    const rows = this.db
+      .prepare("SELECT target_id, muted_until, level FROM notify_prefs WHERE user_id = ? AND (level IS NOT NULL OR muted_until > ?)")
+      .all(userId, Date.now()) as { target_id: string; muted_until: number | null; level: NotifyLevel | null }[];
+    return rows.map((r) => ({ targetId: r.target_id, mutedUntil: r.muted_until, level: r.level }));
+  }
+
+  /** null nos dois apaga (volta ao padrão). */
+  setNotifyPref(userId: string, pref: NotifyPref): void {
+    if (pref.mutedUntil === null && pref.level === null) {
+      this.db.prepare("DELETE FROM notify_prefs WHERE user_id = ? AND target_id = ?").run(userId, pref.targetId);
+      return;
+    }
+    this.db
+      .prepare("INSERT OR REPLACE INTO notify_prefs (user_id, target_id, muted_until, level) VALUES (?, ?, ?, ?)")
+      .run(userId, pref.targetId, pref.mutedUntil, pref.level);
   }
 
   isBlockedEitherWay(a: string, b: string): boolean {

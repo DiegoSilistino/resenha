@@ -11,6 +11,8 @@ import type {
   Me,
   Message,
   MessageReference,
+  NotifyLevel,
+  NotifyPref,
   PublicUser,
   Reaction,
   ServerEvent,
@@ -22,7 +24,6 @@ import type {
 } from "@resenha/shared";
 import { PERMISSIONS } from "@resenha/shared";
 import { mentionsUser } from "../chat/mentions.ts";
-import { useSettings } from "./settings.ts";
 
 export interface ChannelMessages {
   items: Message[];
@@ -65,6 +66,8 @@ interface AppState {
   stickers: string[];
   /** Quem você bloqueou: as mensagens dessas pessoas ficam escondidas. */
   blocked: string[];
+  /** O que você silenciou (até quando) e o aviso de cada roda, sala, conversa ou pessoa; vem do servidor. */
+  notifyPrefs: Record<string, NotifyPref>;
   /** Admins: denúncias ainda não resolvidas (acende o aviso do painel). */
   openReports: number;
   /** Admins: id do erro mais recente no painel de erros (compara com o último visto neste aparelho). */
@@ -127,6 +130,7 @@ const initial = {
   sounds: [] as SoundboardSound[],
   stickers: [] as string[],
   blocked: [] as string[],
+  notifyPrefs: {} as Record<string, NotifyPref>,
   openReports: 0,
   latestErrorId: 0,
   latestFeedbackId: null,
@@ -236,7 +240,7 @@ export const useApp = create<AppState>()((set, get) => ({
         const conversations = conv ? { ...s.conversations, [conv.id]: { ...conv, lastMessage: m } } : s.conversations;
         if (!s.me || m.authorId === s.me.id) return set({ typing, conversations });
         // silenciado (a sala, a roda, a conversa ou quem escreveu): não acende nada nem conta no ícone
-        const silenced = isSilenced(s, useSettings.getState().muted, m.channelId, m.authorId);
+        const silenced = isSilenced(s, m.channelId, m.authorId);
         if (m.channelId === s.activeChannelId) {
           const away = !windowFocused();
           const ping = away && !silenced && (!!conv || mentionsMe(m, s.me));
@@ -309,6 +313,13 @@ export const useApp = create<AppState>()((set, get) => ({
         return set({ stickers: event.ids });
       case "blocks":
         return set({ blocked: event.ids });
+      case "notify.pref": {
+        const notifyPrefs = { ...s.notifyPrefs, [event.pref.targetId]: event.pref };
+        if (event.pref.mutedUntil === null && event.pref.level === null) delete notifyPrefs[event.pref.targetId];
+        // silenciou: o que já tinha chegado ali para de contar na hora
+        const next = { ...s, notifyPrefs };
+        return set({ notifyPrefs, unread: withoutSilenced(next, s.unread), mentions: withoutSilenced(next, s.mentions) });
+      }
       case "admin.reports":
         return set({ openReports: event.open });
       case "admin.error":
@@ -389,10 +400,12 @@ function fromHello(e: HelloEvent, wasReady: boolean): Partial<AppState> {
     wallet: e.wallet ?? { coins: 0, items: [] },
     notices: e.notices ?? [],
     rings: e.rings ?? {},
+    notifyPrefs: Object.fromEntries((e.notifyPrefs ?? []).map((p) => [p.targetId, p])),
   };
   // não lidas das conversas vêm do servidor (ele guarda até onde você leu); as silenciadas não contam
   const unread = { ...useApp.getState().unread, ...(e.conversationUnread ?? {}) };
-  patch.unread = withoutSilenced({ me: e.me, channels: patch.channels!, conversations: patch.conversations! }, useSettings.getState().muted, unread);
+  const scope = { me: e.me, channels: patch.channels!, conversations: patch.conversations!, notifyPrefs: patch.notifyPrefs! };
+  patch.unread = withoutSilenced(scope, unread);
   // Numa reconexão, mensagens podem ter chegado enquanto estávamos fora: recarrega sob demanda.
   if (wasReady) patch.messages = {};
   return patch;
@@ -474,31 +487,32 @@ export const pingTotal = (s: Pick<AppState, "unread" | "mentions" | "awayPings" 
   return total;
 };
 
-type SilenceScope = Pick<AppState, "me" | "channels" | "conversations">;
+type SilenceScope = Pick<AppState, "me" | "channels" | "conversations" | "notifyPrefs">;
 
-/** Você silenciou (neste aparelho) a sala, a roda dela, a conversa, a outra pessoa da conversa a dois ou quem escreveu? */
-export function isSilenced(s: SilenceScope, muted: readonly string[], channelId: string, authorId?: string): boolean {
-  if (muted.length === 0) return false;
-  if (muted.includes(channelId) || (authorId && muted.includes(authorId))) return true;
-  const conv = s.conversations[channelId];
-  if (conv) return conv.type === "dm" && muted.includes(otherMember(conv, s.me ? s.me.id : undefined));
-  const rodaId = s.channels.find((c) => c.id === channelId)?.rodaId;
-  return !!rodaId && muted.includes(rodaId);
-}
-
-const withoutSilenced = (s: SilenceScope, muted: readonly string[], counts: Record<string, number>) =>
-  muted.length === 0 ? counts : Object.fromEntries(Object.entries(counts).filter(([id]) => !isSilenced(s, muted, id)));
+/** Silenciado agora (o "até quando" ainda não passou)? */
+export const mutedNow = (prefs: Record<string, NotifyPref>, id: string, now = Date.now()) => (prefs[id]?.mutedUntil ?? 0) > now;
 
 /**
- * Silencia (ou volta a avisar) uma roda, sala, conversa ou pessoa. O que já tinha chegado ali para de
- * contar na hora. shortcut: em grupos e salas, mensagens antigas de quem você silenciou continuam
- * contando até você abrir (as não lidas não guardam quem escreveu).
+ * Você silenciou a sala, a roda dela, a conversa, a outra pessoa da conversa a dois ou quem escreveu?
+ * shortcut: em grupos e salas, o que alguém escreveu antes de você silenciar a pessoa continua contando
+ * até você abrir (as não lidas não guardam quem escreveu).
  */
-export function toggleMuted(id: string): void {
-  const { muted, set } = useSettings.getState();
-  const next = muted.includes(id) ? muted.filter((x) => x !== id) : [...muted, id];
-  set({ muted: next });
-  useApp.setState((s) => ({ unread: withoutSilenced(s, next, s.unread), mentions: withoutSilenced(s, next, s.mentions) }));
+export function isSilenced(s: SilenceScope, channelId: string, authorId?: string): boolean {
+  const prefs = s.notifyPrefs;
+  if (mutedNow(prefs, channelId) || (authorId && mutedNow(prefs, authorId))) return true;
+  const conv = s.conversations[channelId];
+  if (conv) return conv.type === "dm" && mutedNow(prefs, otherMember(conv, s.me ? s.me.id : undefined));
+  const rodaId = s.channels.find((c) => c.id === channelId)?.rodaId;
+  return !!rodaId && mutedNow(prefs, rodaId);
+}
+
+const withoutSilenced = (s: SilenceScope, counts: Record<string, number>) =>
+  Object.fromEntries(Object.entries(counts).filter(([id]) => !isSilenced(s, id)));
+
+/** O aviso escolhido para a sala, senão o da roda dela; null = o das Configurações. */
+export function notifyLevel(s: Pick<AppState, "channels" | "notifyPrefs">, channelId: string): NotifyLevel | null {
+  const rodaId = s.channels.find((c) => c.id === channelId)?.rodaId;
+  return s.notifyPrefs[channelId]?.level ?? (rodaId ? s.notifyPrefs[rodaId]?.level : null) ?? null;
 }
 
 /** Conversas com mensagem nova (o número na aba Conversas). */

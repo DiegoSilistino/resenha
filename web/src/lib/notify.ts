@@ -8,9 +8,10 @@
  * - com a janela minimizada ou em segundo plano, avisa conforme a preferência
  *   (todas as mensagens, só menções ou nada).
  */
-import type { CallRing, Message, VoiceMember } from "@resenha/shared";
+import type { CallRing, Message, NotifyPref, VoiceMember } from "@resenha/shared";
+import { api } from "./api.ts";
 import { plainText } from "../chat/plain.ts";
-import { conversationTitle, displayNameOf, isSilenced, mentionsMe, useApp, windowFocused } from "../state/app.ts";
+import { conversationTitle, displayNameOf, isSilenced, mentionsMe, notifyLevel, useApp, windowFocused } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
 import { focusApp } from "./desktop.ts";
@@ -86,6 +87,23 @@ export function onCallDeclined(channelId: string, userId: string, reason: "recus
   if (s.conversations[channelId]?.type === "dm" && (s.voice[channelId]?.length ?? 0) <= 1) void leaveVoice();
 }
 
+/**
+ * Silencia (até quando) ou muda o aviso de uma roda, sala, conversa ou pessoa: vale aqui na hora e
+ * o servidor repassa para os seus outros aparelhos. Se falhar, desfaz.
+ */
+export async function setNotifyPref(targetId: string, patch: Partial<Pick<NotifyPref, "mutedUntil" | "level">>): Promise<void> {
+  const { notifyPrefs, applyEvent } = useApp.getState();
+  const before = notifyPrefs[targetId] ?? { targetId, mutedUntil: null, level: null };
+  const pref = { ...before, ...patch };
+  applyEvent({ type: "notify.pref", pref });
+  try {
+    await api.setNotifyPref(pref);
+  } catch (err) {
+    applyEvent({ type: "notify.pref", pref: before });
+    toast.fromError(err);
+  }
+}
+
 export type NotifyDecision = "none" | "sound" | "notify";
 
 /** Decide o que fazer com uma mensagem nova (função pura, testável). */
@@ -119,7 +137,7 @@ export function onNewMessage(m: Message): void {
   const s = useApp.getState();
   if (!s.me || s.blocked.includes(m.authorId)) return; // de quem você bloqueou: nem som, nem aviso
   const settings = useSettings.getState();
-  if (isSilenced(s, settings.muted, m.channelId, m.authorId)) return;
+  if (isSilenced(s, m.channelId, m.authorId)) return;
   const conv = s.conversations[m.channelId];
   // Conversa privada conta como menção: é com você.
   const mentioned = !!conv || mentionsMe(m, s.me);
@@ -131,7 +149,7 @@ export function onNewMessage(m: Message): void {
     focused: windowFocused(),
     inActiveChannel: m.channelId === s.activeChannelId,
     mentioned,
-    mode: settings.notifyMode,
+    mode: notifyLevel(s, m.channelId) ?? settings.notifyMode,
   });
   if (decision === "none") return;
   playSound("message");
@@ -211,7 +229,7 @@ export function onVoiceMembers(channelId: string, prev: VoiceMember[], next: Voi
   // Sala da roda: só com o aviso ligado. Conversa privada é ligação para você: avisa sempre.
   // Em ambos, só com você fora de chamadas (dentro de uma, o som da call já avisa).
   if (joined.length === 0 || (!conv && !useSettings.getState().notifyVoiceJoin)) return;
-  if (isSilenced(s, useSettings.getState().muted, channelId)) return;
+  if (isSilenced(s, channelId)) return;
   if (conv && s.rings[channelId]) return; // está tocando: a tela de chamada recebida já avisa
   if (useVoice.getState().status !== "idle") return;
 

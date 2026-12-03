@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Channel, Conversation, Me, Message } from "@resenha/shared";
-import { pingTotal, toggleMuted, useApp } from "../src/state/app.ts";
-import { useSettings } from "../src/state/settings.ts";
+import { MUTE_FOREVER, type Channel, type Conversation, type Me, type Message, type NotifyLevel } from "@resenha/shared";
+import { mutedUntilText } from "../src/components/MuteButton.tsx";
+import { notifyLevel, pingTotal, useApp } from "../src/state/app.ts";
 
 const me = { id: "eu", username: "eu" } as Me;
 const conv = (id: string, type: Conversation["type"], memberIds: string[]): Conversation => ({
@@ -20,16 +20,18 @@ const send = (channelId: string, authorId: string, content = "oi") =>
     type: "message.create",
     message: { id: nextId++, channelId, authorId, content, createdAt: 0, editedAt: null, attachments: [], reactions: [], replyTo: null } as Message,
   });
+const pref = (targetId: string, mutedUntil: number | null, level: NotifyLevel | null = null) =>
+  useApp.getState().applyEvent({ type: "notify.pref", pref: { targetId, mutedUntil, level } });
 
 describe("número no ícone e silenciar", () => {
   beforeEach(() => {
-    useSettings.setState({ muted: [] });
     useApp.setState({
       me,
       unread: {},
       mentions: {},
       awayPings: 0,
       activeChannelId: null,
+      notifyPrefs: {},
       conversations: { dm: conv("dm", "dm", ["eu", "ana"]), grupo: conv("grupo", "group", ["eu", "ana", "bia"]) },
       channels: [room("geral", "roda1"), room("jogos", "roda1")],
     });
@@ -44,7 +46,7 @@ describe("número no ícone e silenciar", () => {
   });
 
   it("sala, roda, conversa e pessoa silenciadas não contam", () => {
-    useSettings.setState({ muted: ["jogos", "roda1", "grupo", "ana"] });
+    for (const id of ["jogos", "roda1", "grupo", "ana"]) pref(id, MUTE_FOREVER);
     send("geral", "bia", "@eu");
     send("jogos", "bia", "@eu");
     send("grupo", "bia");
@@ -54,19 +56,37 @@ describe("número no ícone e silenciar", () => {
   });
 
   it("silenciar a pessoa cala a conversa a dois e as mensagens dela no grupo", () => {
-    useSettings.setState({ muted: ["ana"] });
+    pref("ana", MUTE_FOREVER);
     send("grupo", "ana");
     send("grupo", "bia");
     expect(useApp.getState().unread).toEqual({ grupo: 1 });
   });
 
-  it("silenciar depois tira da conta o que já tinha chegado; voltar a avisar não traz de volta", () => {
+  it("silenciar tira da conta o que já tinha chegado; dessilenciar não traz de volta; o prazo vencido não cala", () => {
     send("dm", "ana");
     send("jogos", "bia", "@eu");
-    toggleMuted("roda1");
+    pref("roda1", Date.now() + 60_000);
     expect(pingTotal(useApp.getState())).toBe(1);
-    toggleMuted("roda1");
-    expect(useSettings.getState().muted).toEqual([]);
+    pref("roda1", null);
+    expect(useApp.getState().notifyPrefs).toEqual({});
     expect(pingTotal(useApp.getState())).toBe(1);
+    pref("roda1", Date.now() - 1);
+    send("jogos", "bia", "@eu");
+    expect(pingTotal(useApp.getState())).toBe(2);
+  });
+
+  it("o aviso da sala vale; sem ele, o da roda; sem os dois, o das Configurações", () => {
+    expect(notifyLevel(useApp.getState(), "geral")).toBeNull();
+    pref("roda1", null, "mentions");
+    expect(notifyLevel(useApp.getState(), "geral")).toBe("mentions");
+    pref("geral", null, "all");
+    expect(notifyLevel(useApp.getState(), "geral")).toBe("all");
+  });
+
+  it("texto do prazo", () => {
+    const now = new Date(2026, 11, 3, 10, 0).getTime();
+    expect(mutedUntilText(MUTE_FOREVER, now)).toBe("até você reativar");
+    expect(mutedUntilText(now + 15 * 60_000, now)).toMatch(/^até 10:15$/);
+    expect(mutedUntilText(now + 24 * 3_600_000, now)).toMatch(/^até amanhã, 10:00$/);
   });
 });

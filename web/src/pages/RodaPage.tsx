@@ -73,7 +73,7 @@ export function RodaPage() {
               {members.length} {members.length === 1 ? "membro" : "membros"}
             </span>
             <span className="roda-actions">
-              <MuteButton id={roda.id} name={roda.name} className="btn btn-on-banner" size={16} />
+              <MuteButton id={roda.id} name={roda.name} levels className="btn btn-on-banner" size={16} />
               {!owner && (
                 <button type="button" className="btn btn-on-banner" onClick={() => void leave()}>
                   Sair
