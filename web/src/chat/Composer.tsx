@@ -507,6 +507,9 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
             trackMention(e.target);
           }}
           onSelect={(e) => trackMention(e.currentTarget)}
+          // ao abrir o canal já dá para digitar; no celular não (o teclado cobriria a conversa)
+          // nem no chat da chamada (com foco na caixa, o aperte-para-falar não funciona)
+          autoFocus={channel.kind !== "voice" && !matchMedia("(hover: none)").matches}
           aria-autocomplete="list"
           aria-controls={suggestions.length ? `mencoes-${channel.id}` : undefined}
           aria-activedescendant={suggestions.length ? `mencao-${channel.id}-${suggestions[activeIndex]!.username}` : undefined}
