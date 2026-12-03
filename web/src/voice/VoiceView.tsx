@@ -238,11 +238,11 @@ function Stage({ channel }: { channel: Channel }) {
         </button>
       )}
 
-      {/* Fora da área que rola: o player (posicionado sobre a vaga) nunca sobe por cima do cabeçalho. */}
+      {/* Fora da área que rola: o player (posicionado sobre a vaga) nunca sobe por cima do cabeçalho.
+          Tocando, o link e a fila ficam numa gaveta do próprio player; aqui só antes do primeiro vídeo. */}
       {visibility.areaVisible && (
-        <div className="watch-area" data-playing={visibility.playerVisible || undefined}>
-          {visibility.playerVisible && <WatchSlot />}
-          <WatchPanel channelId={channel.id} state={watch} />
+        <div className="watch-area">
+          {visibility.playerVisible ? <WatchSlot /> : <WatchPanel channelId={channel.id} state={watch} />}
         </div>
       )}
 

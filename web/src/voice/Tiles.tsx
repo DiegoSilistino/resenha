@@ -378,7 +378,7 @@ export function ScreenTile({ participant, focused = false }: { participant: Part
 }
 
 /** Este elemento está em tela cheia agora? (acompanha também o Esc e o F11 do navegador) */
-function useIsFullscreen(ref: RefObject<HTMLElement | null>): boolean {
+export function useIsFullscreen(ref: RefObject<HTMLElement | null>): boolean {
   const [full, setFull] = useState(false);
   useEffect(() => {
     const update = () => setFull(!!ref.current && document.fullscreenElement === ref.current);

@@ -31,6 +31,7 @@ export function WatchPanel({ channelId, state }: { channelId: string; state: Wat
           placeholder="Cole um link do YouTube"
           aria-label="Link do YouTube"
           inputMode="url"
+          autoFocus
         />
         <button className="btn btn-primary btn-small" aria-label="Adicionar à fila">
           <Plus size={16} aria-hidden="true" /> Adicionar

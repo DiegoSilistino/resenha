@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { Link } from "react-router";
-import { ExternalLink, Maximize2, Pause, Play, SkipForward, Square, Volume2, X } from "lucide-react";
+import { ExternalLink, ListPlus, Maximize, Maximize2, Minimize, Pause, Play, SkipForward, Square, Volume2, X } from "lucide-react";
 import { watchPositionAt, youTubeWatchUrl, type WatchClientAction, type WatchState } from "@resenha/shared";
 import { clock, realtime } from "../lib/realtime.ts";
 import { formatDuration } from "../lib/format.ts";
@@ -8,7 +8,9 @@ import { useApp } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
 import { useVoice } from "../voice/controller.ts";
+import { useIsFullscreen } from "../voice/Tiles.tsx";
 import { useWatchSlot } from "./slot.ts";
+import { WatchPanel } from "./WatchPanel.tsx";
 import { useWatchUi, useWatchVisibility } from "./visibility.ts";
 import { loadYouTubeApi, YT_STATE, type YTPlayer } from "./youtube.ts";
 
@@ -28,6 +30,10 @@ export function WatchDock() {
 function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
   const slot = useWatchSlot((s) => s.slot);
   const style = useSlotStyle(slot);
+  const dockRef = useRef<HTMLElement>(null);
+  const fullscreen = useIsFullscreen(dockRef);
+  /** Gaveta por cima do vídeo com o campo do link e a fila (fechada, não tampa nada). */
+  const [queueOpen, setQueueOpen] = useState(false);
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
   const loadedItemRef = useRef<string | null>(null);
@@ -168,8 +174,20 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
   const position = Math.min(watchPositionAt(state, clock.serverNow()), duration || Infinity);
   const mini = !style;
 
+  // O player inteiro (vídeo e controles) vai para a tela cheia; o mesmo botão sai dela.
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    else
+      void dockRef.current
+        ?.requestFullscreen()
+        // celular em pé: vira de lado, como na tela transmitida
+        .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.("landscape"))
+        .catch(() => undefined);
+  };
+
   return (
     <section
+      ref={dockRef}
       className="watch-dock"
       data-mini={mini || undefined}
       style={mini ? ({ "--watch-mini-w": `${miniWidth}px` } as CSSProperties) : style}
@@ -188,6 +206,11 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
           >
             <Maximize2 size={16} />
           </Link>
+        )}
+        {queueOpen && !mini && (
+          <div className="watch-drawer" onKeyDown={(e) => e.key === "Escape" && setQueueOpen(false)}>
+            <WatchPanel channelId={state.channelId} state={state} />
+          </div>
         )}
         {blocked && (
           <button
@@ -272,6 +295,30 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
           >
             <ExternalLink size={16} />
           </a>
+        )}
+        {!mini && (
+          <button
+            type="button"
+            className="icon-btn watch-queue-btn"
+            aria-expanded={queueOpen}
+            aria-label={`Adicionar vídeo e ver a fila${state.queue.length ? ` (${state.queue.length} na fila)` : ""}`}
+            title="Adicionar vídeo e ver a fila"
+            onClick={() => setQueueOpen(!queueOpen)}
+          >
+            <ListPlus size={18} />
+            {state.queue.length > 0 && <span className="watch-queue-count">{state.queue.length}</span>}
+          </button>
+        )}
+        {!mini && document.fullscreenEnabled && (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={fullscreen ? "Sair da tela cheia" : "Tela cheia"}
+            title={fullscreen ? "Sair da tela cheia (Esc)" : "Tela cheia"}
+            onClick={toggleFullscreen}
+          >
+            {fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
+          </button>
         )}
         <button
           type="button"
