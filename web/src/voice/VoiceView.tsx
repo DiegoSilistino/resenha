@@ -19,6 +19,7 @@ import { Track } from "livekit-client";
 import { useLocation } from "react-router";
 import type { Channel } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
+import { MuteButton } from "../components/MuteButton.tsx";
 import { ChatPanel } from "../chat/ChatPanel.tsx";
 import { BackToRoda } from "../layout/BackToRoda.tsx";
 import { displayNameOf, useApp, useChannelPerm } from "../state/app.ts";
@@ -131,6 +132,7 @@ export function VoiceView({ channel }: { channel: Channel }) {
         <span className="mono-label voice-count">{inCall > 0 ? `${inCall} na call` : "ninguém na call"}</span>
         {here && status === "connected" && <EncryptionBadge />}
         <div className="header-actions">
+          <MuteButton id={channel.id} name={channel.name} />
           <SearchButton />
           <button
             type="button"

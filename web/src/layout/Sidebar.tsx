@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from "react-router";
 import { MessageSquare, MicOff, HeadphoneOff, Plus, Settings2, ShieldAlert, UserPlus, Video } from "lucide-react";
 import type { Channel, ChannelKind, Me, Roda, VoiceMember } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
+import { MuteButton } from "../components/MuteButton.tsx";
 import { initials } from "../lib/format.ts";
 import { bannerImageStyle } from "../lib/look.ts";
 import { moveRoom } from "../lib/rodas.ts";
@@ -71,6 +72,7 @@ export function Sidebar({ rodaId }: { rodaId: string }) {
             <span className="mono-label">ver a roda</span>
           </span>
         </Link>
+        <MuteButton id={roda.id} name={roda.name} className="icon-btn" size={18} />
         {rodaPerms(roda, me).has("convidar") && (
           <button
             type="button"

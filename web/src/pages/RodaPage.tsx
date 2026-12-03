@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { Settings2 } from "lucide-react";
 import type { Channel } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
+import { MuteButton } from "../components/MuteButton.tsx";
 import { plainText } from "../chat/plain.ts";
 import { MemberList } from "../layout/MemberList.tsx";
 import { canManageRoda, VoiceBars } from "../layout/Sidebar.tsx";
@@ -72,6 +73,7 @@ export function RodaPage() {
               {members.length} {members.length === 1 ? "membro" : "membros"}
             </span>
             <span className="roda-actions">
+              <MuteButton id={roda.id} name={roda.name} className="btn btn-on-banner" size={16} />
               {!owner && (
                 <button type="button" className="btn btn-on-banner" onClick={() => void leave()}>
                   Sair

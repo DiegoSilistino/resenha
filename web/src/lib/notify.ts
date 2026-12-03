@@ -10,7 +10,7 @@
  */
 import type { CallRing, Message, VoiceMember } from "@resenha/shared";
 import { plainText } from "../chat/plain.ts";
-import { conversationTitle, displayNameOf, mentionsMe, useApp, windowFocused } from "../state/app.ts";
+import { conversationTitle, displayNameOf, isSilenced, mentionsMe, useApp, windowFocused } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
 import { focusApp } from "./desktop.ts";
@@ -119,6 +119,7 @@ export function onNewMessage(m: Message): void {
   const s = useApp.getState();
   if (!s.me || s.blocked.includes(m.authorId)) return; // de quem você bloqueou: nem som, nem aviso
   const settings = useSettings.getState();
+  if (isSilenced(s, settings.muted, m.channelId, m.authorId)) return;
   const conv = s.conversations[m.channelId];
   // Conversa privada conta como menção: é com você.
   const mentioned = !!conv || mentionsMe(m, s.me);
@@ -210,6 +211,7 @@ export function onVoiceMembers(channelId: string, prev: VoiceMember[], next: Voi
   // Sala da roda: só com o aviso ligado. Conversa privada é ligação para você: avisa sempre.
   // Em ambos, só com você fora de chamadas (dentro de uma, o som da call já avisa).
   if (joined.length === 0 || (!conv && !useSettings.getState().notifyVoiceJoin)) return;
+  if (isSilenced(s, useSettings.getState().muted, channelId)) return;
   if (conv && s.rings[channelId]) return; // está tocando: a tela de chamada recebida já avisa
   if (useVoice.getState().status !== "idle") return;
 

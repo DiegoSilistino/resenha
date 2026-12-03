@@ -4,9 +4,9 @@ import { BellRing, RefreshCw, X } from "lucide-react";
 import { hasUnsentDraft } from "../chat/Composer.tsx";
 import { useVoice } from "../voice/state.ts";
 import { lazyChunk } from "../lib/chunks.ts";
-import { desktop } from "../lib/desktop.ts";
+import { desktop, setTaskbarBadge } from "../lib/desktop.ts";
 import { notifyPermission, requestNotifyPermission, setNotifyNavigator } from "../lib/notify.ts";
-import { unreadTotal, useApp } from "../state/app.ts";
+import { pingTotal, unreadTotal, useApp } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
@@ -70,6 +70,7 @@ export function Shell() {
   const inviteRodaId = useUi((s) => s.inviteRodaId);
   const navigate = useNavigate();
   useDocumentTitle();
+  useTaskbarBadge();
   useIdlePreload(ready);
 
   // Clique numa notificação do Windows abre o canal da mensagem.
@@ -219,6 +220,13 @@ function useDocumentTitle() {
   useEffect(() => {
     document.title = total > 0 ? `(${total > 99 ? "99+" : total}) ${pageTitle}` : pageTitle;
   }, [pageTitle, total]);
+}
+
+/** O número no ícone da barra de tarefas (conversas e menções); some ao sair da conta. */
+function useTaskbarBadge() {
+  const count = useApp(pingTotal);
+  useEffect(() => setTaskbarBadge(count), [count]);
+  useEffect(() => () => setTaskbarBadge(0), []);
 }
 
 /** Convite discreto para ativar as notificações do Windows (aparece até a pessoa decidir). */

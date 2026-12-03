@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld("resenhaDesktop", {
     return () => ipcRenderer.removeListener("ptt", listener);
   },
   show: (focus) => ipcRenderer.send("win:show", !!focus),
+  setBadge: (count, image) => ipcRenderer.send("badge", Number(count) || 0, typeof image === "string" ? image : null),
   listScreenSources: () => ipcRenderer.invoke("screens:list"),
   chooseScreenSource: (id) => ipcRenderer.invoke("screens:choose", String(id)),
   appUpdateStatus: () => ipcRenderer.invoke("update:status"),

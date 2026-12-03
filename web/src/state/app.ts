@@ -22,6 +22,7 @@ import type {
 } from "@resenha/shared";
 import { PERMISSIONS } from "@resenha/shared";
 import { mentionsUser } from "../chat/mentions.ts";
+import { useSettings } from "./settings.ts";
 
 export interface ChannelMessages {
   items: Message[];
@@ -52,6 +53,8 @@ interface AppState {
   mentions: Record<string, number>;
   /** Mensagens que chegaram no canal aberto enquanto a janela estava em segundo plano. */
   awayUnread: number;
+  /** Dessas, as que são com você (conversa ou menção): entram no número do ícone da barra de tarefas. */
+  awayPings: number;
   /** canal de texto aberto agora (para não marcar como não lido) */
   activeChannelId: string | null;
   /** Recursos que dependem da configuração do servidor (ex.: chave do GIPHY). */
@@ -118,6 +121,7 @@ const initial = {
   unread: {},
   mentions: {},
   awayUnread: 0,
+  awayPings: 0,
   activeChannelId: null,
   features: { gifs: false },
   sounds: [] as SoundboardSound[],
@@ -149,16 +153,16 @@ export const useApp = create<AppState>()((set, get) => ({
   setConnection: (connection) => set({ connection }),
   setActiveChannel: (id) =>
     set((s) => {
-      if (!id || (!s.unread[id] && !s.mentions[id])) return { activeChannelId: id, awayUnread: 0 };
+      if (!id || (!s.unread[id] && !s.mentions[id])) return { activeChannelId: id, awayUnread: 0, awayPings: 0 };
       const unread = { ...s.unread };
       const mentions = { ...s.mentions };
       delete unread[id];
       delete mentions[id];
-      return { activeChannelId: id, unread, mentions, awayUnread: 0 };
+      return { activeChannelId: id, unread, mentions, awayUnread: 0, awayPings: 0 };
     }),
 
   markWindowSeen: () => {
-    if (get().awayUnread) set({ awayUnread: 0 });
+    if (get().awayUnread) set({ awayUnread: 0, awayPings: 0 });
   },
 
   setMessages: (channelId, patch) =>
@@ -231,9 +235,14 @@ export const useApp = create<AppState>()((set, get) => ({
         const conv = s.conversations[m.channelId];
         const conversations = conv ? { ...s.conversations, [conv.id]: { ...conv, lastMessage: m } } : s.conversations;
         if (!s.me || m.authorId === s.me.id) return set({ typing, conversations });
+        // silenciado (a sala, a roda, a conversa ou quem escreveu): não acende nada nem conta no ícone
+        const silenced = isSilenced(s, useSettings.getState().muted, m.channelId, m.authorId);
         if (m.channelId === s.activeChannelId) {
-          return set({ typing, conversations, awayUnread: windowFocused() ? 0 : s.awayUnread + 1 });
+          const away = !windowFocused();
+          const ping = away && !silenced && (!!conv || mentionsMe(m, s.me));
+          return set({ typing, conversations, awayUnread: away ? s.awayUnread + 1 : 0, awayPings: s.awayPings + Number(ping) });
         }
+        if (silenced) return set({ typing, conversations });
         const patch: Partial<AppState> = {
           typing,
           conversations,
@@ -380,9 +389,10 @@ function fromHello(e: HelloEvent, wasReady: boolean): Partial<AppState> {
     wallet: e.wallet ?? { coins: 0, items: [] },
     notices: e.notices ?? [],
     rings: e.rings ?? {},
-    // não lidas das conversas vêm do servidor (ele guarda até onde você leu)
-    unread: { ...useApp.getState().unread, ...(e.conversationUnread ?? {}) },
   };
+  // não lidas das conversas vêm do servidor (ele guarda até onde você leu); as silenciadas não contam
+  const unread = { ...useApp.getState().unread, ...(e.conversationUnread ?? {}) };
+  patch.unread = withoutSilenced({ me: e.me, channels: patch.channels!, conversations: patch.conversations! }, useSettings.getState().muted, unread);
   // Numa reconexão, mensagens podem ter chegado enquanto estávamos fora: recarrega sob demanda.
   if (wasReady) patch.messages = {};
   return patch;
@@ -452,6 +462,44 @@ export const unreadTotal = (s: Pick<AppState, "unread" | "mentions" | "awayUnrea
   for (const id in s.conversations) total += s.unread[id] ?? 0;
   return total;
 };
+
+/**
+ * O número no ícone da barra de tarefas, como no Discord: mensagens novas nas conversas (a dois e
+ * grupos) e menções a você nas rodas. O silenciado nem entra na conta (veja message.create).
+ */
+export const pingTotal = (s: Pick<AppState, "unread" | "mentions" | "awayPings" | "channels" | "conversations">) => {
+  let total = s.awayPings;
+  for (const id in s.conversations) total += s.unread[id] ?? 0;
+  for (const c of s.channels) total += s.mentions[c.id] ?? 0;
+  return total;
+};
+
+type SilenceScope = Pick<AppState, "me" | "channels" | "conversations">;
+
+/** Você silenciou (neste aparelho) a sala, a roda dela, a conversa, a outra pessoa da conversa a dois ou quem escreveu? */
+export function isSilenced(s: SilenceScope, muted: readonly string[], channelId: string, authorId?: string): boolean {
+  if (muted.length === 0) return false;
+  if (muted.includes(channelId) || (authorId && muted.includes(authorId))) return true;
+  const conv = s.conversations[channelId];
+  if (conv) return conv.type === "dm" && muted.includes(otherMember(conv, s.me ? s.me.id : undefined));
+  const rodaId = s.channels.find((c) => c.id === channelId)?.rodaId;
+  return !!rodaId && muted.includes(rodaId);
+}
+
+const withoutSilenced = (s: SilenceScope, muted: readonly string[], counts: Record<string, number>) =>
+  muted.length === 0 ? counts : Object.fromEntries(Object.entries(counts).filter(([id]) => !isSilenced(s, muted, id)));
+
+/**
+ * Silencia (ou volta a avisar) uma roda, sala, conversa ou pessoa. O que já tinha chegado ali para de
+ * contar na hora. shortcut: em grupos e salas, mensagens antigas de quem você silenciou continuam
+ * contando até você abrir (as não lidas não guardam quem escreveu).
+ */
+export function toggleMuted(id: string): void {
+  const { muted, set } = useSettings.getState();
+  const next = muted.includes(id) ? muted.filter((x) => x !== id) : [...muted, id];
+  set({ muted: next });
+  useApp.setState((s) => ({ unread: withoutSilenced(s, next, s.unread), mentions: withoutSilenced(s, next, s.mentions) }));
+}
 
 /** Conversas com mensagem nova (o número na aba Conversas). */
 export const unreadConversations = (s: Pick<AppState, "unread" | "conversations">) =>

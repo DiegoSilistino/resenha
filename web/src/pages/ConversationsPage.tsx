@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { LogOut, Pencil } from "lucide-react";
 import { PROFILE_COLORS, type Conversation } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
+import { MuteButton } from "../components/MuteButton.tsx";
 import { ChatPanel } from "../chat/ChatPanel.tsx";
 import { plainText } from "../chat/plain.ts";
 import { BackToRoda } from "../layout/BackToRoda.tsx";
@@ -178,6 +179,7 @@ function ConversationThread({ id }: { id: string }) {
           <span className="main-sub">{sub}</span>
         </div>
         <div className="header-actions">
+          <MuteButton id={id} name={channel.name} />
           <SearchButton />
           <button type="button" className="btn btn-small btn-outline" onPointerEnter={preloadVoice} onClick={() => void joinVoice(id)}>
             Ligar

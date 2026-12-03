@@ -273,6 +273,15 @@ ipcMain.on("win:show", (e, focus) => {
   if (fromSite(e.senderFrame?.url)) show(!!focus);
 });
 
+// Bolinha vermelha com o número de mensagens por cima do ícone na barra de tarefas (como a do Discord);
+// o site desenha a imagem, porque aqui não há canvas.
+ipcMain.on("badge", (e, count, image) => {
+  if (!win || !fromSite(e.senderFrame?.url)) return;
+  const n = Math.max(0, Math.floor(Number(count)) || 0);
+  const png = n > 0 && typeof image === "string" && image.startsWith("data:image/png;base64,");
+  win.setOverlayIcon(png ? nativeImage.createFromDataURL(image) : null, png ? `${n} ${n === 1 ? "mensagem nova" : "mensagens novas"}` : "");
+});
+
 ipcMain.handle("setup:url", (e, raw) => {
   if (!e.senderFrame?.url.startsWith("file:")) return "Não permitido";
   let url;

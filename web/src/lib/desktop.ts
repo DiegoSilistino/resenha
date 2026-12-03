@@ -19,6 +19,8 @@ export interface DesktopBridge {
   /** O app abre junto com o Windows (escondido na bandeja)? Opcional: só o app 1.3.0 em diante tem. */
   getOpenAtLogin?(): Promise<boolean>;
   setOpenAtLogin?(on: boolean): Promise<void>;
+  /** Bolinha com o número por cima do ícone na barra de tarefas (PNG em data URL; null tira). Opcional: só o app 1.4.0 em diante tem. */
+  setBadge?(count: number, image: string | null): void;
 }
 
 export interface ScreenSource {
@@ -67,6 +69,30 @@ export async function installPhoneApp(): Promise<boolean> {
   installPrompt = null; // cada pedido só abre uma vez
   await prompt.prompt();
   return true;
+}
+
+/** A bolinha vermelha com o número, desenhada aqui porque o processo do app não tem canvas. */
+function badgeImage(count: number): string {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 32;
+  const g = canvas.getContext("2d")!;
+  g.fillStyle = "#e5484d";
+  g.beginPath();
+  g.arc(16, 16, 16, 0, Math.PI * 2);
+  g.fill();
+  const text = count > 9 ? "9+" : String(count);
+  g.fillStyle = "#fff";
+  g.font = `bold ${text.length > 1 ? 18 : 22}px "Segoe UI", system-ui, sans-serif`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(text, 16, 17);
+  return canvas.toDataURL("image/png");
+}
+
+/** Número no ícone da barra de tarefas: no app do Windows, a bolinha por cima do ícone; no site instalado, o selo do sistema. */
+export function setTaskbarBadge(count: number): void {
+  if (desktop?.setBadge) desktop.setBadge(count, count > 0 ? badgeImage(count) : null);
+  else if (typeof navigator !== "undefined") navigator.setAppBadge?.(count).catch(() => undefined);
 }
 
 /** Clique numa notificação: no app, a janela pode estar escondida na bandeja. */

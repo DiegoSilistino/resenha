@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { Channel } from "@resenha/shared";
 import { useApp } from "../state/app.ts";
+import { MuteButton } from "../components/MuteButton.tsx";
 import { BackToRoda } from "../layout/BackToRoda.tsx";
 import { SearchButton } from "../search/SearchButton.tsx";
 import { useUi } from "../state/ui.ts";
@@ -21,6 +22,7 @@ export function ChatView({ channel }: { channel: Channel }) {
           <span className="main-sub">{rodaName}</span>
         </div>
         <div className="header-actions">
+          <MuteButton id={channel.id} name={`#${channel.name}`} />
           <SearchButton />
         </div>
       </header>

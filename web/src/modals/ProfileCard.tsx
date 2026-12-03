@@ -9,7 +9,8 @@ import { api } from "../lib/api.ts";
 import { bannerImageStyle, lookOf, lookVars, shownStatus, STATUS, statusLine, type ShownStatus } from "../lib/look.ts";
 import { callFriend, openConversationWith } from "../lib/social.ts";
 import { FriendRequestActions } from "../pages/FriendsPage.tsx";
-import { useApp } from "../state/app.ts";
+import { toggleMuted, useApp } from "../state/app.ts";
+import { useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 
@@ -74,6 +75,7 @@ export function ProfileCard() {
 /** No cartão de outra pessoa: amizade (ou o aviso do bloqueio) e, discretos embaixo, bloquear e denunciar. */
 function OtherActions({ userId, name, onDone }: { userId: string; name: string; onDone(): void }) {
   const blocked = useApp((s) => s.blocked.includes(userId));
+  const muted = useSettings((s) => s.muted.includes(userId));
   const [reporting, setReporting] = useState(false);
 
   async function toggleBlock() {
@@ -97,6 +99,14 @@ function OtherActions({ userId, name, onDone }: { userId: string; name: string; 
         <FriendActions userId={userId} onDone={onDone} />
       )}
       <div className="profile-safety">
+        <button
+          type="button"
+          className="link-btn"
+          onClick={() => toggleMuted(userId)}
+          title="Mensagens dessa pessoa sem notificação, som nem número no ícone, neste aparelho"
+        >
+          {muted ? "Voltar a avisar" : "Silenciar"}
+        </button>
         <button type="button" className="link-btn" onClick={() => void toggleBlock()}>
           {blocked ? "Desbloquear" : "Bloquear"}
         </button>
