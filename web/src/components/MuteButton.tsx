@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { Bell, BellOff } from "lucide-react";
 import { MUTE_FOREVER, type NotifyLevel, type NotifyPref } from "@resenha/shared";
@@ -67,17 +67,45 @@ export function MuteButton({ id, name, levels = false, className = "icon-btn hea
       >
         {text ? (muted ? "Silenciado" : "Silenciar") : muted ? <BellOff size={size} /> : <Bell size={size} />}
       </button>
-      {anchor && <MuteMenu anchor={anchor} id={id} name={name} levels={levels} muted={muted} onClose={() => setAnchor(null)} />}
+      {anchor && <MuteMenu anchor={anchor} id={id} name={name} levels={levels} onClose={() => setAnchor(null)} />}
     </>
   );
 }
 
+/** Clique direito (no Android, toque longo) abre o mesmo menu onde está o mouse, como na roda do Discord. */
+export function useMuteContextMenu(id: string, name: string) {
+  const [open, setOpen] = useState<{ anchor: HTMLElement; at?: { x: number; y: number } } | null>(null);
+  return {
+    onContextMenu(e: MouseEvent<HTMLElement>) {
+      e.preventDefault();
+      // pelo teclado (Shift+F10) não há mouse: o menu sai colado no elemento
+      setOpen({ anchor: e.currentTarget, at: e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : undefined });
+    },
+    menu: open && <MuteMenu anchor={open.anchor} at={open.at} id={id} name={name} levels onClose={() => setOpen(null)} />,
+  };
+}
+
 const WIDTH = 240;
 
-function MuteMenu({ anchor, id, name, levels, muted, onClose }: { anchor: HTMLElement; id: string; name: string; levels: boolean; muted: boolean; onClose(): void }) {
+function MuteMenu({
+  anchor,
+  at,
+  id,
+  name,
+  levels,
+  onClose,
+}: {
+  anchor: HTMLElement;
+  at?: { x: number; y: number };
+  id: string;
+  name: string;
+  levels: boolean;
+  onClose(): void;
+}) {
   const panel = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const pref = useApp((s) => s.notifyPrefs[id]);
+  const muted = useMutedNow(pref?.mutedUntil ?? null);
   // o padrão de uma sala é o da roda dela; o da roda, o das Configurações
   const rodaLevel = useApp((s) => {
     const rodaId = s.channels.find((c) => c.id === id)?.rodaId;
@@ -87,9 +115,14 @@ function MuteMenu({ anchor, id, name, levels, muted, onClose }: { anchor: HTMLEl
   const inherited = rodaLevel ?? globalLevel;
 
   useLayoutEffect(() => {
-    if (panel.current) setPos(placePopover(anchor, WIDTH, panel.current.offsetHeight));
+    const h = panel.current?.offsetHeight ?? 0;
+    setPos(
+      at
+        ? { top: Math.max(8, Math.min(at.y, innerHeight - h - 8)), left: Math.max(8, Math.min(at.x, innerWidth - WIDTH - 8)) }
+        : placePopover(anchor, WIDTH, h),
+    );
     panel.current?.querySelector("button")?.focus();
-  }, [anchor]);
+  }, [anchor, at]);
   usePopoverDismiss(panel, anchor, onClose);
 
   const pick = (patch: Partial<Pick<NotifyPref, "mutedUntil" | "level">>) => {

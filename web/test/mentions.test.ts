@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mentionsUser, splitMention } from "../src/chat/mentions.ts";
+import { mentionQuery, mentionsUser, mentionSuggestions, splitMention } from "../src/chat/mentions.ts";
 
 describe("menções", () => {
   it("acha a menção em qualquer lugar da frase, sem diferenciar maiúsculas", () => {
@@ -29,5 +29,33 @@ describe("menções", () => {
     expect(splitMention("@ana.paula", known)).toEqual({ mention: "@ana.paula", rest: "" });
     expect(splitMention("@Diego", known)).toEqual({ mention: "@Diego", rest: "" });
     expect(splitMention("@ninguem.", known)).toBeNull();
+  });
+
+  it("@todos sempre vale como menção", () => {
+    expect(splitMention("@todos.", () => false)).toEqual({ mention: "@todos", rest: "." });
+  });
+});
+
+describe("sugestões do @", () => {
+  it("pega o @ sendo digitado antes do cursor; e-mail e espaço não contam", () => {
+    expect(mentionQuery("oi @di", 6)).toEqual({ start: 3, query: "di" });
+    expect(mentionQuery("@", 1)).toEqual({ start: 0, query: "" });
+    expect(mentionQuery("eu@site", 7)).toBeNull();
+    expect(mentionQuery("@diego oi", 9)).toBeNull();
+    expect(mentionQuery("oi @di e tal", 6)).toEqual({ start: 3, query: "di" }); // cursor no meio
+  });
+
+  it("acha pelo usuário ou por qualquer palavra do nome, sem acento, em ordem alfabética", () => {
+    const people = [
+      { username: "zeca", displayName: "José Carlos" },
+      { username: "diego", displayName: "Diego Souza" },
+      { username: "bia", displayName: "Beatriz" },
+    ];
+    const names = (q: string) => mentionSuggestions(q, people).map((p) => p.username);
+    expect(names("")).toEqual(["bia", "diego", "zeca"]);
+    expect(names("jo")).toEqual(["zeca"]);
+    expect(names("car")).toEqual(["zeca"]);
+    expect(names("Sou")).toEqual(["diego"]);
+    expect(names("x")).toEqual([]);
   });
 });

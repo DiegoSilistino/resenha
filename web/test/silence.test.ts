@@ -45,6 +45,12 @@ describe("número no ícone e silenciar", () => {
     expect(pingTotal(useApp.getState())).toBe(3);
   });
 
+  it("@todos conta como menção para todo mundo da roda", () => {
+    send("geral", "bia", "@todos bora jogar");
+    expect(useApp.getState().mentions).toEqual({ geral: 1 });
+    expect(pingTotal(useApp.getState())).toBe(1);
+  });
+
   it("sala, roda, conversa e pessoa silenciadas não contam", () => {
     for (const id of ["jogos", "roda1", "grupo", "ana"]) pref(id, MUTE_FOREVER);
     send("geral", "bia", "@eu");

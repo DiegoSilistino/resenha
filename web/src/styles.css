@@ -2385,9 +2385,51 @@ img.roda-badge {
   padding: 6px 12px 8px;
 }
 .composer {
+  position: relative;
   border-radius: 24px;
   background: var(--panel);
   border: 1px solid #24242a;
+}
+/* Sugestões do "@" (quem mencionar), em cima da caixa de texto */
+.mention-suggest {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
+}
+.mention-suggest li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.mention-suggest li:hover,
+.mention-suggest li[aria-selected="true"] {
+  background: var(--panel-2);
+}
+.mention-suggest-name {
+  font-weight: 700;
+}
+.mention-suggest-all {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--panel-2);
+  color: var(--accent);
+  font-weight: 700;
 }
 .composer:focus-within {
   border-color: #3a3a42;

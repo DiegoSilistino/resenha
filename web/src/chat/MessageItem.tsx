@@ -7,7 +7,7 @@ import { ReportDialog } from "../components/ReportDialog.tsx";
 import { api } from "../lib/api.ts";
 import { formatBytes, formatFull, formatTime } from "../lib/format.ts";
 import { realtime } from "../lib/realtime.ts";
-import { displayNameOf, useApp } from "../state/app.ts";
+import { displayNameOf, mentionsMe, useApp } from "../state/app.ts";
 import { toggleGifFavorite, useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
@@ -17,7 +17,6 @@ import { InviteCard } from "./InviteCard.tsx";
 import { AudioAttachment, ImageAttachment } from "./Media.tsx";
 import { emojiName, QUICK_REACTIONS } from "./emojis.ts";
 import { renderMessage, youTubeLinks } from "./markdown.tsx";
-import { mentionsUser as mentionsUserIn } from "./mentions.ts";
 import { gifFromMessage, inviteCodes, parseGifMessage, plainText } from "./plain.ts";
 import { ReactionBar, toggleReaction } from "./Reactions.tsx";
 import { stickerFromMessage, toggleStickerFavorite, type Sticker } from "./stickers.ts";
@@ -38,7 +37,7 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
   const [reporting, setReporting] = useState(false);
 
   const mine = !!me && me.id === message.authorId;
-  const mentionsMeHere = !!me && !mine && (message.replyTo?.authorId === me.id || mentionsUserIn(message.content, me.username));
+  const mentionsMeHere = !!me && !mine && mentionsMe(message, me);
   const canDelete = mine || (!!me && me.role === "admin");
   const knownUser = (username: string) => Object.values(users).some((u) => u.username === username);
   const ytLinks = voiceChannelId ? youTubeLinks(message.content) : [];

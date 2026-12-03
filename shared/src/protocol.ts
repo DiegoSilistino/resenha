@@ -36,7 +36,9 @@ export const usernameSchema = z
   .toLowerCase()
   .min(LIMITS.usernameMin, `Mínimo de ${LIMITS.usernameMin} caracteres`)
   .max(LIMITS.usernameMax, `Máximo de ${LIMITS.usernameMax} caracteres`)
-  .regex(USERNAME_PATTERN, "Use só letras minúsculas, números, ponto, hífen e _");
+  .regex(USERNAME_PATTERN, "Use só letras minúsculas, números, ponto, hífen e _")
+  // @todos menciona todo mundo do grupo ou da roda
+  .refine((u) => u !== "todos", "Esse nome é reservado");
 
 export const displayNameSchema = z
   .string()

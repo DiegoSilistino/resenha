@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from "react-router";
 import { MessageSquare, MicOff, HeadphoneOff, Plus, Settings2, ShieldAlert, UserPlus, Video } from "lucide-react";
 import type { Channel, ChannelKind, Me, Roda, VoiceMember } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
-import { MuteButton } from "../components/MuteButton.tsx";
+import { MuteButton, useMuteContextMenu } from "../components/MuteButton.tsx";
 import { initials } from "../lib/format.ts";
 import { bannerImageStyle } from "../lib/look.ts";
 import { moveRoom } from "../lib/rodas.ts";
@@ -52,6 +52,7 @@ export function Sidebar({ rodaId }: { rodaId: string }) {
   const channels = useApp((s) => s.channels).filter((c) => c.rodaId === rodaId);
   const { isAdmin, newErrors } = useAdminBadge();
   const roomDrag = useRoomDrag(rodaId);
+  const muteMenu = useMuteContextMenu(rodaId, roda?.name ?? "");
   if (!roda) return null;
   const canRooms = rodaPerms(roda, me).has("salas");
   const text = channels.filter((c) => c.kind === "text");
@@ -65,13 +66,14 @@ export function Sidebar({ rodaId }: { rodaId: string }) {
         </div>
       )}
       <header className="sidebar-header">
-        <Link to={`/r/${roda.id}`} className="roda-link">
+        <Link to={`/r/${roda.id}`} className="roda-link" onContextMenu={muteMenu.onContextMenu}>
           <RodaBadge roda={roda} />
           <span className="roda-link-names">
             <span className="roda-link-name">{roda.name}</span>
             <span className="mono-label">ver a roda</span>
           </span>
         </Link>
+        {muteMenu.menu}
         <MuteButton id={roda.id} name={roda.name} levels className="icon-btn" size={18} />
         {rodaPerms(roda, me).has("convidar") && (
           <button

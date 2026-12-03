@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { Mic, Paperclip, SendHorizontal, Smile, Sticker, Trash2, X } from "lucide-react";
-import { LIMITS, type Attachment, type Channel } from "@resenha/shared";
+import { LIMITS, type Attachment, type Channel, type PublicUser } from "@resenha/shared";
+import { Avatar } from "../components/Avatar.tsx";
 import { api, uploadFile } from "../lib/api.ts";
 import { lazyChunk } from "../lib/chunks.ts";
 import { formatBytes, formatDuration } from "../lib/format.ts";
@@ -12,6 +13,7 @@ import { levelOf } from "./waveform.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 import { EmojiPicker } from "./EmojiPicker.tsx";
+import { EVERYONE, mentionQuery, mentionSuggestions } from "./mentions.ts";
 import { GifPicker } from "./GifPicker.tsx";
 import { parseGifMessage, parseStickerMessage, stickerMessage } from "./plain.ts";
 import { StickerPicker } from "./StickerPicker.tsx";
@@ -90,6 +92,44 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
   const [creating, setCreating] = useState<HTMLElement | null>(null);
   const gifsEnabled = useApp((s) => s.features.gifs);
   const users = useApp((s) => s.users);
+
+  // "@" digitado: sugere quem está no grupo ou na roda (e @todos), como no Discord
+  const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
+  const [active, setActive] = useState(0);
+  const dismissedAt = useRef(-1); // Esc fecha a lista até começar outro "@"
+  const meId = useApp((s) => (s.me ? s.me.id : null));
+  const members = useApp((s) => (channel.rodaId ? s.rodas[channel.rodaId]?.members : s.conversations[channel.id]?.memberIds));
+  const suggestions = mentionOptions();
+  const activeIndex = Math.min(active, suggestions.length - 1);
+
+  function mentionOptions(): { username: string; label: string; user?: PublicUser }[] {
+    if (!mention) return [];
+    const everyone = (!!channel.rodaId || channel.conversation === "group") && EVERYONE.startsWith(mention.query.toLowerCase());
+    const ids = Array.isArray(members) ? members : Object.keys(members ?? {});
+    const people = ids.flatMap((id) => (id !== meId && users[id] ? [users[id]] : []));
+    const found = mentionSuggestions(mention.query, people, everyone ? 7 : 8).map((u) => ({ username: u.username, label: u.displayName, user: u }));
+    return everyone ? [...found, { username: EVERYONE, label: "Todo mundo aqui" }] : found;
+  }
+
+  function trackMention(el: HTMLTextAreaElement) {
+    const q = el.selectionStart === el.selectionEnd ? mentionQuery(el.value, el.selectionStart) : null;
+    const next = q && q.start !== dismissedAt.current ? q : null;
+    if (next?.start === mention?.start && next?.query === mention?.query) return;
+    setMention(next);
+    setActive(0);
+  }
+
+  function pickMention(username: string) {
+    const el = textarea.current;
+    if (!el || !mention) return;
+    const caret = mention.start + username.length + 2;
+    onChange(`${text.slice(0, mention.start)}@${username} ${text.slice(el.selectionStart)}`);
+    setMention(null);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    });
+  }
 
   // Resposta em andamento neste canal (some sozinha se a original for apagada).
   const replyingId = useUi((s) => s.replying[channel.id]);
@@ -298,6 +338,24 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (suggestions.length > 0 && !e.nativeEvent.isComposing) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        setActive((activeIndex + (e.key === "ArrowDown" ? 1 : suggestions.length - 1)) % suggestions.length);
+        return;
+      }
+      if ((e.key === "Enter" || e.key === "Tab") && !e.shiftKey) {
+        e.preventDefault();
+        pickMention(suggestions[activeIndex]!.username);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        dismissedAt.current = mention!.start;
+        setMention(null);
+        return;
+      }
+    }
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       void send();
@@ -311,6 +369,7 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
 
   function onChange(value: string) {
     setText(value);
+    if (!value) dismissedAt.current = -1;
     const now = Date.now();
     if (value.trim() && now - lastTyping.current > TYPING_EVERY_MS) {
       lastTyping.current = now;
@@ -322,6 +381,24 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
 
   return (
     <div className="composer" data-replying={replyingId ? true : undefined}>
+      {suggestions.length > 0 && (
+        <ul className="mention-suggest" id={`mencoes-${channel.id}`} role="listbox" aria-label="Mencionar">
+          {suggestions.map((p, i) => (
+            <li
+              key={p.username}
+              id={`mencao-${channel.id}-${p.username}`}
+              role="option"
+              aria-selected={i === activeIndex}
+              onMouseDown={(e) => e.preventDefault()} // o foco fica na caixa de texto
+              onClick={() => pickMention(p.username)}
+            >
+              {p.user ? <Avatar user={p.user} size={22} plain /> : <span className="mention-suggest-all" aria-hidden="true">@</span>}
+              <span className="mention-suggest-name">{p.label}</span>
+              <span className="muted">@{p.username}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {replyingId && (
         <div className="reply-bar">
           <span>
@@ -423,7 +500,14 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
                 ? `Mensagem no chat de ${channel.name}`
                 : `Mensagem em #${channel.name}`
           }
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            onChange(e.target.value);
+            trackMention(e.target);
+          }}
+          onSelect={(e) => trackMention(e.currentTarget)}
+          aria-autocomplete="list"
+          aria-controls={suggestions.length ? `mencoes-${channel.id}` : undefined}
+          aria-activedescendant={suggestions.length ? `mencao-${channel.id}-${suggestions[activeIndex]!.username}` : undefined}
           onKeyDown={onKeyDown}
           onPaste={(e) => {
             const files = [...e.clipboardData.files];

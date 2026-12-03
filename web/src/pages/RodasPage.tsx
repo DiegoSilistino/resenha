@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Roda, RodaSummary } from "@resenha/shared";
+import { useMuteContextMenu } from "../components/MuteButton.tsx";
 import { RodaBadge } from "../layout/Sidebar.tsx";
 import { api } from "../lib/api.ts";
 import { waitForRoda } from "../lib/rodas.ts";
@@ -85,12 +86,15 @@ function RodaCard({ roda }: { roda: Roda }) {
   ]
     .filter(Boolean)
     .join(" · ");
+  const muteMenu = useMuteContextMenu(roda.id, roda.name);
   return (
+    <>
     <Link
       to={`/r/${roda.id}`}
       className="roda-card"
       data-image={roda.bannerUrl ? true : undefined}
       style={{ "--roda": rodaColor(roda.hue) } as React.CSSProperties}
+      onContextMenu={muteMenu.onContextMenu}
     >
       {roda.bannerUrl && <img className="roda-card-img" src={roda.bannerUrl} alt="" style={bannerImageStyle(roda)} />}
       <span className="roda-card-top">
@@ -101,6 +105,8 @@ function RodaCard({ roda }: { roda: Roda }) {
       {roda.description && <span className="roda-card-desc">{roda.description}</span>}
       <span className="mono-label">{meta}</span>
     </Link>
+    {muteMenu.menu}
+    </>
   );
 }
 

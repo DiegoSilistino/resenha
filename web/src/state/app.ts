@@ -23,7 +23,7 @@ import type {
   WatchState,
 } from "@resenha/shared";
 import { PERMISSIONS } from "@resenha/shared";
-import { mentionsUser } from "../chat/mentions.ts";
+import { EVERYONE, mentionsUser } from "../chat/mentions.ts";
 
 export interface ChannelMessages {
   items: Message[];
@@ -411,9 +411,9 @@ function fromHello(e: HelloEvent, wasReady: boolean): Partial<AppState> {
   return patch;
 }
 
-/** Menção a você: @seu-usuario no texto, ou resposta a uma mensagem sua (como no Discord). */
+/** Menção a você: @seu-usuario ou @todos no texto, ou resposta a uma mensagem sua (como no Discord). */
 export function mentionsMe(m: Pick<Message, "content" | "replyTo">, me: Pick<Me, "id" | "username">): boolean {
-  return mentionsUser(m.content, me.username) || m.replyTo?.authorId === me.id;
+  return mentionsUser(m.content, me.username) || mentionsUser(m.content, EVERYONE) || m.replyTo?.authorId === me.id;
 }
 
 function patchReplies(
