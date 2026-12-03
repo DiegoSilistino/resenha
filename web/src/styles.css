@@ -2453,6 +2453,8 @@ img.roda-badge {
 }
 .composer-input {
   position: relative; /* por cima das marcas */
+  color: transparent; /* o texto que aparece é o das marcas, por baixo; daqui só o cursor e a seleção */
+  caret-color: var(--text);
   flex: 1;
   resize: none;
   border: 0 !important;
@@ -2460,8 +2462,16 @@ img.roda-badge {
   padding: 8px 6px !important;
   max-height: 240px;
 }
-/* @menções da caixa de texto: uma cópia invisível do texto, atrás dele, só com o fundo das menções.
-   Fonte, recuo e quebra de linha iguais aos da caixa, para cada marca cair embaixo do seu @. */
+.composer-input::placeholder {
+  color: var(--muted);
+}
+/* seleção translúcida: opaca, ela cobriria o texto das marcas */
+.composer-input::selection {
+  color: transparent;
+  background: color-mix(in srgb, Highlight 45%, transparent);
+}
+/* @menções coloridas na caixa de texto, que não colore pedaços do próprio texto: o texto aparece
+   nesta cópia por baixo dela. Fonte, recuo e quebra de linha iguais aos da caixa, para casar letra a letra. */
 .composer-field {
   position: relative;
   flex: 1;
@@ -2475,17 +2485,18 @@ img.roda-badge {
   overflow: hidden;
   white-space: pre-wrap;
   overflow-wrap: break-word;
-  color: transparent;
+  color: var(--text);
   pointer-events: none;
 }
+/* como a .mention do chat, sem o negrito (letra mais larga desalinharia com a caixa) */
 .composer-marks mark {
-  color: transparent;
+  color: var(--accent);
   border-radius: 4px;
-  background: color-mix(in oklch, var(--accent) 24%, transparent);
-  /* a sombra alarga a marca dos lados sem empurrar o texto (padding desalinharia com a caixa) */
+  background: color-mix(in oklch, var(--accent) 16%, transparent);
+  /* a sombra alarga a marca dos lados sem empurrar o texto (padding também desalinharia) */
   box-shadow:
-    -2px 0 0 color-mix(in oklch, var(--accent) 24%, transparent),
-    2px 0 0 color-mix(in oklch, var(--accent) 24%, transparent);
+    -2px 0 0 color-mix(in oklch, var(--accent) 16%, transparent),
+    2px 0 0 color-mix(in oklch, var(--accent) 16%, transparent);
 }
 .composer-row > .send-btn {
   background: var(--accent);

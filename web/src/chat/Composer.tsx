@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { Suspense, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { Mic, Paperclip, SendHorizontal, Smile, Sticker, Trash2, X } from "lucide-react";
 import { LIMITS, type Attachment, type Channel, type PublicUser } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
@@ -169,8 +169,8 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
   // sair do canal no meio da gravação descarta o áudio e solta o microfone
   useEffect(() => () => recorder.current?.stop(false), []);
 
-  // Altura automática (até ~10 linhas).
-  useEffect(() => {
+  // Altura automática (até ~10 linhas), antes de pintar: o texto à vista (as marcas) depende dela.
+  useLayoutEffect(() => {
     const el = textarea.current;
     if (!el) return;
     el.style.height = "auto";
@@ -489,7 +489,7 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
           }}
         />
         <div className="composer-field">
-          {/* as @menções pintadas atrás do texto: a caixa de texto não pinta pedaços do próprio texto */}
+          {/* o texto à vista, com as @menções coloridas (a caixa de texto, transparente por cima, não colore pedaços) */}
           <div ref={marks} className="composer-marks" aria-hidden="true">
             {markMentions(text, knownHere).map((p, i) => (p.mention ? <mark key={i}>{p.text}</mark> : p.text))}
             {" " /* sem nada depois, a última linha vazia (Shift+Enter no fim) não contaria na altura */}
