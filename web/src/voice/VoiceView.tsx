@@ -97,6 +97,10 @@ export function VoiceView({ channel }: { channel: Channel }) {
   const savedOpen = useSettings((s) => s.voiceChatOpen);
   const location = useLocation();
   const [narrowOpen, setNarrowOpen] = useState(() => !!(location.state as { openChat?: boolean } | null)?.openChat);
+  // "Voltar para a call" do mini player: em tela estreita o chat cobre a chamada (e o vídeo), então fecha.
+  useEffect(() => {
+    if ((location.state as { showCall?: boolean } | null)?.showCall) setNarrowOpen(false);
+  }, [location]);
   const chatOpen = narrow ? narrowOpen : savedOpen;
   const toggleChat = () => (narrow ? setNarrowOpen(!chatOpen) : useSettings.getState().set({ voiceChatOpen: !chatOpen }));
   const unread = useApp((s) => (s.unread[channel.id] ?? 0) > 0);

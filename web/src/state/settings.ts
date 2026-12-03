@@ -27,6 +27,8 @@ export interface Settings {
   transcribe: boolean;
   captionsLang: string;
   watchVolume: number;
+  /** Largura do mini player do Assistir juntos, em px (o canto de cima redimensiona). */
+  watchMiniWidth: number;
   /** Último perfil de qualidade usado para transmitir a tela. */
   screenQuality: ScreenQualityId;
   /** Transmitir também o som do computador junto com a tela. */
@@ -113,6 +115,7 @@ export const useSettings = create<Settings>()(
       transcribe: false,
       captionsLang: "pt-BR",
       watchVolume: 60,
+      watchMiniWidth: 360,
       screenQuality: DEFAULT_SCREEN_QUALITY,
       screenAudio: true,
       micGate: true,

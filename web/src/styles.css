@@ -3423,10 +3423,49 @@ img.roda-badge {
   position: fixed;
   right: 16px;
   bottom: 96px; /* acima do campo de mensagem */
-  /* 360 px de largura = vídeo com ~202 px de altura (o YouTube exige no mínimo 200) */
-  width: min(360px, calc(100vw - 32px));
+  /* 360 px de largura = vídeo com ~202 px de altura (o YouTube exige no mínimo 200); o canto de cima aumenta até caber na tela */
+  width: min(var(--watch-mini-w, 360px), calc(100vw - 32px), max(360px, calc((100dvh - 180px) * 16 / 9)));
   border: 1px solid var(--line);
   box-shadow: 0 18px 40px rgb(0 0 0 / 0.45);
+}
+.watch-dock[data-resizing] iframe {
+  pointer-events: none;
+}
+.watch-expand,
+.watch-resize {
+  position: absolute;
+  z-index: 1;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+}
+.watch-expand {
+  top: 6px;
+  right: 6px;
+}
+.watch-expand:hover:not(:disabled) {
+  background: rgb(0 0 0 / 0.8);
+  color: #fff;
+}
+.watch-resize {
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-bottom-right-radius: var(--r-md);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+/* riscos de canto de janela, virados para o canto de cima */
+.watch-resize::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  background: linear-gradient(135deg, transparent 0 14%, currentColor 14% 24%, transparent 24% 40%, currentColor 40% 50%, transparent 50%);
+}
+.watch-resize:hover {
+  background: rgb(0 0 0 / 0.8);
 }
 .watch-video {
   position: relative;

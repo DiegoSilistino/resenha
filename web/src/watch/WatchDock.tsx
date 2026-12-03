@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { Link } from "react-router";
-import { ExternalLink, Pause, Play, SkipForward, Square, Volume2, X } from "lucide-react";
+import { ExternalLink, Maximize2, Pause, Play, SkipForward, Square, Volume2, X } from "lucide-react";
 import { watchPositionAt, youTubeWatchUrl, type WatchClientAction, type WatchState } from "@resenha/shared";
 import { clock, realtime } from "../lib/realtime.ts";
 import { formatDuration } from "../lib/format.ts";
@@ -39,6 +39,7 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
   const [, setTick] = useState(0);
 
   const volume = useSettings((s) => s.watchVolume);
+  const miniWidth = useSettings((s) => s.watchMiniWidth);
   const deafened = useVoice((s) => s.deafened);
 
   const send = useCallback((action: WatchClientAction) => {
@@ -168,9 +169,26 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
   const mini = !style;
 
   return (
-    <section className="watch-dock" data-mini={mini || undefined} style={style} aria-label="Assistir juntos">
+    <section
+      className="watch-dock"
+      data-mini={mini || undefined}
+      style={mini ? ({ "--watch-mini-w": `${miniWidth}px` } as CSSProperties) : style}
+      aria-label="Assistir juntos"
+    >
       <div className="watch-video">
         <div ref={hostRef} className="watch-iframe-host" />
+        {mini && <MiniResize />}
+        {mini && (
+          <Link
+            to={`/c/${state.channelId}`}
+            state={{ showCall: true }}
+            className="icon-btn watch-expand"
+            aria-label="Voltar o vídeo para a tela da call"
+            title="Voltar para a call"
+          >
+            <Maximize2 size={16} />
+          </Link>
+        )}
         {blocked && (
           <button
             type="button"
@@ -201,7 +219,7 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
 
         <div className="watch-meta">
           {mini ? (
-            <Link to={`/c/${state.channelId}`} className="watch-title" title={current.title}>
+            <Link to={`/c/${state.channelId}`} state={{ showCall: true }} className="watch-title" title={current.title}>
               {current.title}
             </Link>
           ) : (
@@ -281,6 +299,56 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
         </button>
       </div>
     </section>
+  );
+}
+
+/** Menor largura do mini player: o YouTube pede vídeo com pelo menos 200 px de altura. */
+const MINI_MIN_W = 360;
+
+/** Largura que cabe na tela (o mini player fica preso embaixo à direita, acima do campo de mensagem). */
+function clampMiniWidth(w: number): number {
+  const fitHeight = ((window.innerHeight - 180) * 16) / 9;
+  return Math.round(Math.min(Math.max(MINI_MIN_W, w), window.innerWidth - 32, Math.max(MINI_MIN_W, fitHeight)));
+}
+
+/** Canto de cima à esquerda do mini player: como ele fica preso embaixo à direita, cresce para cima e para a esquerda. */
+function MiniResize() {
+  const start = useRef<{ x: number; y: number; w: number } | null>(null);
+  const setWidth = (w: number) => useSettings.getState().set({ watchMiniWidth: clampMiniWidth(w) });
+  const end = (e: PointerEvent<HTMLButtonElement>) => {
+    start.current = null;
+    e.currentTarget.closest(".watch-dock")?.removeAttribute("data-resizing");
+  };
+  return (
+    <button
+      type="button"
+      className="watch-resize"
+      aria-label="Redimensionar o vídeo (arraste ou use as setas)"
+      title="Arraste para redimensionar"
+      onPointerDown={(e) => {
+        const dock = e.currentTarget.closest(".watch-dock");
+        if (!dock) return;
+        start.current = { x: e.clientX, y: e.clientY, w: dock.getBoundingClientRect().width };
+        e.currentTarget.setPointerCapture(e.pointerId);
+        dock.setAttribute("data-resizing", ""); // o iframe do YouTube não engole o arraste
+      }}
+      onPointerMove={(e) => {
+        const s = start.current;
+        if (!s) return;
+        const dx = s.x - e.clientX;
+        const dy = ((s.y - e.clientY) * 16) / 9; // arrastar para cima também cresce, na proporção do vídeo
+        setWidth(s.w + (Math.abs(dx) > Math.abs(dy) ? dx : dy));
+      }}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onKeyDown={(e) => {
+        const step = ({ ArrowLeft: 40, ArrowUp: 40, ArrowRight: -40, ArrowDown: -40 } as Record<string, number>)[e.key];
+        const dock = e.currentTarget.closest(".watch-dock");
+        if (!step || !dock) return;
+        e.preventDefault();
+        setWidth(dock.getBoundingClientRect().width + step);
+      }}
+    />
   );
 }
 
