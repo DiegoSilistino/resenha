@@ -17,6 +17,8 @@ import { loadYouTubeApi, YT_STATE, type YTPlayer } from "./youtube.ts";
 /** Diferença tolerada entre o seu player e o relógio do servidor antes de corrigir. */
 const DRIFT_PLAYING_S = 1.5;
 const DRIFT_PAUSED_S = 1;
+/** Mouse parado por este tempo em tela cheia esconde os controles. */
+const IDLE_MS = 2_500;
 
 export function WatchDock() {
   const channelId = useVoice((s) => (s.status !== "idle" ? s.channelId : null));
@@ -32,6 +34,24 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
   const style = useSlotStyle(slot);
   const dockRef = useRef<HTMLElement>(null);
   const fullscreen = useIsFullscreen(dockRef);
+  // Tela cheia: os controles somem com o mouse parado e voltam ao mexer ou tocar, como num player de vídeo.
+  const [idle, setIdle] = useState(false);
+  const idleTimer = useRef(0);
+  const wake = (e: PointerEvent<HTMLElement>) => {
+    if (!fullscreen) return;
+    setIdle(false);
+    clearTimeout(idleTimer.current);
+    // em cima dos controles ou da fila, continuam à mostra
+    if (!(e.target as Element).closest(".watch-controls, .watch-drawer")) idleTimer.current = window.setTimeout(() => setIdle(true), IDLE_MS);
+  };
+  useEffect(() => {
+    if (!fullscreen) return;
+    idleTimer.current = window.setTimeout(() => setIdle(true), IDLE_MS);
+    return () => {
+      clearTimeout(idleTimer.current);
+      setIdle(false);
+    };
+  }, [fullscreen]);
   /** Gaveta por cima do vídeo com o campo do link e a fila (fechada, não tampa nada). */
   const [queueOpen, setQueueOpen] = useState(false);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -192,9 +212,14 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
       data-mini={mini || undefined}
       style={mini ? ({ "--watch-mini-w": `${miniWidth}px` } as CSSProperties) : style}
       aria-label="Assistir juntos"
+      data-idle={(fullscreen && idle) || undefined}
+      onPointerMove={wake}
+      onPointerDown={wake}
     >
       <div className="watch-video">
         <div ref={hostRef} className="watch-iframe-host" />
+        {/* o iframe do YouTube engole o movimento do mouse: em tela cheia, esta camada percebe por ele */}
+        {fullscreen && <div className="watch-catcher" />}
         {mini && <MiniResize />}
         {mini && (
           <Link

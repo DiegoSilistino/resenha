@@ -3432,6 +3432,28 @@ img.roda-badge {
 .watch-dock:fullscreen {
   border-radius: 0;
 }
+.watch-catcher {
+  position: absolute;
+  inset: 0;
+}
+/* tela cheia: os controles flutuam sobre o vídeo e somem com o mouse parado (o teclado traz de volta) */
+.watch-dock:fullscreen .watch-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  padding: 28px 16px 10px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.85));
+  transition: opacity 0.25s;
+}
+.watch-dock:fullscreen[data-idle] {
+  cursor: none;
+}
+.watch-dock:fullscreen[data-idle] .watch-controls:not(:has(:focus-visible)) {
+  opacity: 0;
+  pointer-events: none;
+}
 /* link e fila por cima do vídeo, só enquanto aberta */
 .watch-drawer {
   position: absolute;
