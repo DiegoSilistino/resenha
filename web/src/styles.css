@@ -1874,13 +1874,16 @@ img.roda-badge {
 .message[data-mine][data-grouped] .message-content {
   border-radius: 20px 6px 6px 20px;
 }
-.message[data-mine] .message-content a,
-.message[data-mine] .message-content .mention {
+.message[data-mine] .message-content a {
   color: inherit;
 }
-.message[data-mine] .message-content .mention,
 .message[data-mine] .message-content .md-code {
   background: rgb(0 0 0 / 0.12);
+}
+/* na sua bolha (da cor do tema) a menção se inverte: fundo escuro e letra na cor do tema, legível com qualquer cor */
+.message[data-mine] .message-content .mention {
+  background: var(--accent-ink);
+  color: var(--accent);
 }
 .message[data-mine] .message-content .md-pre {
   background: rgb(0 0 0 / 0.14);
@@ -2488,9 +2491,11 @@ img.roda-badge {
   color: var(--text);
   pointer-events: none;
 }
-/* como a .mention do chat, sem o negrito (letra mais larga desalinharia com a caixa) */
+/* como a .mention do chat; o negrito vem de um contorno na letra, porque o font-weight a alargaria e
+   desalinharia o texto do cursor */
 .composer-marks mark {
   color: var(--accent);
+  -webkit-text-stroke: 0.6px currentColor;
   border-radius: 4px;
   background: color-mix(in oklch, var(--accent) 16%, transparent);
   /* a sombra alarga a marca dos lados sem empurrar o texto (padding também desalinharia) */
