@@ -37,6 +37,7 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
   // Tela cheia: os controles somem com o mouse parado e voltam ao mexer ou tocar, como num player de vídeo.
   const [idle, setIdle] = useState(false);
   const idleTimer = useRef(0);
+  const tapWakes = useRef(false);
   const wake = (e: PointerEvent<HTMLElement>) => {
     if (!fullscreen) return;
     setIdle(false);
@@ -220,7 +221,14 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
         <div ref={hostRef} className="watch-iframe-host" />
         {/* clicar no iframe pausaria só o seu player (e o sync desfazia): esta camada pausa para todos.
             Também percebe o mouse que o iframe engoliria, para os controles da tela cheia */}
-        <div className="watch-catcher" onClick={() => send({ kind: state.playing ? "pause" : "resume" })} />
+        <div
+          className="watch-catcher"
+          // controles escondidos (toque na tela cheia): o primeiro toque só os mostra, como num player de vídeo
+          onPointerDown={() => {
+            tapWakes.current = fullscreen && idle;
+          }}
+          onClick={() => !tapWakes.current && send({ kind: state.playing ? "pause" : "resume" })}
+        />
         {mini && <MiniResize />}
         {mini && (
           <Link
