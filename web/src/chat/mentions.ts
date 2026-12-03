@@ -31,6 +31,21 @@ export function mentionsUser(content: string, username: string): boolean {
   return re.test(content);
 }
 
+/** O texto em pedaços, com as @menções de quem existe separadas (para pintá-las na caixa de texto). */
+export function markMentions(text: string, isKnownUser: (username: string) => boolean): { text: string; mention: boolean }[] {
+  const out: { text: string; mention: boolean }[] = [];
+  let last = 0;
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}_.@-])@[\p{L}\p{N}_.-]+/gu)) {
+    const split = splitMention(m[0], isKnownUser);
+    if (!split) continue;
+    if (m.index > last) out.push({ text: text.slice(last, m.index), mention: false });
+    out.push({ text: split.mention, mention: true });
+    last = m.index + split.mention.length;
+  }
+  if (last < text.length) out.push({ text: text.slice(last), mention: false });
+  return out;
+}
+
 /**
  * Separa a menção da pontuação colada: "@diego." vira "@diego" + ".".
  * Devolve null quando ninguém com esse nome existe.

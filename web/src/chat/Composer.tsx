@@ -13,7 +13,7 @@ import { levelOf } from "./waveform.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 import { EmojiPicker } from "./EmojiPicker.tsx";
-import { EVERYONE, mentionQuery, mentionSuggestions } from "./mentions.ts";
+import { EVERYONE, markMentions, mentionQuery, mentionSuggestions } from "./mentions.ts";
 import { GifPicker } from "./GifPicker.tsx";
 import { parseGifMessage, parseStickerMessage, stickerMessage } from "./plain.ts";
 import { StickerPicker } from "./StickerPicker.tsx";
@@ -103,6 +103,9 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
   const canEveryone = useChannelPerm(channel.id, "todos") && channel.conversation !== "dm";
   const suggestions = mentionOptions();
   const activeIndex = Math.min(active, suggestions.length - 1);
+  const marks = useRef<HTMLDivElement>(null);
+  const knownHere = (username: string) =>
+    username === EVERYONE ? canEveryone : Object.values(users).some((u) => u.username === username);
 
   function mentionOptions(): { username: string; label: string; user?: PublicUser }[] {
     if (!mention) return [];
@@ -172,6 +175,8 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+    // caixa com barra de rolagem: as marcas ganham a mesma barra, senão quebram as linhas em outro lugar
+    if (marks.current) marks.current.style.overflowY = el.scrollHeight > el.clientHeight ? "scroll" : "hidden";
   }, [text]);
 
   function addFiles(files: File[]) {
@@ -483,45 +488,55 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
             e.target.value = "";
           }}
         />
-        <textarea
-          ref={textarea}
-          className="composer-input"
-          rows={1}
-          value={text}
-          placeholder={
-            channel.conversation
-              ? `Mensagem para ${channel.name}`
-              : channel.kind === "voice"
-                ? "Mensagem no chat"
-                : `Mensagem em #${channel.name}`
-          }
-          aria-label={
-            channel.conversation
-              ? `Mensagem para ${channel.name}`
-              : channel.kind === "voice"
-                ? `Mensagem no chat de ${channel.name}`
-                : `Mensagem em #${channel.name}`
-          }
-          onChange={(e) => {
-            onChange(e.target.value);
-            trackMention(e.target);
-          }}
-          onSelect={(e) => trackMention(e.currentTarget)}
-          // ao abrir o canal já dá para digitar; no celular não (o teclado cobriria a conversa)
-          // nem no chat da chamada (com foco na caixa, o aperte-para-falar não funciona)
-          autoFocus={channel.kind !== "voice" && !matchMedia("(hover: none)").matches}
-          aria-autocomplete="list"
-          aria-controls={suggestions.length ? `mencoes-${channel.id}` : undefined}
-          aria-activedescendant={suggestions.length ? `mencao-${channel.id}-${suggestions[activeIndex]!.username}` : undefined}
-          onKeyDown={onKeyDown}
-          onPaste={(e) => {
-            const files = [...e.clipboardData.files];
-            if (files.length) {
-              e.preventDefault();
-              addFiles(files);
+        <div className="composer-field">
+          {/* as @menções pintadas atrás do texto: a caixa de texto não pinta pedaços do próprio texto */}
+          <div ref={marks} className="composer-marks" aria-hidden="true">
+            {markMentions(text, knownHere).map((p, i) => (p.mention ? <mark key={i}>{p.text}</mark> : p.text))}
+            {" " /* sem nada depois, a última linha vazia (Shift+Enter no fim) não contaria na altura */}
+          </div>
+          <textarea
+            ref={textarea}
+            className="composer-input"
+            rows={1}
+            value={text}
+            onScroll={(e) => {
+              if (marks.current) marks.current.scrollTop = e.currentTarget.scrollTop;
+            }}
+            placeholder={
+              channel.conversation
+                ? `Mensagem para ${channel.name}`
+                : channel.kind === "voice"
+                  ? "Mensagem no chat"
+                  : `Mensagem em #${channel.name}`
             }
-          }}
-        />
+            aria-label={
+              channel.conversation
+                ? `Mensagem para ${channel.name}`
+                : channel.kind === "voice"
+                  ? `Mensagem no chat de ${channel.name}`
+                  : `Mensagem em #${channel.name}`
+            }
+            onChange={(e) => {
+              onChange(e.target.value);
+              trackMention(e.target);
+            }}
+            onSelect={(e) => trackMention(e.currentTarget)}
+            // ao abrir o canal já dá para digitar; no celular não (o teclado cobriria a conversa)
+            // nem no chat da chamada (com foco na caixa, o aperte-para-falar não funciona)
+            autoFocus={channel.kind !== "voice" && !matchMedia("(hover: none)").matches}
+            aria-autocomplete="list"
+            aria-controls={suggestions.length ? `mencoes-${channel.id}` : undefined}
+            aria-activedescendant={suggestions.length ? `mencao-${channel.id}-${suggestions[activeIndex]!.username}` : undefined}
+            onKeyDown={onKeyDown}
+            onPaste={(e) => {
+              const files = [...e.clipboardData.files];
+              if (files.length) {
+                e.preventDefault();
+                addFiles(files);
+              }
+            }}
+          />
+        </div>
         {gifsEnabled && (
           <button
             type="button"

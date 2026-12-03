@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mentionQuery, mentionsUser, mentionSuggestions, splitMention } from "../src/chat/mentions.ts";
+import { markMentions, mentionQuery, mentionsUser, mentionSuggestions, splitMention } from "../src/chat/mentions.ts";
 
 describe("menções", () => {
   it("acha a menção em qualquer lugar da frase, sem diferenciar maiúsculas", () => {
@@ -29,6 +29,17 @@ describe("menções", () => {
     expect(splitMention("@ana.paula", known)).toEqual({ mention: "@ana.paula", rest: "" });
     expect(splitMention("@Diego", known)).toEqual({ mention: "@Diego", rest: "" });
     expect(splitMention("@ninguem.", known)).toBeNull();
+  });
+
+  it("separa as menções do texto para pintar na caixa", () => {
+    const known = (u: string) => ["diego", "todos"].includes(u);
+    expect(markMentions("oi @Diego. e @ninguem e eu@diego @todos", known)).toEqual([
+      { text: "oi ", mention: false },
+      { text: "@Diego", mention: true },
+      { text: ". e @ninguem e eu@diego ", mention: false },
+      { text: "@todos", mention: true },
+    ]);
+    expect(markMentions("", known)).toEqual([]);
   });
 });
 

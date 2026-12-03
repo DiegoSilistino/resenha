@@ -25,6 +25,7 @@
   --danger: #ff5a4f;
   --danger-ink: #1a0505;
   --live: #ff5a4f;
+  --mention: #f0b232;
 
   --font-ui: "Onest Variable", "Onest", system-ui, sans-serif;
   --font-display: "Unbounded Variable", "Unbounded", system-ui, sans-serif;
@@ -70,7 +71,8 @@ textarea {
 @supports (-webkit-touch-callout: none) {
   input,
   select,
-  textarea {
+  textarea,
+  .composer-marks {
     font-size: 16px;
   }
 }
@@ -2450,12 +2452,40 @@ img.roda-badge {
   color: var(--text);
 }
 .composer-input {
+  position: relative; /* por cima das marcas */
   flex: 1;
   resize: none;
   border: 0 !important;
   background: transparent !important;
   padding: 8px 6px !important;
   max-height: 240px;
+}
+/* @menções da caixa de texto: uma cópia invisível do texto, atrás dele, só com o fundo das menções.
+   Fonte, recuo e quebra de linha iguais aos da caixa, para cada marca cair embaixo do seu @. */
+.composer-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.composer-marks {
+  position: absolute;
+  inset: 0;
+  padding: 8px 6px;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  color: transparent;
+  pointer-events: none;
+}
+.composer-marks mark {
+  color: transparent;
+  border-radius: 4px;
+  background: color-mix(in oklch, var(--accent) 24%, transparent);
+  /* a sombra alarga a marca dos lados sem empurrar o texto (padding desalinharia com a caixa) */
+  box-shadow:
+    -2px 0 0 color-mix(in oklch, var(--accent) 24%, transparent),
+    2px 0 0 color-mix(in oklch, var(--accent) 24%, transparent);
 }
 .composer-row > .send-btn {
   background: var(--accent);
@@ -2565,9 +2595,10 @@ img.roda-badge {
 }
 
 /* mensagem que te menciona (ou responde você) e mensagem destacada ao pular para ela */
+/* te mencionaram (pelo nome, @todos ou respondendo você): amarelo com traço, como no Discord */
 .message[data-mentions-me] {
-  background: color-mix(in oklch, var(--accent) 6%, transparent);
-  box-shadow: inset 2px 0 0 var(--accent);
+  background: color-mix(in oklch, var(--mention) 9%, transparent);
+  box-shadow: inset 2px 0 0 var(--mention);
 }
 .message[data-flash] {
   animation: flash 1.8s ease-out;
