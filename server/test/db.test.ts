@@ -41,4 +41,13 @@ describe("migrações", () => {
     openDatabase(file).close();
     expect(() => readdirSync(path.join(dir, "backups"))).toThrow();
   });
+
+  it("cargos que expulsam ganham o @todos; membro não", () => {
+    dir = mkdtempSync(path.join(tmpdir(), "resenha-db-"));
+    const db = openDatabase(path.join(dir, "resenha.db"));
+    const perms = (id: string) => JSON.parse((db.prepare("SELECT perms FROM roda_roles WHERE id = ?").get(id) as { perms: string }).perms);
+    expect(perms("resenha-mod")).toContain("todos");
+    expect(perms("resenha-membro")).not.toContain("todos");
+    db.close();
+  });
 });

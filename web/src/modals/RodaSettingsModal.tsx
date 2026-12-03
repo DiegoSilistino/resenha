@@ -19,6 +19,7 @@ const PERM_LABELS: Record<Permission, string> = {
   anexar: "Mandar arquivos",
   voz: "Entrar nas calls",
   tela: "Mostrar a tela",
+  todos: "Mencionar @todos (avisa todo mundo da roda)",
   convidar: "Convidar e aprovar pedidos",
   salas: "Criar e editar salas",
   expulsar: "Tirar pessoas e apagar mensagens dos outros",

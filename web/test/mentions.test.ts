@@ -30,10 +30,6 @@ describe("menções", () => {
     expect(splitMention("@Diego", known)).toEqual({ mention: "@Diego", rest: "" });
     expect(splitMention("@ninguem.", known)).toBeNull();
   });
-
-  it("@todos sempre vale como menção", () => {
-    expect(splitMention("@todos.", () => false)).toEqual({ mention: "@todos", rest: "." });
-  });
 });
 
 describe("sugestões do @", () => {

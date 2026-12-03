@@ -1,5 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { MUTE_FOREVER, type Channel, type Conversation, type Me, type Message, type NotifyLevel } from "@resenha/shared";
+import {
+  MUTE_FOREVER,
+  type Channel,
+  type Conversation,
+  type Me,
+  type Message,
+  type NotifyLevel,
+  type Permission,
+  type PublicUser,
+  type Roda,
+} from "@resenha/shared";
 import { mutedUntilText } from "../src/components/MuteButton.tsx";
 import { notifyLevel, pingTotal, useApp } from "../src/state/app.ts";
 
@@ -45,10 +55,19 @@ describe("número no ícone e silenciar", () => {
     expect(pingTotal(useApp.getState())).toBe(3);
   });
 
-  it("@todos conta como menção para todo mundo da roda", () => {
-    send("geral", "bia", "@todos bora jogar");
+  it("@todos menciona só se o cargo de quem escreveu tem a permissão; em grupo, de qualquer um", () => {
+    const user = (id: string) => ({ id, username: id, displayName: id, role: "member" }) as PublicUser;
+    const role = (id: string, perms: Permission[]) => ({ id, name: id, color: "#ffffff", perms, position: 0, owner: false, isDefault: false });
+    useApp.setState({
+      users: { bia: user("bia"), ana: user("ana") },
+      rodas: { roda1: { id: "roda1", roles: [role("mod", ["ver", "todos"]), role("membro", ["ver"])], members: { eu: "membro", bia: "mod", ana: "membro" } } as unknown as Roda },
+    });
+    send("geral", "ana", "@todos bora"); // cargo sem a permissão: só texto
+    expect(useApp.getState().mentions).toEqual({});
+    send("geral", "bia", "@todos bora");
     expect(useApp.getState().mentions).toEqual({ geral: 1 });
-    expect(pingTotal(useApp.getState())).toBe(1);
+    send("grupo", "ana", "@todos");
+    expect(useApp.getState().mentions).toEqual({ geral: 1, grupo: 1 });
   });
 
   it("sala, roda, conversa e pessoa silenciadas não contam", () => {

@@ -102,7 +102,8 @@ export interface Channel {
 }
 
 /** O que cada cargo pode fazer numa roda. */
-export const PERMISSIONS = ["ver", "enviar", "anexar", "voz", "tela", "convidar", "salas", "expulsar"] as const;
+/** "todos": o @todos dessa pessoa menciona todo mundo da roda (sem ela, é só texto). */
+export const PERMISSIONS = ["ver", "enviar", "anexar", "voz", "tela", "todos", "convidar", "salas", "expulsar"] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 export interface RodaRole {

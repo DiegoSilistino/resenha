@@ -243,7 +243,7 @@ export const useApp = create<AppState>()((set, get) => ({
         const silenced = isSilenced(s, m.channelId, m.authorId);
         if (m.channelId === s.activeChannelId) {
           const away = !windowFocused();
-          const ping = away && !silenced && (!!conv || mentionsMe(m, s.me));
+          const ping = away && !silenced && (!!conv || mentionsMe(m, s.me, s));
           return set({ typing, conversations, awayUnread: away ? s.awayUnread + 1 : 0, awayPings: s.awayPings + Number(ping) });
         }
         if (silenced) return set({ typing, conversations });
@@ -252,7 +252,7 @@ export const useApp = create<AppState>()((set, get) => ({
           conversations,
           unread: { ...s.unread, [m.channelId]: (s.unread[m.channelId] ?? 0) + 1 },
         };
-        if (mentionsMe(m, s.me)) {
+        if (mentionsMe(m, s.me, s)) {
           patch.mentions = { ...s.mentions, [m.channelId]: (s.mentions[m.channelId] ?? 0) + 1 };
         }
         return set(patch);
@@ -411,9 +411,24 @@ function fromHello(e: HelloEvent, wasReady: boolean): Partial<AppState> {
   return patch;
 }
 
-/** Menção a você: @seu-usuario ou @todos no texto, ou resposta a uma mensagem sua (como no Discord). */
-export function mentionsMe(m: Pick<Message, "content" | "replyTo">, me: Pick<Me, "id" | "username">): boolean {
-  return mentionsUser(m.content, me.username) || mentionsUser(m.content, EVERYONE) || m.replyTo?.authorId === me.id;
+type MentionScope = Pick<AppState, "channels" | "conversations" | "rodas" | "users">;
+
+/** @todos vale de quem? Em grupo, de qualquer um; na roda, só de quem tem um cargo com a permissão "todos". */
+export function canMentionAll(s: MentionScope, channelId: string, authorId: string): boolean {
+  if (s.conversations[channelId]) return true;
+  const rodaId = s.channels.find((c) => c.id === channelId)?.rodaId;
+  const author = s.users[authorId];
+  return !!rodaId && !!author && rodaPerms(s.rodas[rodaId], author).has("todos");
+}
+
+/** Menção a você: @seu-usuario, @todos (de quem pode) ou resposta a uma mensagem sua (como no Discord). */
+export function mentionsMe(
+  m: Pick<Message, "content" | "replyTo" | "channelId" | "authorId">,
+  me: Pick<Me, "id" | "username">,
+  s: MentionScope,
+): boolean {
+  if (mentionsUser(m.content, me.username) || m.replyTo?.authorId === me.id) return true;
+  return mentionsUser(m.content, EVERYONE) && canMentionAll(s, m.channelId, m.authorId);
 }
 
 function patchReplies(

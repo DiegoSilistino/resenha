@@ -329,6 +329,16 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (user_id, target_id)
   );
   `,
+  // 17: permissão de mencionar @todos. Os cargos que já existem e tiram pessoas da roda (a Moderação)
+  // ganham; o Membro não, como o @everyone do Discord. O dono sempre pode tudo.
+  `
+  UPDATE roda_roles SET perms = json_insert(perms, '$[#]', 'todos')
+  WHERE is_owner = 0
+    AND CASE WHEN json_valid(perms) THEN
+      EXISTS (SELECT 1 FROM json_each(roda_roles.perms) WHERE value = 'expulsar')
+      AND NOT EXISTS (SELECT 1 FROM json_each(roda_roles.perms) WHERE value = 'todos')
+    ELSE 0 END;
+  `,
 ];
 
 /**

@@ -6,7 +6,7 @@ import { api, uploadFile } from "../lib/api.ts";
 import { lazyChunk } from "../lib/chunks.ts";
 import { formatBytes, formatDuration } from "../lib/format.ts";
 import { realtime } from "../lib/realtime.ts";
-import { displayNameOf, useApp } from "../state/app.ts";
+import { displayNameOf, useApp, useChannelPerm } from "../state/app.ts";
 import { rememberEmoji } from "../state/settings.ts";
 import { micOptions } from "../voice/controller.ts";
 import { levelOf } from "./waveform.ts";
@@ -99,12 +99,14 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
   const dismissedAt = useRef(-1); // Esc fecha a lista até começar outro "@"
   const meId = useApp((s) => (s.me ? s.me.id : null));
   const members = useApp((s) => (channel.rodaId ? s.rodas[channel.rodaId]?.members : s.conversations[channel.id]?.memberIds));
+  // na roda, só quem tem o cargo com a permissão; em grupo, qualquer um; a dois não faz sentido
+  const canEveryone = useChannelPerm(channel.id, "todos") && channel.conversation !== "dm";
   const suggestions = mentionOptions();
   const activeIndex = Math.min(active, suggestions.length - 1);
 
   function mentionOptions(): { username: string; label: string; user?: PublicUser }[] {
     if (!mention) return [];
-    const everyone = (!!channel.rodaId || channel.conversation === "group") && EVERYONE.startsWith(mention.query.toLowerCase());
+    const everyone = canEveryone && EVERYONE.startsWith(mention.query.toLowerCase());
     const ids = Array.isArray(members) ? members : Object.keys(members ?? {});
     const people = ids.flatMap((id) => (id !== meId && users[id] ? [users[id]] : []));
     const found = mentionSuggestions(mention.query, people, everyone ? 7 : 8).map((u) => ({ username: u.username, label: u.displayName, user: u }));

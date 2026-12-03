@@ -7,7 +7,8 @@ import { ReportDialog } from "../components/ReportDialog.tsx";
 import { api } from "../lib/api.ts";
 import { formatBytes, formatFull, formatTime } from "../lib/format.ts";
 import { realtime } from "../lib/realtime.ts";
-import { displayNameOf, mentionsMe, useApp } from "../state/app.ts";
+import { canMentionAll, displayNameOf, mentionsMe, useApp } from "../state/app.ts";
+import { EVERYONE } from "./mentions.ts";
 import { toggleGifFavorite, useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
@@ -37,9 +38,12 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
   const [reporting, setReporting] = useState(false);
 
   const mine = !!me && me.id === message.authorId;
-  const mentionsMeHere = !!me && !mine && mentionsMe(message, me);
+  const mentionsMeHere = useApp((s) => !!me && !mine && mentionsMe(message, me, s));
+  // @todos de quem não pode (cargo sem a permissão) fica como texto comum
+  const everyoneCounts = useApp((s) => canMentionAll(s, message.channelId, message.authorId));
   const canDelete = mine || (!!me && me.role === "admin");
-  const knownUser = (username: string) => Object.values(users).some((u) => u.username === username);
+  const knownUser = (username: string) =>
+    username === EVERYONE ? everyoneCounts : Object.values(users).some((u) => u.username === username);
   const ytLinks = voiceChannelId ? youTubeLinks(message.content) : [];
   const gif = parseGifMessage(message.content);
   const sticker = gif ? undefined : stickerFromMessage(message.content);

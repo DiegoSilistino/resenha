@@ -38,7 +38,7 @@ export function mentionsUser(content: string, username: string): boolean {
 export function splitMention(token: string, isKnownUser: (username: string) => boolean): { mention: string; rest: string } | null {
   let name = token.slice(1);
   while (name) {
-    if (name.toLowerCase() === EVERYONE || isKnownUser(name.toLowerCase())) return { mention: `@${name}`, rest: token.slice(1 + name.length) };
+    if (isKnownUser(name.toLowerCase())) return { mention: `@${name}`, rest: token.slice(1 + name.length) };
     if (!/[._-]$/.test(name)) break;
     name = name.slice(0, -1);
   }

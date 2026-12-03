@@ -140,7 +140,7 @@ export function onNewMessage(m: Message): void {
   if (isSilenced(s, m.channelId, m.authorId)) return;
   const conv = s.conversations[m.channelId];
   // Conversa privada conta como menção: é com você.
-  const mentioned = !!conv || mentionsMe(m, s.me);
+  const mentioned = !!conv || mentionsMe(m, s.me, s);
   // Chat de canal de voz é conversa de quem está na call: fora dela, só avisa se te mencionarem.
   const voiceChat = s.channels.find((c) => c.id === m.channelId)?.kind === "voice";
   if (voiceChat && !mentioned && useVoice.getState().channelId !== m.channelId) return;
