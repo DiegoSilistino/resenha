@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
 import { splitMention } from "./mentions.ts";
 
 /**
@@ -63,10 +64,17 @@ function renderInline(text: string, isKnownUser: (u: string) => boolean, keyPref
     else if (m[3]) nodes.push(<s key={key}>{token.slice(2, -2)}</s>);
     else if (m[4] || m[5]) nodes.push(<em key={key}>{token.slice(1, -1)}</em>);
     else if (m[6]) {
+      const path = appPath(token);
       nodes.push(
-        <a key={key} href={token} target="_blank" rel="noreferrer noopener">
-          {token}
-        </a>,
+        path ? (
+          <Link key={key} to={path}>
+            {token}
+          </Link>
+        ) : (
+          <a key={key} href={token} target="_blank" rel="noreferrer noopener">
+            {token}
+          </a>
+        ),
       );
     } else if (m[8]) {
       nodes.push(<Spoiler key={key}>{renderInline(token.slice(2, -2), isKnownUser, `${key}s`)}</Spoiler>);
@@ -85,6 +93,16 @@ function renderInline(text: string, isKnownUser: (u: string) => boolean, keyPref
   }
   if (last < text.length) nodes.push(text.slice(last));
   return nodes;
+}
+
+/**
+ * Caminho de um link para uma tela deste Resenha (convite, amigo, roda...), que abre no próprio app,
+ * sem nova aba; no app do Windows a nova aba ia parar no navegador. API e arquivos (.png...) ficam de fora.
+ */
+export function appPath(url: string, origin = location.origin): string | null {
+  if (url !== origin && !url.startsWith(`${origin}/`)) return null;
+  const path = url.slice(origin.length) || "/";
+  return /^\/(?!api\/)[^.]*$/.test(path) ? path : null;
 }
 
 /** Links do YouTube citados na mensagem (para o botão "pôr no Assistir juntos"). */

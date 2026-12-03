@@ -1,7 +1,7 @@
 import { createElement, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { renderMessage } from "../src/chat/markdown.tsx";
+import { appPath, renderMessage } from "../src/chat/markdown.tsx";
 
 const html = (text: string) =>
   renderToStaticMarkup(createElement(Fragment, null, ...renderMessage(text, (u) => u === "ana")));
@@ -22,5 +22,17 @@ describe("formatação", () => {
 
   it("nunca vira HTML cru", () => {
     expect(html("||<img src=x onerror=alert(1)>||")).not.toContain("<img");
+  });
+});
+
+describe("links do próprio Resenha", () => {
+  const site = "https://resenha.exemplo";
+  it("telas abrem no app; API, arquivos e outros sites não", () => {
+    expect(appPath(`${site}/convite/Ab_1-x`, site)).toBe("/convite/Ab_1-x");
+    expect(appPath(site, site)).toBe("/");
+    expect(appPath(`${site}/api/files/a`, site)).toBeNull();
+    expect(appPath(`${site}/icon-192.png`, site)).toBeNull();
+    expect(appPath(`${site}.golpe.com/convite/x`, site)).toBeNull();
+    expect(appPath("https://youtube.com/watch", site)).toBeNull();
   });
 });
