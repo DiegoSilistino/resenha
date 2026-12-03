@@ -1,5 +1,6 @@
 import path from "node:path";
 import { z } from "zod";
+import { parseServiceAccount, type ServiceAccount } from "./push/fcm.ts";
 
 const boolFromEnv = z
   .enum(["true", "false", "1", "0"])
@@ -36,6 +37,8 @@ const envSchema = z.object({
   SMTP_PASS: z.string().optional(),
   /** Remetente, ex.: "Resenha <nao-responda@seudominio.com>". Sem ele, usa o SMTP_USER. */
   MAIL_FROM: z.string().optional(),
+  /** Chave da conta de serviço do Firebase (JSON ou base64) para o push do app Android. Sem ela, sem push. */
+  FCM_SERVICE_ACCOUNT: z.string().optional(),
 });
 
 export interface Config {
@@ -61,6 +64,7 @@ export interface Config {
   };
   giphy: { apiKey: string; baseUrl: string } | null;
   smtp: { host: string; port: number; user: string | null; pass: string | null; from: string } | null;
+  fcm: ServiceAccount | null;
 }
 
 export class ConfigError extends Error {}
@@ -92,6 +96,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new ConfigError("Defina MAIL_FROM (o remetente dos e-mails), ex.: Resenha <nao-responda@seudominio.com>.");
   }
 
+  let fcm: ServiceAccount | null = null;
+  if (e.FCM_SERVICE_ACCOUNT) {
+    try {
+      fcm = parseServiceAccount(e.FCM_SERVICE_ACCOUNT);
+    } catch (err) {
+      throw new ConfigError(`FCM_SERVICE_ACCOUNT inválida: ${(err as Error).message}.`);
+    }
+  }
+
   const dataDir = path.resolve(e.DATA_DIR);
   return {
     env: e.NODE_ENV,
@@ -119,6 +132,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     smtp: e.SMTP_HOST
       ? { host: e.SMTP_HOST.trim(), port: e.SMTP_PORT, user: e.SMTP_USER ?? null, pass: e.SMTP_PASS ?? null, from: mailFrom! }
       : null,
+    fcm,
   };
 }
 

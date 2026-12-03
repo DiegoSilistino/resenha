@@ -339,6 +339,17 @@ export const MIGRATIONS: string[] = [
       AND NOT EXISTS (SELECT 1 FROM json_each(roda_roles.perms) WHERE value = 'todos')
     ELSE 0 END;
   `,
+  // 18: aparelhos que recebem push (app Android). Saem junto com a sessão: sair da conta para de avisar.
+  `
+  CREATE TABLE push_tokens (
+    token        TEXT PRIMARY KEY,
+    session_hash TEXT NOT NULL REFERENCES sessions(token_hash) ON DELETE CASCADE,
+    user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    mode         TEXT NOT NULL CHECK (mode IN ('all', 'mentions', 'none')),
+    created_at   INTEGER NOT NULL
+  );
+  CREATE INDEX push_tokens_user ON push_tokens (user_id);
+  `,
 ];
 
 /**

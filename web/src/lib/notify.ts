@@ -8,13 +8,12 @@
  * - com a janela minimizada ou em segundo plano, avisa conforme a preferência
  *   (todas as mensagens, só menções ou nada).
  */
-import type { CallRing, Message, NotifyPref, VoiceMember } from "@resenha/shared";
+import { notificationBody, type CallRing, type Message, type NotifyPref, type VoiceMember } from "@resenha/shared";
 import { api } from "./api.ts";
-import { plainText } from "../chat/plain.ts";
 import { conversationTitle, displayNameOf, isSilenced, mentionsMe, notifyLevel, useApp, windowFocused } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
-import { focusApp } from "./desktop.ts";
+import { androidApp, focusApp } from "./desktop.ts";
 import { playSound } from "./sounds.ts";
 import { useVoice } from "../voice/state.ts";
 import { leaveVoice } from "../voice/controller.ts";
@@ -39,6 +38,11 @@ let navigate: ((path: string) => void) | null = null;
 /** O Shell registra a navegação do React Router aqui, para o clique na notificação abrir o canal. */
 export function setNotifyNavigator(fn: ((path: string) => void) | null) {
   navigate = fn;
+}
+
+/** Toque numa notificação do app Android: abre o canal sem recarregar a página. */
+export function openPath(path: string) {
+  navigate?.(path);
 }
 
 const open = new Set<Notification>();
@@ -121,17 +125,7 @@ export function decideNotify(input: {
   return "notify";
 }
 
-/** Texto curto para a notificação: sem marcação, e anexos viram uma descrição. */
-export function notificationBody(m: Pick<Message, "content" | "attachments">): string {
-  const text = plainText(m.content);
-  if (text === "GIF") return "Enviou um GIF";
-  if (text) return text.length > 140 ? `${text.slice(0, 139)}…` : text;
-  const n = m.attachments.length;
-  if (n === 0) return "";
-  const images = m.attachments.every((a) => a.mime.startsWith("image/"));
-  if (images) return n === 1 ? "Enviou uma imagem" : `Enviou ${n} imagens`;
-  return n === 1 ? "Enviou um arquivo" : `Enviou ${n} arquivos`;
-}
+export { notificationBody };
 
 export function onNewMessage(m: Message): void {
   const s = useApp.getState();
@@ -152,6 +146,8 @@ export function onNewMessage(m: Message): void {
     mode: notifyLevel(s, m.channelId) ?? settings.notifyMode,
   });
   if (decision === "none") return;
+  // no app Android em segundo plano quem avisa é o push do servidor (som e notificação do sistema)
+  if (decision === "notify" && androidApp && s.features.push) return;
   playSound("message");
   if (decision !== "notify" || notifyPermission() !== "granted") return;
 

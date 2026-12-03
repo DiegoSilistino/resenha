@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { Coins, Download } from "lucide-react";
-import { DESKTOP_DOWNLOAD_URL, installPhoneApp, isIos, offerDesktopApp, offerPhoneApp } from "../lib/desktop.ts";
+import { ANDROID_DOWNLOAD_URL, DESKTOP_DOWNLOAD_URL, offerAndroidApp, offerDesktopApp, offerIosApp } from "../lib/desktop.ts";
 import { APP_NAME } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
 import { Modal } from "../components/Modal.tsx";
@@ -72,15 +72,13 @@ export function TopBar() {
           <Download size={16} aria-hidden="true" /> Baixar app
         </a>
       )}
-      {offerPhoneApp && (
+      {(offerAndroidApp || offerIosApp) && (
         <button
           type="button"
           className="topbar-coins"
-          onClick={async () => {
-            if (!(await installPhoneApp())) setInstallHelp(true);
-          }}
-          aria-label="Instalar o Resenha como app"
-          title="Instalar o Resenha como app"
+          onClick={() => setInstallHelp(true)}
+          aria-label="Instalar o app do Resenha"
+          title="Instalar o app do Resenha"
         >
           {/* "App" curto: no topo do celular não cabe mais que isso ao lado das moedas */}
           <Download size={16} aria-hidden="true" /> App
@@ -89,21 +87,32 @@ export function TopBar() {
       {installHelp && (
         <Modal title="Instalar o Resenha" onClose={() => setInstallHelp(false)}>
           <div className="form">
-            {isIos ? (
-              <p>
-                Toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima) e depois em{" "}
-                <strong>Adicionar à Tela de Início</strong>.
-              </p>
+            {offerAndroidApp ? (
+              <>
+                <p>O app do Android avisa das mensagens mesmo fechado e segura a chamada com a tela bloqueada.</p>
+                <ol>
+                  <li>Toque em <strong>Baixar o app</strong> e abra o arquivo baixado (Resenha.apk).</li>
+                  <li>
+                    Se o Android pedir, permita <strong>instalar apps desta fonte</strong> e toque em{" "}
+                    <strong>Instalar</strong>. O aviso de "app desconhecido" é normal: ele não vem da Play Store.
+                  </li>
+                </ol>
+                <a className="btn btn-primary" href={ANDROID_DOWNLOAD_URL} onClick={() => setInstallHelp(false)}>
+                  Baixar o app
+                </a>
+              </>
             ) : (
-              <p>
-                No menu do navegador (⋮), toque em <strong>Instalar app</strong> ou{" "}
-                <strong>Adicionar à tela inicial</strong>.
-              </p>
+              <>
+                <p>
+                  Toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima) e depois em{" "}
+                  <strong>Adicionar à Tela de Início</strong>.
+                </p>
+                <p>O Resenha ganha um ícone na tela inicial e abre como app, em tela cheia, sem a barra do navegador.</p>
+                <button type="button" className="btn btn-primary" onClick={() => setInstallHelp(false)}>
+                  Entendi
+                </button>
+              </>
             )}
-            <p>O Resenha ganha um ícone na tela inicial e abre como app, em tela cheia, sem a barra do navegador.</p>
-            <button type="button" className="btn btn-primary" onClick={() => setInstallHelp(false)}>
-              Entendi
-            </button>
           </div>
         </Modal>
       )}

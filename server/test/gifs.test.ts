@@ -98,7 +98,7 @@ describe("rota de GIFs", () => {
     const u = await registerUser(t);
     expect((await t.app.inject({ method: "GET", url: "/api/gifs", headers: { cookie: u.cookie } })).statusCode).toBe(404);
     const socket = await TestSocket.connect(await listen(t), u.cookie);
-    expect((await socket.waitFor("hello")).features).toEqual({ gifs: false });
+    expect((await socket.waitFor("hello")).features).toEqual({ gifs: false, push: false });
     socket.close();
   });
 
@@ -113,7 +113,7 @@ describe("rota de GIFs", () => {
     expect(calls.at(-1)!.searchParams.get("offset")).toBe("24");
     expect((await t.app.inject({ method: "GET", url: "/api/gifs" })).statusCode).toBe(401);
     const socket = await TestSocket.connect(await listen(t), u.cookie);
-    expect((await socket.waitFor("hello")).features).toEqual({ gifs: true });
+    expect((await socket.waitFor("hello")).features).toEqual({ gifs: true, push: false });
     socket.close();
   });
 

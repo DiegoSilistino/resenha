@@ -1,0 +1,76 @@
+# Monta o app do Resenha para Android (pasta android/) e publica o Resenha.apk na release "android".
+# O botão "App" do site, no Android, baixa de releases/download/android/Resenha.apk (a release é a mesma,
+# o arquivo é trocado a cada build; ela nunca vira a "latest", que é a do app de Windows).
+# Segredos do repositório (Settings → Secrets and variables → Actions), passo a passo no DEPLOY.md:
+#   ANDROID_KEYSTORE_BASE64 e ANDROID_KEYSTORE_PASSWORD: a chave que assina o app (sempre a mesma);
+#   GOOGLE_SERVICES_JSON: o arquivo do Firebase, para o push (sem ele, o app sai sem push).
+# Variável: RESENHA_URL, o endereço do site (a mesma do app de Windows).
+name: App Android
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Chave de assinatura e Firebase
+        id: key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/resenha.p12"
+            echo "task=assembleRelease" >> "$GITHUB_OUTPUT"
+          else
+            echo "task=assembleDebug" >> "$GITHUB_OUTPUT" # só confere se compila; não publica
+          fi
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          else
+            echo "::warning::Sem o segredo GOOGLE_SERVICES_JSON: o app sai sem push (só avisa com ele aberto)"
+          fi
+      - name: Montar o APK
+        env:
+          RESENHA_URL: ${{ vars.RESENHA_URL }}
+          VERSION_CODE: ${{ github.run_number }}
+          ANDROID_KEYSTORE: ${{ runner.temp }}/resenha.p12
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -o pipefail
+          if ! gradle ${{ steps.key.outputs.task }} --console=plain 2>&1 | tee build.log; then
+            # o log completo só abre logado no GitHub; o fim dele vira anotação, que aparece na página da execução
+            printf '::error title=Gradle::%s\n' "$(tail -n 40 build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          fi
+      - name: Sem a chave não publica
+        if: steps.key.outputs.task == 'assembleDebug'
+        run: |
+          echo "::error::Compilou, mas falta o segredo ANDROID_KEYSTORE_BASE64 para assinar e publicar (DEPLOY.md, seção App Android)"
+          exit 1
+      - run: cp app/build/outputs/apk/release/app-release.apk Resenha.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android
+          name: Resenha para Android
+          body: App do Resenha para Android. No celular, baixe o Resenha.apk e abra.
+          files: android/Resenha.apk
+          make_latest: false

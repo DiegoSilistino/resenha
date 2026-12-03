@@ -104,6 +104,15 @@ export const notifyPrefBody = z.object({
   level: z.enum(["all", "mentions", "none"]).nullable(),
 });
 
+/**
+ * Aparelho que recebe push (app Android): o endereço que o Firebase deu e o "Avisar sobre" das
+ * Configurações dele, que vale onde a roda ou a sala não escolheu outro.
+ */
+export const pushTokenBody = z.object({
+  token: z.string().min(1).max(4096),
+  mode: z.enum(["all", "mentions", "none"]),
+});
+
 const shopSlot = (slot: ShopSlot) =>
   z.string().refine((id) => shopItem(id)?.slot === slot, "Item desconhecido").nullable().default(null);
 
@@ -263,6 +272,8 @@ export const clientMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("soundboard.play"), channelId: id, soundId: id }),
   /** Recusar a chamada que está tocando para você. */
   z.object({ type: z.literal("call.decline"), channelId: id }),
+  /** A página está na sua frente (visível e em foco)? Sem nenhuma assim, o servidor manda push para o celular. */
+  z.object({ type: z.literal("active"), active: z.boolean() }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessage>;
 
@@ -278,7 +289,8 @@ export interface HelloEvent {
   watch: Record<string, WatchState>;
   serverTime: number;
   /** Recursos que dependem de configuração no servidor. */
-  features: { gifs: boolean };
+  /** push: o servidor manda notificação para o app Android (tem a chave do Firebase). */
+  features: { gifs: boolean; push?: boolean };
   /** Mesa de sons da turma e a sua mesa pessoal. */
   sounds: SoundboardSound[];
   /** Suas figurinhas (criadas e favoritadas), das mais novas para as mais antigas. */

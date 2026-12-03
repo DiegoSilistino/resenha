@@ -46,30 +46,26 @@ export const isIos =
   typeof navigator !== "undefined" &&
   (/iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 
-/** Celular no navegador: oferece instalar o site como app (some quando já está aberto como app). */
-export const offerPhoneApp =
-  typeof navigator !== "undefined" &&
-  (isIos || /Android/.test(navigator.userAgent)) &&
-  !matchMedia("(display-mode: standalone)").matches &&
-  !(navigator as { standalone?: boolean }).standalone;
+/** iPhone no navegador: o "app" é o site na Tela de Início (some quando já está aberto por lá). */
+export const offerIosApp =
+  isIos && !matchMedia("(display-mode: standalone)").matches && !(navigator as { standalone?: boolean }).standalone;
 
-/** O Chrome do Android entrega aqui o pedido de instalação; guardado para o botão do topo. */
-let installPrompt: (Event & { prompt(): Promise<unknown> }) | null = null;
-if (offerPhoneApp) {
-  addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault(); // sem a faixa automática do Chrome: quem instala é o botão
-    installPrompt = e as typeof installPrompt;
-  });
+/**
+ * O app Android (pasta android/) conversa com o site por mensagens em texto JSON. O objeto só existe
+ * na página do próprio site dentro do app (nem no navegador, nem no vídeo do YouTube embutido).
+ */
+export interface AndroidPort {
+  postMessage(data: string): void;
+  onmessage: ((e: { data: string }) => void) | null;
 }
+export const androidPort: AndroidPort | undefined = (globalThis as { resenhaAndroid?: AndroidPort }).resenhaAndroid;
+export const androidApp = !!androidPort;
 
-/** Abre a instalação do navegador. false: ele não oferece (iPhone, Firefox...) e cabe mostrar o passo a passo. */
-export async function installPhoneApp(): Promise<boolean> {
-  if (!installPrompt) return false;
-  const prompt = installPrompt;
-  installPrompt = null; // cada pedido só abre uma vez
-  await prompt.prompt();
-  return true;
-}
+/** APK gerado pelo GitHub Actions (.github/workflows/android.yml); a release "android" é trocada a cada build. */
+export const ANDROID_DOWNLOAD_URL = "https://github.com/DiegoSilistino/resenha/releases/download/android/Resenha.apk";
+
+/** Android no navegador (até o site instalado pelo Chrome): oferece o app de verdade. */
+export const offerAndroidApp = !androidApp && typeof navigator !== "undefined" && /Android/.test(navigator.userAgent);
 
 /** A bolinha vermelha com o número, desenhada aqui porque o processo do app não tem canvas. */
 function badgeImage(count: number): string {

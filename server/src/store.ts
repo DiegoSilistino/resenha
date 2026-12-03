@@ -1845,6 +1845,23 @@ export class Store {
       .run(userId, pref.targetId, pref.mutedUntil, pref.level);
   }
 
+  // ---------- push (app Android) ----------
+
+  /** Guarda o aparelho na sessão atual; o mesmo token vindo de outra sessão (trocou de conta) muda de dono. */
+  savePushToken(token: string, sessionHash: string, userId: string, mode: NotifyLevel): void {
+    this.db
+      .prepare("INSERT OR REPLACE INTO push_tokens (token, session_hash, user_id, mode, created_at) VALUES (?, ?, ?, ?, ?)")
+      .run(token, sessionHash, userId, mode, Date.now());
+  }
+
+  pushTokens(userId: string): { token: string; mode: NotifyLevel }[] {
+    return this.db.prepare("SELECT token, mode FROM push_tokens WHERE user_id = ?").all(userId) as { token: string; mode: NotifyLevel }[];
+  }
+
+  deletePushToken(token: string): void {
+    this.db.prepare("DELETE FROM push_tokens WHERE token = ?").run(token);
+  }
+
   isBlockedEitherWay(a: string, b: string): boolean {
     return !!this.db
       .prepare("SELECT 1 FROM blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)")

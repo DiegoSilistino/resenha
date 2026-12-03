@@ -8,6 +8,8 @@ export interface Connection {
   socket: WebSocket;
   alive: boolean;
   lastTypingAt: number;
+  /** A página está na frente da pessoa (o cliente avisa); começa true para não mandar push por engano. */
+  active: boolean;
 }
 
 /**
@@ -66,6 +68,12 @@ export class Hub {
 
   isOnline(userId: string): boolean {
     for (const c of this.conns.values()) if (c.userId === userId) return true;
+    return false;
+  }
+
+  /** Alguma página da pessoa está na frente dela agora? Aí o celular não precisa de push. */
+  isActive(userId: string): boolean {
+    for (const c of this.conns.values()) if (c.userId === userId && c.active) return true;
     return false;
   }
 

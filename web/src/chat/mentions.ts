@@ -2,8 +2,7 @@
  * Menções (@usuario). Usuários podem ter ".", "-" e "_" no nome, então "@diego." no fim
  * da frase menciona "diego", mas "@diego.silva" é outra pessoa.
  */
-/** @todos menciona todo mundo do grupo ou da roda (por isso ninguém pode ter esse usuário). */
-export const EVERYONE = "todos";
+export { EVERYONE, mentionsUser } from "@resenha/shared";
 
 /** O "@algo" sendo digitado logo antes do cursor, para sugerir quem mencionar; null se não há. */
 export function mentionQuery(text: string, caret: number): { start: number; query: string } | null {
@@ -20,15 +19,6 @@ export function mentionSuggestions<T extends { username: string; displayName: st
     .filter((p) => p.username.startsWith(q) || fold(p.displayName).split(/\s+/).some((w) => w.startsWith(q)))
     .sort((a, b) => a.displayName.localeCompare(b.displayName))
     .slice(0, max);
-}
-
-// "-" fica de fora: fora de colchetes ele não é especial, e "\-" é erro com a flag "u".
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-export function mentionsUser(content: string, username: string): boolean {
-  if (!username) return false;
-  const re = new RegExp(`(?<![\\p{L}\\p{N}_.@-])@${escape(username)}(?![\\p{L}\\p{N}_-])(?!\\.[\\p{L}\\p{N}_-])`, "iu");
-  return re.test(content);
 }
 
 /** O texto em pedaços, com as @menções de quem existe separadas (para pintá-las na caixa de texto). */

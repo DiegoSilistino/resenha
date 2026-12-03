@@ -24,6 +24,7 @@ import type {
 } from "@resenha/shared";
 import { PERMISSIONS } from "@resenha/shared";
 import { EVERYONE, mentionsUser } from "../chat/mentions.ts";
+import { androidApp } from "../lib/desktop.ts";
 
 export interface ChannelMessages {
   items: Message[];
@@ -59,7 +60,7 @@ interface AppState {
   /** canal de texto aberto agora (para não marcar como não lido) */
   activeChannelId: string | null;
   /** Recursos que dependem da configuração do servidor (ex.: chave do GIPHY). */
-  features: { gifs: boolean };
+  features: { gifs: boolean; push?: boolean };
   /** Sons da mesa da turma e da sua mesa pessoal, do mais antigo para o mais novo. */
   sounds: SoundboardSound[];
   /** Suas figurinhas (criadas e favoritadas), das mais novas para as mais antigas. */
@@ -145,8 +146,9 @@ const initial = {
 };
 
 /** A pessoa está olhando para o app agora? */
+// no app Android o WebView pode estar na tela sem foco de teclado: lá, visível já é "na sua frente"
 export const windowFocused = () =>
-  typeof document === "undefined" || (document.visibilityState === "visible" && document.hasFocus());
+  typeof document === "undefined" || (document.visibilityState === "visible" && (androidApp || document.hasFocus()));
 
 export const useApp = create<AppState>()((set, get) => ({
   ...initial,

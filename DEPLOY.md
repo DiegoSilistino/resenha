@@ -135,6 +135,44 @@ Dá para usar qualquer outro serviço com SMTP. Com um Gmail, por exemplo: `SMTP
 
 **Alguém perdeu o celular da verificação em duas etapas e os códigos de reserva?** Em **Administrar o site → Membros**, o botão **Desligar 2 etapas** deixa a pessoa entrar só com a senha.
 
+## App Android
+
+O app do Android abre o mesmo site (as novidades chegam sem reinstalar) e soma o que o navegador não dá: notificação com o app fechado e a chamada continuando com a tela bloqueada. O GitHub Actions (`.github/workflows/android.yml`) monta o `Resenha.apk` a cada mudança na pasta `android/` e publica na release **android**. O botão **App** do site, no Android, baixa dali. No iPhone continua sendo o site na Tela de Início.
+
+### 1. A chave que assina o app (uma vez)
+
+O Android só instala uma versão nova por cima se ela vier assinada com a mesma chave. Ela fica fora do repositório, numa pasta com `resenha.p12`, a senha e o certificado (ex.: `Documentos\resenha-android-chave`). **Guarde uma cópia dessa pasta**: sem ela, a turma teria que desinstalar e instalar o app de novo.
+
+No GitHub, em **Settings → Secrets and variables → Actions → New repository secret**, crie:
+
+- `ANDROID_KEYSTORE_BASE64`: o conteúdo de `ANDROID_KEYSTORE_BASE64.txt`;
+- `ANDROID_KEYSTORE_PASSWORD`: o conteúdo de `ANDROID_KEYSTORE_PASSWORD.txt`.
+
+O site que o app abre vem da variável `RESENHA_URL`, a mesma do app de Windows.
+
+### 2. Notificação com o app fechado (Firebase, grátis)
+
+1. Em [console.firebase.google.com](https://console.firebase.google.com), crie um projeto (o Google Analytics pode ficar desligado).
+2. Adicione um app **Android** com o pacote `br.resenha.app` e baixe o `google-services.json`. No GitHub, crie o segredo `GOOGLE_SERVICES_JSON` com o conteúdo desse arquivo.
+3. Em **Configurações do projeto → Contas de serviço**, clique em **Gerar nova chave privada**. Na VPS, cole o conteúdo do arquivo baixado em `nano /opt/resenha/chave.json` e rode:
+   ```bash
+   cd /opt/resenha && echo "FCM_SERVICE_ACCOUNT=$(base64 -w0 chave.json)" >> .env && rm chave.json && bash deploy/setup-vps.sh
+   ```
+
+Sem o segredo do passo 2, o app sai sem push. Sem a chave do passo 3, o servidor não manda nada. Com os dois, dentro do app, **Configurações → Notificações** mostra "Ativadas neste celular".
+
+O push vai para quem não está com o Resenha na frente em nenhum aparelho (PC ou celular). Conversa privada e chamada avisam sempre. Nas rodas vale o **Avisar sobre** das Configurações do app, a não ser que a pessoa tenha escolhido outro aviso para a roda ou a sala.
+
+### 3. Registrar o app no Google (exigência no Brasil)
+
+Desde 30/09/2026, celulares Android no Brasil só instalam apps de fora da Play Store se o pacote estiver registrado no [Android Developer Console](https://developer.android.com/developer-verification/guides/limited-distribution). Para uma turma serve a conta de **distribuição limitada**: é grátis, vale para um grupo pequeno de aparelhos e não pede documento. Registre o pacote `br.resenha.app` com o certificado de assinatura (`certificado.pem`; o SHA-256 está em `certificado-sha256.txt`).
+
+Sem o registro, cada pessoa precisa ligar, nas opções do desenvolvedor do celular, **Permitir apps de desenvolvedores não verificados** e esperar 24 horas uma vez.
+
+### 4. Montar
+
+Com os segredos criados, abra **Actions → App Android → Run workflow**. O app sai em `https://github.com/DiegoSilistino/resenha/releases/download/android/Resenha.apk`, e quem já tem instalado atualiza baixando e abrindo de novo.
+
 ## Atualizar depois de mudanças no código
 
 ```bash

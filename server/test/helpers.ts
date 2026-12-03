@@ -12,6 +12,7 @@ import type { VoiceGateway, VoiceHealth } from "../src/voice/livekit.ts";
 import type { TitleFetcher, TitleLookup } from "../src/watch/oembed.ts";
 import { newInviteCode } from "../src/routes/admin.ts";
 import type { Mailer } from "../src/mail.ts";
+import type { PushSender } from "../src/push/fcm.ts";
 
 export class FakeGateway implements VoiceGateway {
   kicked: { userId: string; channelId: string }[] = [];
@@ -39,7 +40,9 @@ export interface TestApp {
   close(): Promise<void>;
 }
 
-export async function createTestApp(opts: { gifFetch?: typeof fetch; webDist?: string; mailer?: Mailer } = {}): Promise<TestApp> {
+export async function createTestApp(
+  opts: { gifFetch?: typeof fetch; webDist?: string; mailer?: Mailer; pushSender?: PushSender } = {},
+): Promise<TestApp> {
   const dataDir = mkdtempSync(path.join(tmpdir(), "resenha-test-"));
   const config = loadConfig({
     NODE_ENV: "test",
@@ -59,6 +62,7 @@ export async function createTestApp(opts: { gifFetch?: typeof fetch; webDist?: s
     fetchTitle,
     ...(opts.gifFetch ? { gifFetch: opts.gifFetch } : {}),
     ...(opts.mailer ? { mailer: opts.mailer } : {}),
+    ...(opts.pushSender ? { pushSender: opts.pushSender } : {}),
   });
   const { adminInviteUrl } = bootstrap(ctx);
   return {

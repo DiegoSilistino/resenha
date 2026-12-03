@@ -77,6 +77,7 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
         });
         if (!message) throw new Error("mensagem não criada");
         publish(channel.id, { type: "message.create", message });
+        ctx.push?.message(message);
         return reply.status(201).send({ message });
       } catch (err) {
         if (err instanceof AttachmentLinkError) throw badRequest("Um dos anexos é inválido ou já foi usado");

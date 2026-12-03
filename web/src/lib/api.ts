@@ -14,6 +14,7 @@ import type {
   InviteInfo,
   Me,
   Message,
+  NotifyLevel,
   NotifyPref,
   Conversation,
   FriendEntry,
@@ -86,6 +87,7 @@ export const api = {
   unblock: (userId: string) => request<void>("DELETE", `/api/blocks/${encodeURIComponent(userId)}`),
   setNotifyPref: (p: NotifyPref) =>
     request<void>("PUT", `/api/me/notify/${encodeURIComponent(p.targetId)}`, { mutedUntil: p.mutedUntil, level: p.level }),
+  setPushToken: (token: string, mode: NotifyLevel) => request<void>("PUT", "/api/me/push", { token, mode }),
   report: (b: { userId: string; messageId?: number; reason: string }) => request<void>("POST", "/api/reports", b),
   adminReports: () => request<{ reports: Report[] }>("GET", "/api/admin/reports"),
   resolveReport: (id: number) => request<{ report: Report }>("POST", `/api/admin/reports/${id}/done`),

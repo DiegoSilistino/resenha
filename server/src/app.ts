@@ -37,6 +37,8 @@ import { registerMeRoutes } from "./routes/me.ts";
 import { registerMessageRoutes } from "./routes/messages.ts";
 import { registerUploadRoutes } from "./routes/uploads.ts";
 import { registerVoiceRoutes } from "./routes/voice.ts";
+import { createFcmSender, type PushSender } from "./push/fcm.ts";
+import { PushService } from "./push/service.ts";
 import { Store } from "./store.ts";
 import { UploadStorage } from "./uploads/storage.ts";
 import { LiveKitGateway, type VoiceGateway } from "./voice/livekit.ts";
@@ -55,6 +57,8 @@ export interface AppDeps {
   gifFetch?: typeof fetch;
   /** Envio de e-mail (nos testes, um que só guarda as mensagens); sem ele, vem do SMTP do .env. */
   mailer?: Mailer | null;
+  /** Push do app Android (nos testes, um que só guarda); sem ele, vem do FCM_SERVICE_ACCOUNT do .env. */
+  pushSender?: PushSender | null;
 }
 
 export interface AppContext {
@@ -76,6 +80,8 @@ export interface AppContext {
   gifs: GifProvider | null;
   /** null sem SMTP: recuperar a senha por e-mail fica desligado. */
   mailer: Mailer | null;
+  /** null sem a chave do Firebase: o app Android só avisa com ele aberto. */
+  push: PushService | null;
 }
 
 export const requireUser = async (req: FastifyRequest) => {
@@ -143,6 +149,7 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; c
     }),
     gifs: config.giphy ? createGiphy({ ...config.giphy, ...(deps.gifFetch ? { fetch: deps.gifFetch } : {}) }) : null,
     mailer: deps.mailer !== undefined ? deps.mailer : createMailer(config.smtp),
+    push: null, // depois do Fastify, para usar o log dele
   };
   await ctx.uploads.init();
   await ctx.avatars.init();
@@ -158,6 +165,9 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; c
         ? false
         : { level: config.logLevel, redact: ["req.headers.cookie", 'res.headers["set-cookie"]'] },
   });
+
+  const pushSender = deps.pushSender !== undefined ? deps.pushSender : config.fcm ? createFcmSender(config.fcm) : null;
+  if (pushSender) ctx.push = new PushService(store, hub, pushSender, app.log);
 
   app.decorateRequest("auth", null);
 

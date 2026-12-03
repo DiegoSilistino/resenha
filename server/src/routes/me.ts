@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { changePasswordBody, notifyPrefBody, SHOP_SLOTS, updateMeBody, WS_CLOSE_SESSION_REVOKED } from "@resenha/shared";
+import { changePasswordBody, notifyPrefBody, pushTokenBody, SHOP_SLOTS, updateMeBody, WS_CLOSE_SESSION_REVOKED } from "@resenha/shared";
 import { rateLimited, requireUser, type AppContext } from "../app.ts";
 import { badRequest, currentUser, parse } from "../http.ts";
 import { hashPassword, verifyPassword } from "../auth/password.ts";
@@ -23,6 +23,13 @@ export function registerMeRoutes(app: FastifyInstance, ctx: AppContext) {
     if (body.status) hub.setHidden(user.id, body.status === "invisivel");
     publishUser(ctx, me);
     return { me };
+  });
+
+  // App Android: o endereço de push do aparelho fica preso a esta sessão (sair da conta apaga junto).
+  app.put("/api/me/push", { preHandler: requireUser, config: rateLimited(ctx, 20, "1 minute") }, async (req, reply) => {
+    const { token, mode } = parse(pushTokenBody, req.body);
+    store.savePushToken(token, req.auth!.tokenHash, currentUser(req).id, mode);
+    return reply.status(204).send();
   });
 
   // Silenciar (até quando) e o que avisar numa roda, sala, conversa ou pessoa. Só muda o que chega

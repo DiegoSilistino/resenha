@@ -5,7 +5,7 @@ import {
   type ClientMessage,
   type ServerEvent,
 } from "@resenha/shared";
-import { useApp } from "../state/app.ts";
+import { useApp, windowFocused } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
 import { onCallDeclined, onNewMessage, onRing, onVoiceMembers } from "./notify.ts";
@@ -123,6 +123,7 @@ class RealtimeClient {
           if (event.build !== loadedBuild) useApp.setState({ updateAvailable: true });
         }
         useApp.getState().setConnection("online");
+        sendActive();
         this.startPinging();
         for (const fn of this.helloListeners) fn();
         return;
@@ -187,10 +188,18 @@ class RealtimeClient {
 
 export const realtime = new RealtimeClient();
 
+/** Conta ao servidor se esta página está na sua frente: sem nenhuma assim, ele manda push para o celular. */
+function sendActive() {
+  realtime.send({ type: "active", active: windowFocused() });
+}
+
 // Rede voltou ou aba voltou ao primeiro plano: não espera o backoff terminar.
 if (typeof window !== "undefined") {
   window.addEventListener("online", () => realtime.reconnectNow());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") realtime.reconnectNow();
+    sendActive();
   });
+  window.addEventListener("focus", sendActive);
+  window.addEventListener("blur", sendActive);
 }

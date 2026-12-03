@@ -7,7 +7,8 @@ import { ACCENTS, accentColor, BGS, WALLS } from "../lib/theme.ts";
 import { notifyPermission, requestNotifyPermission, type NotifyPermission } from "../lib/notify.ts";
 import { logout } from "../lib/session.ts";
 import { loadedBuildId } from "../lib/realtime.ts";
-import { desktop } from "../lib/desktop.ts";
+import { androidApp, desktop } from "../lib/desktop.ts";
+import { useAndroid } from "../lib/android.ts";
 import { playSound } from "../lib/sounds.ts";
 import { useApp } from "../state/app.ts";
 import {
@@ -539,6 +540,8 @@ const PERMISSION_TEXT: Record<NotifyPermission, string> = {
 function NotificationsTab() {
   const s = useSettings();
   const [permission, setPermission] = useState(notifyPermission);
+  const push = useAndroid();
+  const pushOn = useApp((st) => !!st.features.push);
 
   async function enable() {
     const result = await requestNotifyPermission();
@@ -554,18 +557,32 @@ function NotificationsTab() {
 
   return (
     <div className="form">
-      <div className="field">
-        <span>Notificações do Windows</span>
-        <p className="muted notify-status">{PERMISSION_TEXT[permission]}</p>
-        {permission === "default" && (
-          <div>
-            <button type="button" className="btn btn-primary btn-small" onClick={() => void enable()}>
-              Ativar notificações
-            </button>
-          </div>
-        )}
-        <small>Aparecem quando o Resenha está minimizado ou em outra janela. Com ele aberto na sua frente, nada pisca.</small>
-      </div>
+      {androidApp ? (
+        <div className="field">
+          <span>Notificações do celular</span>
+          <p className="muted notify-status">
+            {!push.enabled
+              ? "Bloqueadas no Android. Libere em Configurações do celular → Apps → Resenha → Notificações."
+              : push.token && pushOn
+                ? "Ativadas neste celular."
+                : "Este servidor ainda não manda notificações para o app: elas só chegam com o Resenha aberto."}
+          </p>
+          <small>Chegam mesmo com o app fechado, quando o Resenha não está na sua frente em nenhum aparelho.</small>
+        </div>
+      ) : (
+        <div className="field">
+          <span>Notificações do Windows</span>
+          <p className="muted notify-status">{PERMISSION_TEXT[permission]}</p>
+          {permission === "default" && (
+            <div>
+              <button type="button" className="btn btn-primary btn-small" onClick={() => void enable()}>
+                Ativar notificações
+              </button>
+            </div>
+          )}
+          <small>Aparecem quando o Resenha está minimizado ou em outra janela. Com ele aberto na sua frente, nada pisca.</small>
+        </div>
+      )}
       <fieldset className="field">
         <legend>Avisar sobre</legend>
         {NOTIFY_MODES.map((m) => (

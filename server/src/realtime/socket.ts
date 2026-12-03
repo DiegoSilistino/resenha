@@ -56,7 +56,7 @@ export function buildHello(ctx: AppContext, user: UserRecord): ServerEvent {
     rings: visible(ctx.ringer.snapshot()),
     ...(ctx.build ? { build: ctx.build } : {}),
     serverTime: Date.now(),
-    features: { gifs: !!ctx.gifs },
+    features: { gifs: !!ctx.gifs, push: !!ctx.push },
     sounds: store.listSounds(user.id),
     stickers: store.myStickerIds(user.id),
     blocked: store.blockedIds(user.id),
@@ -100,6 +100,7 @@ export function registerSocket(app: FastifyInstance, ctx: AppContext) {
       socket,
       alive: true,
       lastTypingAt: 0,
+      active: true,
     };
 
     let windowStart = Date.now();
@@ -161,6 +162,8 @@ export function registerSocket(app: FastifyInstance, ctx: AppContext) {
         // quem está na chamada, para o app de quem recebe já saber que é toque); depois disso, entrar é atender
         if (voice.members(msg.channelId).length === 0 && store.channelById(msg.channelId)?.conversation) {
           ringer.start(msg.channelId, conn.userId);
+          const ring = ringer.snapshot()[msg.channelId];
+          if (ring) ctx.push?.ring(msg.channelId, conn.userId, ring.pending);
         } else {
           ringer.answered(msg.channelId, conn.userId);
         }
@@ -169,6 +172,10 @@ export function registerSocket(app: FastifyInstance, ctx: AppContext) {
 
       case "call.decline":
         ringer.decline(msg.channelId, conn.userId);
+        return;
+
+      case "active":
+        conn.active = msg.active;
         return;
 
       case "voice.leave":
