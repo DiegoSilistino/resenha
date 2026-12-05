@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 4, // 2026-12-05
+    novidades: [
+      "Encaminhar mensagem (a seta ao passar o mouse) para outra conversa ou sala, com foto, vídeo e áudio. Aparece “Encaminhada” e não diz de onde veio.",
+    ],
+  },
+  {
     id: 3, // 2026-12-05
     novidades: [
       "Enquetes: no botão de gráfico da caixa de mensagem. Até 10 respostas, uma ou várias escolhas, e prazo de 1 hora a 1 semana; passe o mouse numa resposta para ver quem votou.",

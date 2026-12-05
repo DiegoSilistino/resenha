@@ -227,6 +227,9 @@ export const createMessageBody = z
   .refine((b) => b.content.trim().length > 0 || b.attachmentIds.length > 0 || !!b.poll, "Mensagem vazia")
   .refine((b) => !b.poll || b.attachmentIds.length === 0, "Enquete não leva anexo");
 
+/** Encaminhar uma mensagem para outra sala ou conversa. */
+export const forwardMessageBody = z.object({ channelId: id });
+
 /** Seu voto: as respostas escolhidas (vazio tira o voto). */
 export const pollVoteBody = z.object({ optionIds: z.array(z.number().int().positive()).max(LIMITS.pollOptionsMax) });
 

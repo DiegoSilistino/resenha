@@ -51,9 +51,11 @@ export class PushService {
     const author = this.store.userById(m.authorId);
     if (!channel || !author) return;
     const conv = channel.conversation;
-    // conversa privada é com você (conta como menção); @todos vale no grupo e para cargo com a permissão
+    // conversa privada é com você (conta como menção); @todos vale no grupo e para cargo com a permissão.
+    // Encaminhada não menciona: o @ era para quem estava na conversa original.
+    const pings = !m.forwarded;
     const everyone =
-      mentionsUser(m.content, EVERYONE) && (!!conv || this.store.channelPerms(author, channel.id).has("todos"));
+      pings && mentionsUser(m.content, EVERYONE) && (!!conv || this.store.channelPerms(author, channel.id).has("todos"));
     const where = conv
       ? conv === "group"
         ? ` em ${channel.name || "Grupo"}`
@@ -74,7 +76,7 @@ export class PushService {
       const tokens = this.store.pushTokens(userId);
       const user = tokens.length ? this.store.userById(userId) : null;
       if (!user || this.store.blockedIds(userId).includes(author.id)) continue;
-      const mentioned = !!conv || everyone || m.replyTo?.authorId === userId || mentionsUser(m.content, user.username);
+      const mentioned = !!conv || everyone || m.replyTo?.authorId === userId || (pings && mentionsUser(m.content, user.username));
       const prefs = new Map(this.store.notifyPrefs(userId).map((p) => [p.targetId, p]));
       for (const t of tokens) {
         const base = { prefs, channelId: channel.id, rodaId: channel.rodaId ?? null, authorId: author.id, now };

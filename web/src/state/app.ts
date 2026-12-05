@@ -459,10 +459,11 @@ export function canMentionAll(s: MentionScope, channelId: string, authorId: stri
 
 /** Menção a você: @seu-usuario, @todos (de quem pode) ou resposta a uma mensagem sua (como no Discord). */
 export function mentionsMe(
-  m: Pick<Message, "content" | "replyTo" | "channelId" | "authorId">,
+  m: Pick<Message, "content" | "replyTo" | "channelId" | "authorId" | "forwarded">,
   me: Pick<Me, "id" | "username">,
   s: MentionScope,
 ): boolean {
+  if (m.forwarded) return false; // o @ era para quem estava na conversa original
   if (mentionsUser(m.content, me.username) || m.replyTo?.authorId === me.id) return true;
   return mentionsUser(m.content, EVERYONE) && canMentionAll(s, m.channelId, m.authorId);
 }

@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import {
   createMessageBody,
   editMessageBody,
+  forwardMessageBody,
   LIMITS,
   listMessagesQuery,
   pollVoteBody,
@@ -86,6 +88,39 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
         if (err instanceof AttachmentLinkError) throw badRequest("Um dos anexos é inválido ou já foi usado");
         throw err;
       }
+    },
+  );
+
+  // Encaminhar, como no Discord: cópia na outra sala ou conversa, com os anexos copiados (cada mensagem com o
+  // seu arquivo) e sem dizer de onde veio, para não expor uma conversa privada.
+  app.post<{ Params: { id: string } }>(
+    "/api/messages/:id/forward",
+    { preHandler: requireUser, config: rateLimited(ctx, 10, "10 seconds") },
+    async (req, reply) => {
+      const user = currentUser(req);
+      const original = visibleMessage(req.params.id, user.id);
+      if (original.poll) throw badRequest("Enquete não dá para encaminhar");
+      const channel = messageChannel(parse(forwardMessageBody, req.body).channelId, user.id);
+      const perms = store.channelPerms(user, channel.id);
+      if (!perms.has("enviar")) throw forbidden("Você não pode mandar mensagens lá");
+      if (original.attachments.length > 0 && !perms.has("anexar")) throw forbidden("Seu cargo não pode mandar arquivos lá");
+      const attachmentIds: string[] = [];
+      for (const a of original.attachments) {
+        const id = randomUUID();
+        await uploads.copy(a.id, id); // se falhar no meio, a limpeza de anexos sem mensagem apaga as cópias
+        store.insertAttachment({ id, uploaderId: user.id, filename: a.filename, mime: a.mime, size: a.size, inline: a.inline });
+        attachmentIds.push(id);
+      }
+      const message = store.createMessage({
+        channelId: channel.id,
+        authorId: user.id,
+        content: original.content,
+        attachmentIds,
+        forwarded: true,
+      })!;
+      publish(channel.id, { type: "message.create", message });
+      ctx.push?.message(message);
+      return reply.status(201).send({ message });
     },
   );
 

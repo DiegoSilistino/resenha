@@ -389,6 +389,10 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (option_id, user_id)
   ) WITHOUT ROWID;
   `,
+  // 22: mensagem encaminhada de outra sala ou conversa (cópia com a marca "Encaminhada"; não diz de onde veio).
+  `
+  ALTER TABLE messages ADD COLUMN forwarded INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 /**

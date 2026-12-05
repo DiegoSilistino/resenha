@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { CornerUpLeft, Download, FileText, Flag, Image as ImageIcon, Pencil, Pin, PinOff, Reply, SmilePlus, Star, Trash2, Tv } from "lucide-react";
+import { CornerUpLeft, Download, FileText, Flag, Forward, Image as ImageIcon, Pencil, Pin, PinOff, Reply, SmilePlus, Star, Trash2, Tv } from "lucide-react";
 import type { Attachment, GifResult, Message, MessageReference } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
 import { Nick } from "../components/Nick.tsx";
@@ -14,6 +14,7 @@ import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 import { useVoice } from "../voice/controller.ts";
 import { EmojiPicker } from "./EmojiPicker.tsx";
+import { ForwardDialog } from "./ForwardDialog.tsx";
 import { InviteCard } from "./InviteCard.tsx";
 import { AudioAttachment, ImageAttachment } from "./Media.tsx";
 import { emojiName, QUICK_REACTIONS } from "./emojis.ts";
@@ -38,6 +39,7 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
   const blockedAuthor = useApp((s) => s.blocked.includes(message.authorId));
   const [revealed, setRevealed] = useState(false);
   const [reporting, setReporting] = useState(false);
+  const [forwarding, setForwarding] = useState(false);
 
   const mine = !!me && me.id === message.authorId;
   const mentionsMeHere = useApp((s) => !!me && !mine && mentionsMe(message, me, s));
@@ -124,6 +126,11 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
             </time>
           </header>
         )}
+        {message.forwarded && (
+          <p className="message-forwarded">
+            <Forward size={13} aria-hidden="true" /> Encaminhada
+          </p>
+        )}
         {editing ? (
           <EditBox message={message} onDone={() => setEditing(false)} />
         ) : gif ? (
@@ -201,6 +208,11 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
           >
             <Reply size={16} />
           </button>
+          {!message.poll && (
+            <button type="button" className="icon-btn" onClick={() => setForwarding(true)} aria-label="Encaminhar" title="Encaminhar">
+              <Forward size={16} />
+            </button>
+          )}
           {!mine && author && !author.removed && (
             <button type="button" className="icon-btn" onClick={() => setReporting(true)} aria-label="Denunciar mensagem" title="Denunciar">
               <Flag size={16} />
@@ -248,6 +260,7 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
           onClose={() => setReporting(false)}
         />
       )}
+      {forwarding && <ForwardDialog message={message} onClose={() => setForwarding(false)} />}
     </article>
   );
 });

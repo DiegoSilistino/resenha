@@ -200,6 +200,8 @@ export interface Message {
   pinnedAt: number | null;
   /** Enquete (a pergunta é o texto da mensagem); null = mensagem comum. */
   poll: Poll | null;
+  /** Cópia encaminhada de outra sala ou conversa (não menciona ninguém). */
+  forwarded: boolean;
 }
 
 export interface Poll {

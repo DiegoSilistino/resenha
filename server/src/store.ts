@@ -195,6 +195,7 @@ interface MessageRow {
   edited_at: number | null;
   reply_to: number | null;
   pinned_at: number | null;
+  forwarded: number;
 }
 
 /** Tamanho do trecho da mensagem original mostrado na citação. */
@@ -1208,9 +1209,10 @@ export class Store {
     const after = "channel_id = ? AND m.id > ? AND m.created_at > ? AND m.author_id <> ?";
     const count = this.db.prepare(`SELECT COUNT(*) AS n FROM messages m WHERE m.${after}`);
     // shortcut: menções só entre as 500 não lidas mais recentes; acima disso o número de não lidas já chama atenção
+    // (encaminhada não menciona: o @ era para quem estava na conversa original)
     const recent = this.db.prepare(
       `SELECT m.author_id, m.content, r.author_id AS reply_author FROM messages m
-       LEFT JOIN messages r ON r.id = m.reply_to WHERE m.${after} ORDER BY m.id DESC LIMIT 500`,
+       LEFT JOIN messages r ON r.id = m.reply_to WHERE m.${after} AND m.forwarded = 0 ORDER BY m.id DESC LIMIT 500`,
     );
     const canMentionAll = new Map<string, boolean>();
     const mentionsAll = (authorId: string, channelId: string) => {
@@ -1454,11 +1456,13 @@ export class Store {
     replyTo?: number | null;
     /** Enquete: as respostas, se vale mais de uma e quando termina (a pergunta é o `content`). */
     poll?: { options: string[]; multiple: boolean; endsAt: number } | null;
+    /** Cópia de uma mensagem de outra sala ou conversa: aparece "Encaminhada" e não menciona ninguém. */
+    forwarded?: boolean;
   }): Message | null {
     return transaction(this.db, () => {
       const res = this.db
-        .prepare("INSERT INTO messages (channel_id, author_id, content, created_at, reply_to) VALUES (?, ?, ?, ?, ?)")
-        .run(m.channelId, m.authorId, m.content, Date.now(), m.replyTo ?? null);
+        .prepare("INSERT INTO messages (channel_id, author_id, content, created_at, reply_to, forwarded) VALUES (?, ?, ?, ?, ?, ?)")
+        .run(m.channelId, m.authorId, m.content, Date.now(), m.replyTo ?? null, m.forwarded ? 1 : 0);
       const messageId = Number(res.lastInsertRowid);
       if (m.poll) {
         this.db.prepare("INSERT INTO polls (message_id, multiple, ends_at) VALUES (?, ?, ?)").run(messageId, m.poll.multiple ? 1 : 0, m.poll.endsAt);
@@ -2042,6 +2046,7 @@ export class Store {
       replyTo: r.reply_to === null ? null : (replies.get(r.reply_to) ?? deletedReference(r.reply_to)),
       pinnedAt: r.pinned_at ?? null,
       poll: polls.get(r.id) ?? null,
+      forwarded: r.forwarded === 1,
     }));
   }
 

@@ -1,5 +1,5 @@
-import { createWriteStream } from "node:fs";
-import { mkdir, open, readdir, rm, stat } from "node:fs/promises";
+import { constants, createWriteStream } from "node:fs";
+import { copyFile, mkdir, open, readdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { Readable } from "node:stream";
@@ -30,6 +30,11 @@ export class UploadStorage {
     } finally {
       await fh.close();
     }
+  }
+
+  /** Cópia própria do arquivo (mensagem encaminhada): apagar uma das mensagens não leva o anexo da outra. */
+  async copy(fromId: string, toId: string): Promise<void> {
+    await copyFile(this.pathFor(fromId), this.pathFor(toId), constants.COPYFILE_EXCL);
   }
 
   async remove(ids: Iterable<string>): Promise<void> {

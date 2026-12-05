@@ -150,6 +150,7 @@ export const api = {
   votePoll: (id: number, optionIds: number[]) => request<{ message: Message }>("PUT", `/api/messages/${id}/poll/votes`, { optionIds }),
   endPoll: (id: number) => request<{ message: Message }>("POST", `/api/messages/${id}/poll/end`),
   pinMessage: (id: number) => request<{ message: Message }>("PUT", `/api/messages/${id}/pin`),
+  forwardMessage: (id: number, channelId: string) => request<{ message: Message }>("POST", `/api/messages/${id}/forward`, { channelId }),
   unpinMessage: (id: number) => request<{ message: Message }>("DELETE", `/api/messages/${id}/pin`),
   listPins: (channelId: string) => request<{ messages: Message[] }>("GET", `/api/channels/${channelId}/pins`),
   react: (id: number, emoji: string, on: boolean) =>
