@@ -42,6 +42,9 @@ export const LIMITS = {
   /** Denúncia: o que aconteceu, em poucas palavras. */
   reportReasonMax: 500,
   emailMax: 254,
+  /** Emojis próprios da roda (`:caramelo:`), como no Discord: quantos e o peso de cada imagem. */
+  rodaEmojisMax: 50,
+  rodaEmojiMaxBytes: 512 * 1024,
   /** Busca: resultados por página. */
   searchPageSize: 25,
   /** Ao pular para uma mensagem antiga (busca, citação), carrega de uma vez até este tanto. */

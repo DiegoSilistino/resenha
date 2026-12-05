@@ -15,6 +15,7 @@ import {
   type Permission,
   type Roda,
   type RodaRole,
+  type RodaEmoji,
   type RodaSummary,
   type Attachment,
   type Channel,
@@ -480,9 +481,9 @@ export class Store {
     const r = this.db
       .prepare(
         `SELECT avatar_mime FROM users WHERE avatar_id = ? UNION ALL SELECT icon_mime FROM rodas WHERE icon_id = ?
-         UNION ALL SELECT mime FROM stickers WHERE id = ?`,
+         UNION ALL SELECT mime FROM stickers WHERE id = ? UNION ALL SELECT mime FROM roda_emojis WHERE id = ?`,
       )
-      .get(id, id, id) as { avatar_mime: string | null } | undefined;
+      .get(id, id, id, id) as { avatar_mime: string | null } | undefined;
     return r?.avatar_mime ? { mime: r.avatar_mime } : null;
   }
 
@@ -494,7 +495,8 @@ export class Store {
          UNION SELECT banner_id FROM users WHERE banner_id IS NOT NULL
          UNION SELECT banner_id FROM rodas WHERE banner_id IS NOT NULL
          UNION SELECT icon_id FROM rodas WHERE icon_id IS NOT NULL
-         UNION SELECT id FROM stickers`,
+         UNION SELECT id FROM stickers
+         UNION SELECT id FROM roda_emojis`,
       )
       .all() as { id: string }[];
     return new Set(rows.map((r) => r.id));
@@ -830,6 +832,7 @@ export class Store {
       bannerZoom: Number(r.banner_zoom),
       roles: this.rolesOf(id),
       members: Object.fromEntries(members.map((m) => [m.user_id, m.role_id])),
+      emojis: this.rodaEmojis(id),
       requests: requests.map((x) => x.user_id),
       createdAt: r.created_at,
     };
@@ -977,9 +980,11 @@ export class Store {
     return transaction(this.db, () => {
       const channelIds = this.listChannels(id).map((c) => c.id);
       const attachmentIds = channelIds.flatMap((c) => this.deleteChannel(c));
-      const imageIds = [this.setRodaImage(id, "banner", null), this.setRodaImage(id, "icon", null)].filter(
-        (x): x is string => !!x,
-      );
+      const imageIds = [
+        this.setRodaImage(id, "banner", null),
+        this.setRodaImage(id, "icon", null),
+        ...this.rodaEmojis(id).map((e) => e.id),
+      ].filter((x): x is string => !!x);
       this.db.prepare("DELETE FROM rodas WHERE id = ?").run(id);
       return { channelIds, attachmentIds, imageIds };
     });
@@ -1884,6 +1889,29 @@ export class Store {
   deleteAuthCode(userId: string, purpose: AuthCodePurpose): void {
     this.db.prepare("DELETE FROM auth_codes WHERE user_id = ? AND purpose = ?").run(userId, purpose);
   }
+  // ---------- emojis da roda (a imagem mora na pasta das fotos, com o mesmo id) ----------
+
+  rodaEmojis(rodaId: string): RodaEmoji[] {
+    const rows = this.db.prepare("SELECT id, name FROM roda_emojis WHERE roda_id = ? ORDER BY name").all(rodaId) as {
+      id: string;
+      name: string;
+    }[];
+    return rows.map((r) => ({ id: r.id, name: r.name, url: avatarUrl(r.id) }));
+  }
+
+  /** false se a roda já tem um emoji com esse nome. */
+  insertRodaEmoji(e: { id: string; rodaId: string; name: string; mime: string; createdBy: string }): boolean {
+    const res = this.db
+      .prepare("INSERT OR IGNORE INTO roda_emojis (id, roda_id, name, mime, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(e.id, e.rodaId, e.name, e.mime, e.createdBy, Date.now());
+    return Number(res.changes) === 1;
+  }
+
+  /** Apaga o emoji da roda; devolve se existia (a imagem fica com quem chama). */
+  deleteRodaEmoji(rodaId: string, id: string): boolean {
+    return Number(this.db.prepare("DELETE FROM roda_emojis WHERE roda_id = ? AND id = ?").run(rodaId, id).changes) === 1;
+  }
+
 
   /** Segredo gerado mas ainda não confirmado com um código do app. */
   setTotpPending(userId: string, secret: string | null): void {

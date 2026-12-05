@@ -393,6 +393,18 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE messages ADD COLUMN forwarded INTEGER NOT NULL DEFAULT 0;
   `,
+  // 23: emojis próprios da roda (`:caramelo:`). O id é o da imagem, na pasta das fotos.
+  `
+  CREATE TABLE roda_emojis (
+    id         TEXT PRIMARY KEY,
+    roda_id    TEXT NOT NULL REFERENCES rodas(id) ON DELETE CASCADE,
+    name       TEXT NOT NULL,
+    mime       TEXT NOT NULL,
+    created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+    created_at INTEGER NOT NULL,
+    UNIQUE (roda_id, name)
+  );
+  `,
 ];
 
 /**

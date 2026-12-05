@@ -6,6 +6,7 @@ import {
   LIMITS,
   memberRoleBody,
   reorderChannelsBody,
+  rodaEmojiQuery,
   roleBody,
   rodaInviteBody,
   transferOwnerBody,
@@ -418,4 +419,41 @@ export function registerRodaRoutes(app: FastifyInstance, ctx: AppContext) {
     for (const channel of channels) hub.publish(store.channelAudience(channel.id), { type: "channel.upsert", channel });
     return { channels };
   });
+
+  // ---------- emojis da roda (`:caramelo:`), como no Discord: quem cuida das salas põe e tira ----------
+
+  app.post<{ Params: { id: string } }>(
+    "/api/rodas/:id/emojis",
+    { preHandler: requireUser, config: rateLimited(ctx, 20, "10 minutes") },
+    async (req, reply) => {
+      const user = currentUser(req);
+      const roda = rodaFor(req.params.id, user);
+      need(user, roda.id, "salas", "Seu cargo não pode mexer nos emojis da roda");
+      const { name } = parse(rodaEmojiQuery, req.query);
+      if (roda.emojis.length >= LIMITS.rodaEmojisMax) throw badRequest(`A roda já tem ${LIMITS.rodaEmojisMax} emojis. Tire algum antes.`);
+      if (roda.emojis.some((e) => e.name === name)) throw badRequest(`Já existe o :${name}: nesta roda`);
+      const image = await receiveAvatar(req, ctx, { animated: true, maxBytes: LIMITS.rodaEmojiMaxBytes });
+      if (!store.insertRodaEmoji({ ...image, rodaId: roda.id, name, createdBy: user.id })) {
+        await ctx.avatars.remove([image.id]); // dois enviaram o mesmo nome ao mesmo tempo
+        throw badRequest(`Já existe o :${name}: nesta roda`);
+      }
+      publishRoda(ctx, roda.id);
+      return reply.status(201).send({ roda: store.rodaById(roda.id) });
+    },
+  );
+
+  // Mensagens antigas com o emoji passam a mostrar o texto `:nome:`.
+  app.delete<{ Params: { id: string; emojiId: string } }>(
+    "/api/rodas/:id/emojis/:emojiId",
+    { preHandler: requireUser },
+    async (req) => {
+      const user = currentUser(req);
+      const roda = rodaFor(req.params.id, user);
+      need(user, roda.id, "salas", "Seu cargo não pode mexer nos emojis da roda");
+      if (!store.deleteRodaEmoji(roda.id, req.params.emojiId)) throw notFound("Emoji não encontrado");
+      await ctx.avatars.remove([req.params.emojiId]);
+      publishRoda(ctx, roda.id);
+      return { roda: store.rodaById(roda.id) };
+    },
+  );
 }

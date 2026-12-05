@@ -9,24 +9,28 @@ import { publishUser } from "../realtime/socket.ts";
 import { bannerInfo, imageInfo } from "../uploads/image.ts";
 
 const UUID = /^[0-9a-f-]{36}$/;
-const tooLarge = () => new HttpError(413, `A foto pode ter no máximo ${LIMITS.avatarMaxBytes / 1024 / 1024} MB`);
+const tooLarge = (bytes: number) =>
+  new HttpError(413, `A imagem pode ter no máximo ${bytes >= 1024 * 1024 ? `${bytes / 1024 / 1024} MB` : `${bytes / 1024} KB`}`);
 
-/** Recebe a foto enviada (perfil ou roda), no tamanho certo, gravada na pasta das fotos. `animated`: aceita GIF (perfil). */
+/**
+ * Recebe a foto enviada (perfil ou roda), no tamanho certo, gravada na pasta das fotos. `animated`: aceita GIF
+ * (perfil, emoji da roda); `maxBytes`: limite menor (emoji).
+ */
 export async function receiveAvatar(
   req: FastifyRequest,
   ctx: AppContext,
-  { animated = false } = {},
+  { animated = false, maxBytes = LIMITS.avatarMaxBytes } = {},
 ): Promise<{ id: string; mime: string }> {
-  const file = await req.file({ limits: { fileSize: LIMITS.avatarMaxBytes, files: 1 } });
+  const file = await req.file({ limits: { fileSize: maxBytes, files: 1 } });
   if (!file) throw badRequest("Nenhuma imagem enviada");
   let data: Buffer;
   try {
     data = await file.toBuffer();
   } catch (err) {
-    if ((err as { code?: string }).code === "FST_REQ_FILE_TOO_LARGE") throw tooLarge();
+    if ((err as { code?: string }).code === "FST_REQ_FILE_TOO_LARGE") throw tooLarge(maxBytes);
     throw err;
   }
-  if (file.file.truncated) throw tooLarge();
+  if (file.file.truncated) throw tooLarge(maxBytes);
   return writeAvatar(ctx, data, animated);
 }
 

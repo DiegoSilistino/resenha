@@ -477,6 +477,15 @@ export type ServerEvent =
   | { type: "pong"; t0: number; serverTime: number }
   | { type: "presence"; userId: string; online: boolean }
   /** Abriu ou fechou um jogo (null = nenhum). Sair do online também tira o jogo. */
+/** Nome do emoji da roda, como se digita entre dois-pontos (`:caramelo:`). */
+export const rodaEmojiQuery = z.object({
+  name: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9_]{2,32}$/, "Use de 2 a 32 letras sem acento, números ou _"),
+});
+
   | { type: "game"; userId: string; game: string | null }
   | { type: "user.upsert"; user: PublicUser }
   | { type: "channel.upsert"; channel: Channel }

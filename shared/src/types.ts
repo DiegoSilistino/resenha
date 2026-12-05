@@ -120,6 +120,13 @@ export interface RodaRole {
 
 /** Um grupo de amigos com as salas dele, cargos e quem faz parte. */
 export interface Roda {
+export interface RodaEmoji {
+  id: string;
+  /** Sem os dois-pontos: "caramelo". */
+  name: string;
+  url: string;
+}
+
   id: string;
   name: string;
   description: string;
@@ -136,6 +143,8 @@ export interface Roda {
   bannerZoom: number;
   roles: RodaRole[];
   /** Quem faz parte: pessoa -> cargo. */
+  /** Emojis próprios da roda, usados como `:nome:` nas mensagens das salas dela. */
+  emojis: RodaEmoji[];
   members: Record<string, string>;
   /** Pedidos de entrada esperando aprovação (convite com aprovação). */
   requests: string[];
