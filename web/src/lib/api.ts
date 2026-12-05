@@ -137,12 +137,14 @@ export const api = {
     const qs = params.size ? `?${params}` : "";
     return request<{ messages: Message[]; hasMore: boolean }>("GET", `/api/channels/${channelId}/messages${qs}`);
   },
-  sendMessage: (channelId: string, content: string, attachmentIds: string[], replyTo?: number) =>
+  sendMessage: (channelId: string, content: string, attachmentIds: string[], replyTo?: number, threadRoot?: number) =>
     request<{ message: Message }>("POST", `/api/channels/${channelId}/messages`, {
       content,
       attachmentIds,
       ...(replyTo ? { replyTo } : {}),
+      ...(threadRoot ? { threadRoot } : {}),
     }),
+  getThread: (rootId: number) => request<{ root: Message; messages: Message[] }>("GET", `/api/messages/${rootId}/thread`),
   editMessage: (id: number, content: string) => request<{ message: Message }>("PATCH", `/api/messages/${id}`, { content }),
   deleteMessage: (id: number) => request<void>("DELETE", `/api/messages/${id}`),
   createPoll: (channelId: string, poll: PollInput) =>

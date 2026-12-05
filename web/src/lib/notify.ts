@@ -160,8 +160,10 @@ export function onNewMessage(m: Message): void {
   const settings = useSettings.getState();
   if (isSilenced(s, m.channelId, m.authorId)) return;
   const conv = s.conversations[m.channelId];
-  // Conversa privada conta como menção: é com você.
-  const mentioned = !!conv || mentionsMe(m, s.me, s);
+  // Conversa privada conta como menção: é com você. Resposta de tópico avisa só quem abriu o tópico ou foi mencionado.
+  const root = m.threadRoot ? (s.threads[m.threadRoot]?.root ?? s.messages[m.channelId]?.items.find((x) => x.id === m.threadRoot)) : undefined;
+  const mentioned = !!conv || mentionsMe(m, s.me, s) || (!!root && root.authorId === s.me.id);
+  if (m.threadRoot && !mentioned) return;
   // Chat de canal de voz é conversa de quem está na call: fora dela, só avisa se te mencionarem.
   const voiceChat = s.channels.find((c) => c.id === m.channelId)?.kind === "voice";
   if (voiceChat && !mentioned && useVoice.getState().channelId !== m.channelId) return;

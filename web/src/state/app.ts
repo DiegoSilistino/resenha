@@ -33,6 +33,12 @@ export interface ChannelMessages {
   loading: boolean;
 }
 
+/** Tópico carregado (painel aberto): a mensagem que o abriu e as respostas. */
+export interface ThreadState {
+  root: Message;
+  items: Message[];
+}
+
 type ConnectionStatus = "connecting" | "online" | "offline";
 
 interface AppState {
@@ -49,6 +55,8 @@ interface AppState {
   voice: Record<string, VoiceMember[]>;
   watch: Record<string, WatchState>;
   messages: Record<string, ChannelMessages>;
+  /** Tópicos carregados, pela mensagem que abriu. */
+  threads: Record<number, ThreadState>;
   /** canal -> usuário -> horário em que o "digitando" expira */
   typing: Record<string, Record<string, number>>;
   /** canal -> mensagens novas desde a última visita */
@@ -107,6 +115,7 @@ interface AppState {
   setMessages(channelId: string, patch: Partial<ChannelMessages>): void;
   prependMessages(channelId: string, older: Message[], hasMore: boolean): void;
   upsertMessage(message: Message): void;
+  setThread(rootId: number, thread: ThreadState | null): void;
   /** Reação aplicada na hora, antes da confirmação do servidor. */
   applyLocalReaction(message: Message, emoji: string, userId: string, on: boolean): void;
   reset(): void;
@@ -126,6 +135,7 @@ const initial = {
   voice: {},
   watch: {},
   messages: {},
+  threads: {},
   typing: {},
   unread: {},
   mentions: {},
@@ -192,18 +202,33 @@ export const useApp = create<AppState>()((set, get) => ({
 
   upsertMessage: (message) =>
     set((s) => {
+      // resposta de tópico vai para o tópico (se estiver carregado), nunca para a conversa principal
+      if (message.threadRoot) {
+        const t = s.threads[message.threadRoot];
+        return t ? { threads: { ...s.threads, [message.threadRoot]: { ...t, items: upsertInto(t.items, message) } } } : {};
+      }
+      const patch: Partial<AppState> = {};
+      // a que abriu o tópico aberto no painel muda lá também (reações, edição, número de respostas)
+      const open = s.threads[message.id];
+      if (open) patch.threads = { ...s.threads, [message.id]: { ...open, root: message } };
       const cur = s.messages[message.channelId];
-      if (!cur?.loaded) return {};
-      const idx = cur.items.findIndex((m) => m.id === message.id);
-      const items =
-        idx === -1
-          ? [...cur.items, message].sort((a, b) => a.id - b.id)
-          : cur.items.map((m) => (m.id === message.id ? message : m));
-      return { messages: { ...s.messages, [message.channelId]: { ...cur, items } } };
+      if (cur?.loaded) patch.messages = { ...s.messages, [message.channelId]: { ...cur, items: upsertInto(cur.items, message) } };
+      return patch;
+    }),
+
+  setThread: (rootId, thread) =>
+    set((s) => {
+      const threads = { ...s.threads };
+      if (thread) threads[rootId] = thread;
+      else delete threads[rootId];
+      return { threads };
     }),
 
   applyLocalReaction: (message, emoji, userId, on) => {
-    const cur = get().messages[message.channelId]?.items.find((m) => m.id === message.id);
+    const s = get();
+    const cur =
+      s.messages[message.channelId]?.items.find((m) => m.id === message.id) ??
+      (message.threadRoot ? s.threads[message.threadRoot]?.items.find((m) => m.id === message.id) : s.threads[message.id]?.root);
     if (!cur) return;
     get().upsertMessage({ ...cur, reactions: toggleReactionList(cur.reactions, emoji, userId, on) });
   },
@@ -253,6 +278,8 @@ export const useApp = create<AppState>()((set, get) => ({
       case "message.create": {
         const m = event.message;
         get().upsertMessage(m);
+        // resposta de tópico não acende a sala: o número novo chega na mensagem de origem (message.update)
+        if (m.threadRoot) return set({ typing: withoutTyping(get().typing, m.channelId, m.authorId) });
         // quem enviou já não está "digitando"
         const typing = withoutTyping(get().typing, m.channelId, m.authorId);
         const conv = s.conversations[m.channelId];
@@ -287,19 +314,20 @@ export const useApp = create<AppState>()((set, get) => ({
           })),
         });
       case "message.reactions": {
+        const withReactions = (m: Message) => (m.id === event.messageId ? { ...m, reactions: event.reactions } : m);
+        const threads = mapThreads(s.threads, (t) => ({ root: withReactions(t.root), items: t.items.map(withReactions) }));
         const cur = s.messages[event.channelId];
-        if (!cur?.loaded) return;
+        if (!cur?.loaded) return set({ threads });
         return set({
-          messages: {
-            ...s.messages,
-            [event.channelId]: {
-              ...cur,
-              items: cur.items.map((m) => (m.id === event.messageId ? { ...m, reactions: event.reactions } : m)),
-            },
-          },
+          threads,
+          messages: { ...s.messages, [event.channelId]: { ...cur, items: cur.items.map(withReactions) } },
         });
       }
       case "message.delete": {
+        // apagar a que abriu o tópico leva o tópico junto
+        const threads = mapThreads(s.threads, (t) => ({ ...t, items: t.items.filter((m) => m.id !== event.messageId) }));
+        delete threads[event.messageId];
+        set({ threads });
         const cur = s.messages[event.channelId];
         if (!cur) return;
         const messages = {
@@ -443,7 +471,10 @@ function fromHello(e: HelloEvent, wasReady: boolean): Partial<AppState> {
   patch.mentions = counts(e.channelMentions ?? {});
   patch.reads = e.channelReads ?? {};
   // Numa reconexão, mensagens podem ter chegado enquanto estávamos fora: recarrega sob demanda.
-  if (wasReady) patch.messages = {};
+  if (wasReady) {
+    patch.messages = {};
+    patch.threads = {}; // o painel do tópico aberto recarrega sozinho
+  }
   return patch;
 }
 
@@ -466,6 +497,16 @@ export function mentionsMe(
   if (m.forwarded) return false; // o @ era para quem estava na conversa original
   if (mentionsUser(m.content, me.username) || m.replyTo?.authorId === me.id) return true;
   return mentionsUser(m.content, EVERYONE) && canMentionAll(s, m.channelId, m.authorId);
+}
+
+/** Põe ou troca a mensagem na lista, em ordem de id. */
+function upsertInto(items: Message[], message: Message): Message[] {
+  const idx = items.findIndex((m) => m.id === message.id);
+  return idx === -1 ? [...items, message].sort((a, b) => a.id - b.id) : items.map((m) => (m.id === message.id ? message : m));
+}
+
+function mapThreads(threads: Record<number, ThreadState>, fn: (t: ThreadState) => ThreadState): Record<number, ThreadState> {
+  return Object.fromEntries(Object.entries(threads).map(([id, t]) => [id, fn(t)]));
 }
 
 function patchReplies(

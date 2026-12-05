@@ -450,6 +450,12 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (event_id, user_id)
   ) WITHOUT ROWID;
   `,
+  // 27: tópicos (como no Discord): a resposta guarda a mensagem que abriu o tópico e fica fora da conversa
+  // principal; apagar a que abriu leva as respostas.
+  `
+  ALTER TABLE messages ADD COLUMN thread_root INTEGER REFERENCES messages(id) ON DELETE CASCADE;
+  CREATE INDEX messages_thread ON messages (thread_root, id) WHERE thread_root IS NOT NULL;
+  `,
 ];
 
 /**

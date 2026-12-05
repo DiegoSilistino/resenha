@@ -71,12 +71,16 @@ export class PushService {
       path: conv ? `/conversas/${channel.id}` : `/c/${channel.id}`,
     };
     const now = Date.now();
+    // resposta de tópico avisa só quem abriu o tópico e quem foi mencionado (como no Discord)
+    const threadOwner = m.threadRoot ? (this.store.messageById(m.threadRoot)?.authorId ?? null) : null;
     for (const userId of this.store.channelAudience(channel.id) ?? []) {
       if (userId === author.id || this.hub.isActive(userId)) continue;
       const tokens = this.store.pushTokens(userId);
       const user = tokens.length ? this.store.userById(userId) : null;
       if (!user || this.store.blockedIds(userId).includes(author.id)) continue;
-      const mentioned = !!conv || everyone || m.replyTo?.authorId === userId || (pings && mentionsUser(m.content, user.username));
+      const mentioned =
+        !!conv || everyone || m.replyTo?.authorId === userId || threadOwner === userId || (pings && mentionsUser(m.content, user.username));
+      if (m.threadRoot && !mentioned) continue;
       const prefs = new Map(this.store.notifyPrefs(userId).map((p) => [p.targetId, p]));
       for (const t of tokens) {
         const base = { prefs, channelId: channel.id, rodaId: channel.rodaId ?? null, authorId: author.id, now };

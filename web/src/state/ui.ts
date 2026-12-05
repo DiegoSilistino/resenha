@@ -40,6 +40,9 @@ interface UiState {
   /** Mensagem aberta para edição (só uma por vez, como no Discord). */
   editingId: number | null;
   jump: JumpRequest | null;
+  /** Tópico aberto no painel ao lado da sala (mensagem que o abriu). */
+  thread: { channelId: string; rootId: number } | null;
+  openThread(channelId: string | null, rootId?: number): void;
   setSettingsOpen(open: boolean, tab?: SettingsTab): void;
   setAdminOpen(open: boolean, tab?: AdminTab): void;
   openProfile(userId: string | null): void;
@@ -75,6 +78,7 @@ export const useUi = create<UiState>()((set) => ({
   replying: {},
   editingId: null,
   jump: null,
+  thread: null,
   setSettingsOpen: (settingsOpen, tab) => set({ settingsOpen, settingsTab: tab ?? null }),
   setAdminOpen: (adminOpen, tab) => set({ adminOpen, adminTab: tab ?? null }),
   openProfile: (profileId) => set({ profileId }),
@@ -95,4 +99,5 @@ export const useUi = create<UiState>()((set) => ({
     }),
   setEditing: (editingId) => set({ editingId }),
   jumpTo: (channelId, messageId) => set({ jump: { channelId, messageId, nonce: ++jumpNonce } }),
+  openThread: (channelId, rootId) => set({ thread: channelId && rootId ? { channelId, rootId } : null }),
 }));

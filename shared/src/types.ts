@@ -245,6 +245,17 @@ export interface Message {
   poll: Poll | null;
   /** Cópia encaminhada de outra sala ou conversa (não menciona ninguém). */
   forwarded: boolean;
+  /** Resposta de tópico: a mensagem que abriu o tópico (não aparece na conversa principal). */
+  threadRoot: number | null;
+  /** Na mensagem que abriu um tópico: quantas respostas, a última e quem respondeu. */
+  thread: ThreadSummary | null;
+}
+
+export interface ThreadSummary {
+  count: number;
+  lastAt: number;
+  /** Quem respondeu, do mais recente (até 3). */
+  participantIds: string[];
 }
 
 export interface Poll {

@@ -34,6 +34,7 @@ import {
   type NotifyPref,
   type Poll,
   type ProfileLook,
+  type ThreadSummary,
   type PublicUser,
   type Reaction,
   type Report,
@@ -210,6 +211,7 @@ interface MessageRow {
   reply_to: number | null;
   pinned_at: number | null;
   forwarded: number;
+  thread_root: number | null;
 }
 
 /** Tamanho do trecho da mensagem original mostrado na citação. */
@@ -1330,7 +1332,8 @@ export class Store {
          WHERE rm.user_id = ?`,
       )
       .all(user.id) as { id: string; last_read: number; joined_at: number }[];
-    const after = "channel_id = ? AND m.id > ? AND m.created_at > ? AND m.author_id <> ?";
+    // resposta de tópico não conta: quem abre a sala marca como lido o que está na conversa principal
+    const after = "channel_id = ? AND m.id > ? AND m.created_at > ? AND m.author_id <> ? AND m.thread_root IS NULL";
     const count = this.db.prepare(`SELECT COUNT(*) AS n FROM messages m WHERE m.${after}`);
     // shortcut: menções só entre as 500 não lidas mais recentes; acima disso o número de não lidas já chama atenção
     // (encaminhada não menciona: o @ era para quem estava na conversa original)
@@ -1535,7 +1538,7 @@ export class Store {
   listMessages(channelId: string, before: number | undefined, limit: number): Message[] {
     const rows = this.db
       .prepare(
-        `SELECT * FROM messages WHERE channel_id = ? AND id < ? ORDER BY id DESC LIMIT ?`,
+        `SELECT * FROM messages WHERE channel_id = ? AND id < ? AND thread_root IS NULL ORDER BY id DESC LIMIT ?`,
       )
       .all(channelId, before ?? Number.MAX_SAFE_INTEGER, limit) as unknown as MessageRow[];
     rows.reverse();
@@ -1556,7 +1559,7 @@ export class Store {
   ): { messages: Message[]; hasMore: boolean } {
     const top = before ?? Number.MAX_SAFE_INTEGER;
     const range = this.db
-      .prepare(`SELECT * FROM messages WHERE channel_id = ? AND id < ? AND id >= ? ORDER BY id DESC LIMIT ?`)
+      .prepare(`SELECT * FROM messages WHERE channel_id = ? AND id < ? AND id >= ? AND thread_root IS NULL ORDER BY id DESC LIMIT ?`)
       .all(channelId, top, since, max) as unknown as MessageRow[];
     if (range.length === max) {
       range.reverse();
@@ -1564,7 +1567,7 @@ export class Store {
     }
     const floor = range.at(-1)?.id ?? top;
     const older = this.db
-      .prepare(`SELECT * FROM messages WHERE channel_id = ? AND id < ? ORDER BY id DESC LIMIT ?`)
+      .prepare(`SELECT * FROM messages WHERE channel_id = ? AND id < ? AND thread_root IS NULL ORDER BY id DESC LIMIT ?`)
       .all(channelId, floor, context) as unknown as MessageRow[];
     const rows = [...range, ...older].reverse();
     return { messages: this.hydrate(rows), hasMore: older.length === context };
@@ -1589,11 +1592,15 @@ export class Store {
     poll?: { options: string[]; multiple: boolean; endsAt: number } | null;
     /** Cópia de uma mensagem de outra sala ou conversa: aparece "Encaminhada" e não menciona ninguém. */
     forwarded?: boolean;
+    /** Resposta num tópico (fica fora da conversa principal). */
+    threadRoot?: number | null;
   }): Message | null {
     return transaction(this.db, () => {
       const res = this.db
-        .prepare("INSERT INTO messages (channel_id, author_id, content, created_at, reply_to, forwarded) VALUES (?, ?, ?, ?, ?, ?)")
-        .run(m.channelId, m.authorId, m.content, Date.now(), m.replyTo ?? null, m.forwarded ? 1 : 0);
+        .prepare(
+          "INSERT INTO messages (channel_id, author_id, content, created_at, reply_to, forwarded, thread_root) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        )
+        .run(m.channelId, m.authorId, m.content, Date.now(), m.replyTo ?? null, m.forwarded ? 1 : 0, m.threadRoot ?? null);
       const messageId = Number(res.lastInsertRowid);
       if (m.poll) {
         this.db.prepare("INSERT INTO polls (message_id, multiple, ends_at) VALUES (?, ?, ?)").run(messageId, m.poll.multiple ? 1 : 0, m.poll.endsAt);
@@ -1623,6 +1630,32 @@ export class Store {
       .prepare(pinned ? "UPDATE messages SET pinned_at = COALESCE(pinned_at, ?) WHERE id = ?" : "UPDATE messages SET pinned_at = NULL WHERE id = ?")
       .run(...(pinned ? [Date.now(), id] : [id]));
     return this.messageById(id);
+  }
+
+  /** As respostas do tópico, em ordem. shortcut: no máximo as 500 primeiras; se um tópico passar disso, paginar. */
+  threadMessages(rootId: number): Message[] {
+    const rows = this.db.prepare("SELECT * FROM messages WHERE thread_root = ? ORDER BY id LIMIT 500").all(rootId) as unknown as MessageRow[];
+    return this.hydrate(rows);
+  }
+
+  /** Para as mensagens da página que abriram tópico: quantas respostas, a última e quem respondeu por último. */
+  private threadSummaries(ids: number[]): Map<number, ThreadSummary> {
+    const result = new Map<number, ThreadSummary>();
+    const marks = ids.map(() => "?").join(",");
+    const rows = this.db
+      .prepare(
+        `SELECT thread_root AS root, COUNT(*) AS n, MAX(created_at) AS last FROM messages
+         WHERE thread_root IN (${marks}) GROUP BY thread_root`,
+      )
+      .all(...ids) as { root: number; n: number; last: number }[];
+    const authors = this.db.prepare(
+      "SELECT author_id FROM messages WHERE thread_root = ? GROUP BY author_id ORDER BY MAX(id) DESC LIMIT 3",
+    );
+    for (const r of rows) {
+      const participantIds = (authors.all(r.root) as { author_id: string }[]).map((a) => a.author_id);
+      result.set(r.root, { count: Number(r.n), lastAt: Number(r.last), participantIds });
+    }
+    return result;
   }
 
   /** As fixadas da sala ou conversa, da fixada por último para a primeira. */
@@ -2258,6 +2291,7 @@ export class Store {
     }
     const reactions = this.reactionsByMessage(ids);
     const polls = this.pollsByMessage(ids);
+    const threads = this.threadSummaries(ids);
     const replies = this.references(rows.map((r) => r.reply_to).filter((id): id is number => id !== null));
     return rows.map((r) => ({
       id: r.id,
@@ -2272,6 +2306,8 @@ export class Store {
       pinnedAt: r.pinned_at ?? null,
       poll: polls.get(r.id) ?? null,
       forwarded: r.forwarded === 1,
+      threadRoot: r.thread_root ?? null,
+      thread: threads.get(r.id) ?? null,
     }));
   }
 

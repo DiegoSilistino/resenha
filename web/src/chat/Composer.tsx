@@ -78,8 +78,20 @@ function RecordingMeter({ stream, audio }: { stream: MediaStream; audio: AudioCo
 }
 let pendingKey = 0;
 
-export function Composer({ channel, ref, canAttach = true }: { channel: Channel; ref: Ref<ComposerHandle>; canAttach?: boolean }) {
-  const [text, setText] = useState(() => drafts.get(channel.id) ?? "");
+export function Composer({
+  channel,
+  ref,
+  canAttach = true,
+  threadRoot,
+}: {
+  channel: Channel;
+  ref: Ref<ComposerHandle>;
+  canAttach?: boolean;
+  /** Caixa do painel de tópico: manda as mensagens no tópico (sem enquete nem citação). */
+  threadRoot?: number;
+}) {
+  const draftKey = threadRoot ? `${channel.id}:${threadRoot}` : channel.id;
+  const [text, setText] = useState(() => drafts.get(draftKey) ?? "");
   const rodaEmojis = useApp((s) => (channel.rodaId ? s.rodas[channel.rodaId]?.emojis : undefined));
   const [pending, setPending] = useState<Pending[]>([]);
   const [sending, setSending] = useState(false);
@@ -140,7 +152,9 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
   }
 
   // Resposta em andamento neste canal (some sozinha se a original for apagada).
-  const replyingId = useUi((s) => s.replying[channel.id]);
+  // (a citação é da conversa principal: no tópico não há)
+  const replyingMain = useUi((s) => s.replying[channel.id]);
+  const replyingId = threadRoot ? undefined : replyingMain;
   const replyTarget = useApp((s) =>
     replyingId ? s.messages[channel.id]?.items.find((m) => m.id === replyingId) : undefined,
   );
@@ -148,13 +162,15 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
   useEffect(() => {
     if (replyingId && loaded && !replyTarget) useUi.getState().setReplying(channel.id, null);
   }, [replyingId, replyTarget, loaded, channel.id]);
-  const cancelReply = () => useUi.getState().setReplying(channel.id, null);
+  const cancelReply = () => {
+    if (!threadRoot) useUi.getState().setReplying(channel.id, null);
+  };
 
   useImperativeHandle(ref, () => ({ addFiles }));
 
   useEffect(() => {
-    drafts.set(channel.id, text);
-  }, [channel.id, text]);
+    drafts.set(draftKey, text);
+  }, [draftKey, text]);
 
   // cancela envios em andamento ao sair do canal
   useEffect(() => () => pendingRef.current.forEach((p) => p.controller.abort()), []);
@@ -225,6 +241,7 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
         content,
         pending.map((p) => p.attachment!.id),
         replyingId,
+        threadRoot,
       );
       useApp.getState().upsertMessage(message);
       lastTyping.current = 0; // a próxima digitação já avisa os outros
@@ -300,7 +317,7 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
     setSending(true);
     try {
       const attachment = await uploadFile(new File([blob], `Áudio.${ext}`, { type }), () => undefined);
-      const { message } = await api.sendMessage(channel.id, "", [attachment.id], replyingId);
+      const { message } = await api.sendMessage(channel.id, "", [attachment.id], replyingId, threadRoot);
       useApp.getState().upsertMessage(message);
       cancelReply();
     } catch (err) {
@@ -314,7 +331,7 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
   async function sendNow(content: string, failure: string) {
     closePicker();
     try {
-      const { message } = await api.sendMessage(channel.id, content, [], replyingId);
+      const { message } = await api.sendMessage(channel.id, content, [], replyingId, threadRoot);
       useApp.getState().upsertMessage(message);
       cancelReply();
     } catch (err) {
@@ -339,7 +356,7 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
   function editLastOwn(): boolean {
     const s = useApp.getState();
     const meId = s.me ? s.me.id : null;
-    const items = s.messages[channel.id]?.items ?? [];
+    const items = (threadRoot ? s.threads[threadRoot]?.items : s.messages[channel.id]?.items) ?? [];
     const last = items.findLast((m) => m.authorId === meId && m.content && !parseGifMessage(m.content) && !parseStickerMessage(m.content));
     if (!last) return false;
     useUi.getState().setEditing(last.id);
@@ -392,11 +409,11 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
   return (
     <div className="composer" data-replying={replyingId ? true : undefined}>
       {suggestions.length > 0 && (
-        <ul className="mention-suggest" id={`mencoes-${channel.id}`} role="listbox" aria-label="Mencionar">
+        <ul className="mention-suggest" id={`mencoes-${draftKey}`} role="listbox" aria-label="Mencionar">
           {suggestions.map((p, i) => (
             <li
               key={p.username}
-              id={`mencao-${channel.id}-${p.username}`}
+              id={`mencao-${draftKey}-${p.username}`}
               role="option"
               aria-selected={i === activeIndex}
               onMouseDown={(e) => e.preventDefault()} // o foco fica na caixa de texto
@@ -481,9 +498,11 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
             <Paperclip size={20} />
           </button>
         )}
-        <button type="button" className="icon-btn" onClick={() => setPollOpen(true)} aria-label="Criar enquete" title="Criar enquete">
-          <BarChart3 size={20} />
-        </button>
+        {!threadRoot && (
+          <button type="button" className="icon-btn" onClick={() => setPollOpen(true)} aria-label="Criar enquete" title="Criar enquete">
+            <BarChart3 size={20} />
+          </button>
+        )}
         <input
           ref={fileInput}
           type="file"
@@ -531,8 +550,8 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
             // nem no chat da chamada (com foco na caixa, o aperte-para-falar não funciona)
             autoFocus={channel.kind !== "voice" && !matchMedia("(hover: none)").matches}
             aria-autocomplete="list"
-            aria-controls={suggestions.length ? `mencoes-${channel.id}` : undefined}
-            aria-activedescendant={suggestions.length ? `mencao-${channel.id}-${suggestions[activeIndex]!.username}` : undefined}
+            aria-controls={suggestions.length ? `mencoes-${draftKey}` : undefined}
+            aria-activedescendant={suggestions.length ? `mencao-${draftKey}-${suggestions[activeIndex]!.username}` : undefined}
             onKeyDown={onKeyDown}
             onPaste={(e) => {
               const files = [...e.clipboardData.files];

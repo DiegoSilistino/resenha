@@ -124,7 +124,9 @@ export function SearchPanel() {
     if (channel.kind === "voice") useSettings.getState().set({ voiceChatOpen: true });
     const path = channel.conversation ? `/conversas/${channel.id}` : `/c/${channel.id}`;
     if (here !== channel.id) void navigate(path, { state: { openChat: true } });
-    useUi.getState().jumpTo(channel.id, r.message.id);
+    // resposta de tópico não está na conversa principal: abre o tópico
+    if (r.message.threadRoot) useUi.getState().openThread(channel.id, r.message.threadRoot);
+    else useUi.getState().jumpTo(channel.id, r.message.id);
     // Em tela estreita o painel cobre a conversa: fecha para mostrar a mensagem.
     if (window.matchMedia("(max-width: 760px)").matches) close();
   }

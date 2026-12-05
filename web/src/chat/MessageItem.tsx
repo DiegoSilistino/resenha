@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { CornerUpLeft, Download, FileText, Flag, Forward, Image as ImageIcon, Pencil, Pin, PinOff, Reply, SmilePlus, Star, Trash2, Tv } from "lucide-react";
+import { CornerUpLeft, Download, FileText, Flag, Forward, Image as ImageIcon, MessagesSquare, Pencil, Pin, PinOff, Reply, SmilePlus, Star, Trash2, Tv } from "lucide-react";
 import type { Attachment, GifResult, Message, MessageReference } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
 import { Nick } from "../components/Nick.tsx";
@@ -25,7 +25,19 @@ import { gifFromMessage, inviteCodes, parseGifMessage, plainText, previewLinks }
 import { ReactionBar, toggleReaction } from "./Reactions.tsx";
 import { stickerFromMessage, toggleStickerFavorite, type Sticker } from "./stickers.ts";
 
-export const MessageItem = memo(function MessageItem({ message, grouped }: { message: Message; grouped: boolean }) {
+export const MessageItem = memo(function MessageItem({
+  message,
+  grouped,
+  inThread = false,
+}: {
+  message: Message;
+  grouped: boolean;
+  /** Dentro do painel do tópico: sem citar (a citação é da conversa principal) nem abrir outro tópico. */
+  inThread?: boolean;
+}) {
+  // tópico só nas salas de texto das rodas, a partir da conversa principal
+  const threadable = useApp((s) => !inThread && !message.threadRoot && s.channels.some((c) => c.id === message.channelId && !!c.rodaId && c.kind === "text"));
+  const openThread = () => useUi.getState().openThread(message.channelId, message.id);
   const author = useApp((s) => s.users[message.authorId]);
   const rodaId = useApp((s) => s.channels.find((c) => c.id === message.channelId)?.rodaId);
   const me = useApp((s) => s.me);
@@ -165,6 +177,20 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
           </div>
         )}
         <ReactionBar message={message} />
+        {message.thread && !inThread && (
+          <button type="button" className="thread-chip" onClick={openThread}>
+            <MessagesSquare size={14} aria-hidden="true" />
+            <strong>
+              {message.thread.count} {message.thread.count === 1 ? "resposta" : "respostas"}
+            </strong>
+            <span className="thread-chip-faces" aria-hidden="true">
+              {message.thread.participantIds.map((id) => (
+                <Avatar key={id} user={users[id]} size={18} plain />
+              ))}
+            </span>
+            <span className="muted">última {formatTime(message.thread.lastAt)}</span>
+          </button>
+        )}
         {ytLinks.map((url) => (
           <button
             key={url}
@@ -199,18 +225,25 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
           >
             <SmilePlus size={16} />
           </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => {
-              useUi.getState().setReplying(message.channelId, message.id);
-              focusComposer();
-            }}
-            aria-label="Responder"
-            title="Responder"
-          >
-            <Reply size={16} />
-          </button>
+          {!inThread && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => {
+                useUi.getState().setReplying(message.channelId, message.id);
+                focusComposer();
+              }}
+              aria-label="Responder"
+              title="Responder"
+            >
+              <Reply size={16} />
+            </button>
+          )}
+          {threadable && (
+            <button type="button" className="icon-btn" onClick={openThread} aria-label="Abrir tópico" title="Abrir tópico">
+              <MessagesSquare size={16} />
+            </button>
+          )}
           {!message.poll && (
             <button type="button" className="icon-btn" onClick={() => setForwarding(true)} aria-label="Encaminhar" title="Encaminhar">
               <Forward size={16} />

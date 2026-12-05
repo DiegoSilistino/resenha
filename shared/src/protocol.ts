@@ -237,9 +237,12 @@ export const createMessageBody = z
     replyTo: z.number().int().positive().optional(),
     /** Enquete: a pergunta vira o texto da mensagem. */
     poll: pollInput.optional(),
+    /** Resposta num tópico: a mensagem que abriu o tópico. */
+    threadRoot: z.number().int().positive().optional(),
   })
   .refine((b) => b.content.trim().length > 0 || b.attachmentIds.length > 0 || !!b.poll, "Mensagem vazia")
-  .refine((b) => !b.poll || b.attachmentIds.length === 0, "Enquete não leva anexo");
+  .refine((b) => !b.poll || b.attachmentIds.length === 0, "Enquete não leva anexo")
+  .refine((b) => !b.poll || !b.threadRoot, "Enquete não vai em tópico");
 
 /** Encaminhar uma mensagem para outra sala ou conversa. */
 export const forwardMessageBody = z.object({ channelId: id });

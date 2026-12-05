@@ -70,6 +70,13 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
           throw badRequest("A mensagem que você está respondendo não existe mais");
         }
       }
+      // tópico: só nas salas das rodas, a partir de uma mensagem da conversa principal (sem tópico dentro de tópico)
+      if (body.threadRoot !== undefined) {
+        const root = store.messageById(body.threadRoot);
+        if (channel.conversation || !root || root.channelId !== channel.id || root.threadRoot !== null) {
+          throw badRequest("Esse tópico não existe mais");
+        }
+      }
       try {
         const { poll } = body;
         const message = store.createMessage({
@@ -79,9 +86,12 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
           attachmentIds: body.attachmentIds,
           replyTo: body.replyTo ?? null,
           poll: poll ? { options: poll.options, multiple: poll.multiple, endsAt: Date.now() + poll.hours * 3_600_000 } : null,
+          threadRoot: body.threadRoot ?? null,
         });
         if (!message) throw new Error("mensagem não criada");
         publish(channel.id, { type: "message.create", message });
+        // a mensagem que abriu o tópico mostra o número novo de respostas
+        if (message.threadRoot) publish(channel.id, { type: "message.update", message: store.messageById(message.threadRoot)! });
         ctx.push?.message(message);
         return reply.status(201).send({ message });
       } catch (err) {
@@ -90,6 +100,12 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
       }
     },
   );
+
+  // Tópico, como no Discord: a mensagem que o abriu e as respostas.
+  app.get<{ Params: { id: string } }>("/api/messages/:id/thread", { preHandler: requireUser }, async (req) => {
+    const root = visibleMessage(req.params.id, currentUser(req).id);
+    return { root, messages: store.threadMessages(root.id) };
+  });
 
   // Encaminhar, como no Discord: cópia na outra sala ou conversa, com os anexos copiados (cada mensagem com o
   // seu arquivo) e sem dizer de onde veio, para não expor uma conversa privada.
@@ -175,8 +191,11 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
     if (existing.authorId !== user.id && !store.channelPerms(user, existing.channelId).has("expulsar")) {
       throw forbidden("Você só pode apagar suas mensagens");
     }
+    // apagar a que abriu um tópico leva as respostas junto (os arquivos delas saem na limpeza de órfãos)
     await uploads.remove(store.deleteMessage(existing.id));
     publish(existing.channelId, { type: "message.delete", channelId: existing.channelId, messageId: existing.id });
+    const root = existing.threadRoot ? store.messageById(existing.threadRoot) : null;
+    if (root) publish(root.channelId, { type: "message.update", message: root });
     return reply.status(204).send();
   });
 

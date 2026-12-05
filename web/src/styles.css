@@ -3103,6 +3103,75 @@ button.pick-row {
   flex-direction: column;
   position: relative;
 }
+/* sala com o tópico aberto ao lado (no celular o tópico cobre a sala) */
+.chat-split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.chat-split > .chat-panel {
+  min-width: 0;
+}
+.thread-panel {
+  width: min(400px, 42%);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  background: var(--night);
+}
+.thread-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.thread-head .icon-btn {
+  margin-left: auto;
+}
+.thread-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+@media (max-width: 760px) {
+  .thread-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    width: auto;
+    border-left: 0;
+  }
+}
+/* "💬 3 respostas" embaixo da mensagem que abriu um tópico */
+.thread-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.thread-chip:hover {
+  border-color: var(--accent);
+}
+.thread-chip strong {
+  color: var(--accent);
+}
+.thread-chip-faces {
+  display: inline-flex;
+}
+.thread-chip-faces > * + * {
+  margin-left: -5px;
+}
 .voice-chat .chat-bottom {
   padding: 0 10px 6px;
 }
