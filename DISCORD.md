@@ -32,7 +32,6 @@ Já existe no Resenha e ficou de fora da lista: privado, grupos, amigos, cargos,
 
 - [ ] Moderador mutar ou ensurdecer alguém na chamada, mover a pessoa para outra sala ou tirar ela de lá
 - [ ] Limite de pessoas por sala
-- [ ] Desfoque ou fundo virtual na câmera
 - [x] "Jogando X" automático pelo app do Windows: "🎮 Fortnite" embaixo do nome (Configurações → Windows liga e desliga). Jogo fora da lista em `web/src/lib/games.ts` só aparece se for aberto pela Steam
 
 ## Não vale a pena para a turma
