@@ -12,6 +12,7 @@ import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 import { ChatView } from "../chat/ChatView.tsx";
 import { ProfileCard } from "../modals/ProfileCard.tsx";
+import { WhatsNew } from "../modals/WhatsNew.tsx";
 import { ConversationsPage } from "../pages/ConversationsPage.tsx";
 import { FriendLinkPage } from "../pages/FriendLinkPage.tsx";
 import { FriendsPage } from "../pages/FriendsPage.tsx";
@@ -117,6 +118,7 @@ export function Shell() {
       <IncomingCall />
       <AloneInCall />
       <ProfileCard />
+      <WhatsNew />
       <Suspense fallback={null}>
         {settingsOpen && <SettingsModal />}
         {adminOpen && <AdminModal />}

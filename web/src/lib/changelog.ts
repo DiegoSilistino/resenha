@@ -1,0 +1,50 @@
+/** Uma atualização do site, no que muda para quem usa (frases curtas, sem termo técnico). */
+export interface Release {
+  /** Sobe 1 a cada atualização: a tela mostra tudo acima do último id visto neste aparelho. */
+  id: number;
+  novidades?: string[];
+  melhorias?: string[];
+  correcoes?: string[];
+}
+
+/**
+ * A mais nova primeiro. Ao publicar algo que a turma vai notar, acrescente uma entrada no topo com id + 1
+ * (ou some à do topo, se ela ainda não foi para o ar).
+ */
+export const CHANGELOG: Release[] = [
+  {
+    id: 1, // 2026-12-05
+    novidades: [
+      "Esta tela: depois de cada atualização aparece aqui o que mudou desde a sua última visita.",
+      "Prévia de links no chat: título, resumo e imagem do site embaixo da mensagem, e vídeo do YouTube tocando na conversa.",
+      "Jogo aberto embaixo do seu nome (🎮 Fortnite), pelo app do Windows. Liga e desliga em Configurações > Windows.",
+      "App para Android, com notificação mesmo com o app fechado: botão App no site pelo celular.",
+      "Menções: ao digitar @ aparecem as pessoas do grupo ou da roda, e @todos avisa todo mundo.",
+      "Áudio no chat: com a caixa vazia, o botão de enviar vira gravar.",
+    ],
+    melhorias: [
+      "As mensagens não lidas das rodas não somem ao recarregar e acompanham do PC para o celular.",
+      "Silenciar roda, sala ou conversa por 15 min até 24 h, ou até reativar, valendo em todos os aparelhos.",
+      "Assistir juntos: tela cheia, clique no vídeo pausa para todos e o mini player muda de tamanho.",
+      "Zoom nas fotos do chat: rodinha, pinça e duplo clique.",
+      "Número de mensagens novas no ícone da barra de tarefas (app do Windows).",
+    ],
+    correcoes: [
+      "O áudio do chat saía mudo em alguns PCs: agora grava pelo microfone escolhido nas Configurações.",
+      "Clicar na barra de rolagem de uma janela não fecha mais a janela.",
+      "Celular: o som da chamada volta sozinho quando o aparelho o pausa, e o seletor de GIF não some com o teclado aberto.",
+    ],
+  },
+];
+
+export const LATEST_RELEASE = CHANGELOG[0]!.id;
+
+/** Tudo o que saiu depois de `seenId`, junto por tipo: quem ficou várias atualizações sem entrar vê todas. */
+export function unseenChanges(seenId: number) {
+  const fresh = CHANGELOG.filter((r) => r.id > seenId);
+  return {
+    novidades: fresh.flatMap((r) => r.novidades ?? []),
+    melhorias: fresh.flatMap((r) => r.melhorias ?? []),
+    correcoes: fresh.flatMap((r) => r.correcoes ?? []),
+  };
+}

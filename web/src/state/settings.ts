@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { GifResult } from "@resenha/shared";
+import { LATEST_RELEASE } from "../lib/changelog.ts";
 import { DEFAULT_SCREEN_QUALITY, type ScreenQualityId } from "../voice/screenQuality.ts";
 
 /** Preferências deste aparelho (ficam no navegador, não no servidor). */
@@ -69,6 +70,8 @@ export interface Settings {
   errorsSeenId: number;
   /** Criador do site: último feedback já visto neste aparelho. */
   feedbackSeenId: number;
+  /** Última atualização cuja tela "O que mudou" já foi fechada neste aparelho. */
+  changelogSeenId: number;
   /** Aparência (só para você, neste aparelho): cor de destaque, fundo e fundo do chat. */
   themeAccent: ThemeAccent;
   themeBg: ThemeBg;
@@ -137,6 +140,8 @@ export const useSettings = create<Settings>()(
       soundboardVolume: 0.7,
       errorsSeenId: 0,
       feedbackSeenId: 0,
+      // aparelho sem registro (conta nova ou antes desta tela): vê só a última, não o histórico todo
+      changelogSeenId: LATEST_RELEASE - 1,
       themeAccent: "lima",
       themeBg: "carvao",
       chatWall: "nenhum",

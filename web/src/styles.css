@@ -3866,6 +3866,26 @@ img.roda-badge {
   letter-spacing: -0.015em;
 }
 
+.whats-new h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 8px;
+  font-size: 16px;
+  color: var(--accent);
+}
+.whats-new ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 22px;
+  line-height: 1.45;
+}
+.whats-new-ok {
+  margin-top: 20px;
+  width: 100%;
+}
+
 .tabs {
   display: flex;
   gap: 4px;
