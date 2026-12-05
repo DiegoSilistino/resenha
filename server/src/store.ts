@@ -193,6 +193,7 @@ interface MessageRow {
   created_at: number;
   edited_at: number | null;
   reply_to: number | null;
+  pinned_at: number | null;
 }
 
 /** Tamanho do trecho da mensagem original mostrado na citação. */
@@ -1473,6 +1474,28 @@ export class Store {
     return this.messageById(id);
   }
 
+  /** Fixa (agora) ou desafixa a mensagem; quem já estava fixada mantém a data de quando foi. */
+  setPinned(id: number, pinned: boolean): Message | null {
+    this.db
+      .prepare(pinned ? "UPDATE messages SET pinned_at = COALESCE(pinned_at, ?) WHERE id = ?" : "UPDATE messages SET pinned_at = NULL WHERE id = ?")
+      .run(...(pinned ? [Date.now(), id] : [id]));
+    return this.messageById(id);
+  }
+
+  /** As fixadas da sala ou conversa, da fixada por último para a primeira. */
+  pinnedMessages(channelId: string): Message[] {
+    const rows = this.db
+      .prepare("SELECT * FROM messages WHERE channel_id = ? AND pinned_at IS NOT NULL ORDER BY pinned_at DESC, id DESC")
+      .all(channelId) as unknown as MessageRow[];
+    return this.hydrate(rows);
+  }
+
+  pinnedCount(channelId: string): number {
+    return Number(
+      (this.db.prepare("SELECT COUNT(*) AS n FROM messages WHERE channel_id = ? AND pinned_at IS NOT NULL").get(channelId) as { n: number }).n,
+    );
+  }
+
   /** Apaga a mensagem e devolve os IDs dos anexos a remover do disco. */
   deleteMessage(id: number): string[] {
     return transaction(this.db, () => {
@@ -2008,6 +2031,7 @@ export class Store {
       attachments: byMessage.get(r.id) ?? [],
       reactions: reactions.get(r.id) ?? [],
       replyTo: r.reply_to === null ? null : (replies.get(r.reply_to) ?? deletedReference(r.reply_to)),
+      pinnedAt: r.pinned_at ?? null,
     }));
   }
 

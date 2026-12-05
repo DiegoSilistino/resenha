@@ -617,6 +617,17 @@ export const isRodaOwner = (roda: Roda | undefined, me: Me | null | false) =>
   !!roda && !!me && (me.role === "admin" || !!roleOf(roda, me.id)?.owner);
 
 /** Você pode isto neste canal? Na conversa, o básico (sem moderar); na sala, o que seu cargo permite. */
+/** Pode fixar mensagens aqui: na conversa, quem participa; na roda, quem modera (expulsar) ou cuida das salas. */
+export function useCanPin(channelId: string): boolean {
+  return useApp((s) => {
+    if (s.conversations[channelId]) return true;
+    const c = s.channels.find((x) => x.id === channelId);
+    if (!c?.rodaId) return false;
+    const perms = rodaPerms(s.rodas[c.rodaId], s.me);
+    return perms.has("expulsar") || perms.has("salas");
+  });
+}
+
 export function useChannelPerm(channelId: string | null, perm: Permission): boolean {
   return useApp((s) => {
     if (!channelId) return false;

@@ -13,6 +13,7 @@ import { EditGroupModal } from "../modals/EditGroupModal.tsx";
 import { formatTime, initials, sameDay } from "../lib/format.ts";
 import { shownStatus, statusLine } from "../lib/look.ts";
 import { SearchButton } from "../search/SearchButton.tsx";
+import { PinsButton } from "../chat/PinnedMessages.tsx";
 import {
   conversationChannel,
   conversationTitle,
@@ -181,6 +182,7 @@ function ConversationThread({ id }: { id: string }) {
         </div>
         <div className="header-actions">
           <MuteButton id={id} name={channel.name} />
+          <PinsButton channel={channel} />
           <SearchButton />
           <button type="button" className="btn btn-small btn-outline" onPointerEnter={preloadVoice} onClick={() => void joinVoice(id)}>
             Ligar

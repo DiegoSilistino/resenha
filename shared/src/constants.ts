@@ -21,6 +21,8 @@ export const LIMITS = {
   avatarMinSide: 32,
   /** Emojis diferentes numa mesma mensagem. */
   reactionsPerMessage: 20,
+  /** Mensagens fixadas por sala ou conversa (como no Discord). */
+  pinsPerChannel: 50,
   /** Soundboard: sons curtos, poucos e leves. */
   soundMaxBytes: 1024 * 1024,
   soundMaxSeconds: 5,

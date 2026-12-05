@@ -17,6 +17,7 @@ export const CHANGELOG: Release[] = [
     novidades: [
       "Esta tela: depois de cada atualização aparece aqui o que mudou desde a sua última visita.",
       "Prévia de links no chat: título, resumo e imagem do site embaixo da mensagem, e vídeo do YouTube tocando na conversa.",
+      "Mensagens fixadas: o alfinete no topo da sala ou da conversa guarda as mensagens importantes (fixa quem modera a roda, e qualquer um nas conversas).",
       "Jogo aberto embaixo do seu nome (🎮 Fortnite), pelo app do Windows. Liga e desliga em Configurações > Windows.",
       "App para Android, com notificação mesmo com o app fechado: botão App no site pelo celular.",
       "Menções: ao digitar @ aparecem as pessoas do grupo ou da roda, e @todos avisa todo mundo.",

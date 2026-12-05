@@ -144,6 +144,9 @@ export const api = {
     }),
   editMessage: (id: number, content: string) => request<{ message: Message }>("PATCH", `/api/messages/${id}`, { content }),
   deleteMessage: (id: number) => request<void>("DELETE", `/api/messages/${id}`),
+  pinMessage: (id: number) => request<{ message: Message }>("PUT", `/api/messages/${id}/pin`),
+  unpinMessage: (id: number) => request<{ message: Message }>("DELETE", `/api/messages/${id}/pin`),
+  listPins: (channelId: string) => request<{ messages: Message[] }>("GET", `/api/channels/${channelId}/pins`),
   react: (id: number, emoji: string, on: boolean) =>
     request<void>(on ? "PUT" : "DELETE", `/api/messages/${id}/reactions/${encodeURIComponent(emoji)}`),
 

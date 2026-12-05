@@ -9,7 +9,7 @@ import {
 } from "@resenha/shared";
 import { rateLimited, requireUser, type AppContext } from "../app.ts";
 import { badRequest, currentUser, forbidden, notFound, parse } from "../http.ts";
-import { AttachmentLinkError } from "../store.ts";
+import { AttachmentLinkError, type UserRecord } from "../store.ts";
 
 export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
   const { store, hub, uploads } = ctx;
@@ -140,4 +140,48 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
     publish(existing.channelId, { type: "message.delete", channelId: existing.channelId, messageId: existing.id });
     return reply.status(204).send();
   });
+
+  // ---------- fixadas ----------
+
+  /** Quem fixa: na conversa, quem participa (e pode escrever); na roda, quem modera (expulsar) ou cuida das salas. */
+  const canPin = (user: UserRecord, channelId: string) => {
+    const perms = store.channelPerms(user, channelId);
+    return store.channelById(channelId)?.conversation ? perms.has("enviar") : perms.has("expulsar") || perms.has("salas");
+  };
+
+  app.get<{ Params: { id: string } }>("/api/channels/:id/pins", { preHandler: requireUser }, async (req) => {
+    const channel = messageChannel(req.params.id, currentUser(req).id);
+    return { messages: store.pinnedMessages(channel.id) };
+  });
+
+  app.put<{ Params: { id: string } }>(
+    "/api/messages/:id/pin",
+    { preHandler: requireUser, config: rateLimited(ctx, 30, "1 minute") },
+    async (req) => {
+      const user = currentUser(req);
+      const existing = visibleMessage(req.params.id, user.id);
+      if (!canPin(user, existing.channelId)) throw forbidden("Seu cargo não pode fixar mensagens aqui");
+      if (existing.pinnedAt !== null) return { message: existing };
+      if (store.pinnedCount(existing.channelId) >= LIMITS.pinsPerChannel) {
+        throw badRequest(`Já tem ${LIMITS.pinsPerChannel} mensagens fixadas aqui. Desafixe alguma antes.`);
+      }
+      const message = store.setPinned(existing.id, true)!;
+      publish(message.channelId, { type: "message.update", message });
+      return { message };
+    },
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    "/api/messages/:id/pin",
+    { preHandler: requireUser, config: rateLimited(ctx, 30, "1 minute") },
+    async (req) => {
+      const user = currentUser(req);
+      const existing = visibleMessage(req.params.id, user.id);
+      if (!canPin(user, existing.channelId)) throw forbidden("Seu cargo não pode desafixar mensagens aqui");
+      if (existing.pinnedAt === null) return { message: existing };
+      const message = store.setPinned(existing.id, false)!;
+      publish(message.channelId, { type: "message.update", message });
+      return { message };
+    },
+  );
 }

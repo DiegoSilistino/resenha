@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { CornerUpLeft, Download, FileText, Flag, Image as ImageIcon, Pencil, Reply, SmilePlus, Star, Trash2, Tv } from "lucide-react";
+import { CornerUpLeft, Download, FileText, Flag, Image as ImageIcon, Pencil, Pin, PinOff, Reply, SmilePlus, Star, Trash2, Tv } from "lucide-react";
 import type { Attachment, GifResult, Message, MessageReference } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
 import { Nick } from "../components/Nick.tsx";
@@ -7,7 +7,7 @@ import { ReportDialog } from "../components/ReportDialog.tsx";
 import { api } from "../lib/api.ts";
 import { formatBytes, formatFull, formatTime } from "../lib/format.ts";
 import { realtime } from "../lib/realtime.ts";
-import { canMentionAll, displayNameOf, mentionsMe, useApp } from "../state/app.ts";
+import { canMentionAll, displayNameOf, mentionsMe, useApp, useCanPin } from "../state/app.ts";
 import { EVERYONE } from "./mentions.ts";
 import { toggleGifFavorite, useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
@@ -43,6 +43,7 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
   // @todos de quem não pode (cargo sem a permissão) fica como texto comum
   const everyoneCounts = useApp((s) => canMentionAll(s, message.channelId, message.authorId));
   const canDelete = mine || (!!me && me.role === "admin");
+  const canPin = useCanPin(message.channelId);
   const knownUser = (username: string) =>
     username === EVERYONE ? everyoneCounts : Object.values(users).some((u) => u.username === username);
   const ytLinks = voiceChannelId ? youTubeLinks(message.content) : [];
@@ -51,6 +52,18 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
   const invites = gif ? [] : inviteCodes(message.content);
   const links = gif || sticker ? [] : previewLinks(message.content);
   const openAuthor = () => author && !author.removed && useUi.getState().openProfile(author.id);
+
+  async function togglePin() {
+    try {
+      if (message.pinnedAt) await api.unpinMessage(message.id);
+      else {
+        await api.pinMessage(message.id);
+        toast.info("Mensagem fixada. Todas as fixadas ficam no alfinete lá em cima.");
+      }
+    } catch (err) {
+      toast.fromError(err);
+    }
+  }
 
   async function remove() {
     if (!confirm("Apagar esta mensagem? Não dá para desfazer.")) return;
@@ -188,6 +201,17 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
           {!mine && author && !author.removed && (
             <button type="button" className="icon-btn" onClick={() => setReporting(true)} aria-label="Denunciar mensagem" title="Denunciar">
               <Flag size={16} />
+            </button>
+          )}
+          {canPin && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => void togglePin()}
+              aria-label={message.pinnedAt ? "Desafixar mensagem" : "Fixar mensagem"}
+              title={message.pinnedAt ? "Desafixar" : "Fixar"}
+            >
+              {message.pinnedAt ? <PinOff size={16} /> : <Pin size={16} />}
             </button>
           )}
           {mine && (

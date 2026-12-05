@@ -4763,6 +4763,51 @@ a.roda-card:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Mensagens fixadas (janela do alfinete do cabeçalho). */
+.pinned-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+}
+.pinned-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+}
+.pinned-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+}
+.pinned-head time {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--faint);
+}
+.pinned-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pinned-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
 /* Prévia de link, como no Discord: barra de destaque à esquerda, site, título, resumo e imagem. */
 .link-card {
   display: flex;

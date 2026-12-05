@@ -6,6 +6,7 @@ import { BackToRoda } from "../layout/BackToRoda.tsx";
 import { SearchButton } from "../search/SearchButton.tsx";
 import { useUi } from "../state/ui.ts";
 import { ChatPanel } from "./ChatPanel.tsx";
+import { PinsButton } from "./PinnedMessages.tsx";
 
 export function ChatView({ channel }: { channel: Channel }) {
   const rodaName = useApp((s) => (channel.rodaId ? s.rodas[channel.rodaId]?.name : undefined)) ?? "";
@@ -23,6 +24,7 @@ export function ChatView({ channel }: { channel: Channel }) {
         </div>
         <div className="header-actions">
           <MuteButton id={channel.id} name={`#${channel.name}`} levels />
+          <PinsButton channel={channel} />
           <SearchButton />
         </div>
       </header>

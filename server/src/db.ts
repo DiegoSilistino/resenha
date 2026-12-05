@@ -363,6 +363,11 @@ export const MIGRATIONS: string[] = [
     SELECT c.id, rm.user_id, (SELECT COALESCE(MAX(m.id), 0) FROM messages m WHERE m.channel_id = c.id)
     FROM roda_members rm JOIN channels c ON c.roda_id = rm.roda_id AND c.conversation IS NULL;
   `,
+  // 20: mensagens fixadas (como no Discord): quando foi fixada; null = não está.
+  `
+  ALTER TABLE messages ADD COLUMN pinned_at INTEGER;
+  CREATE INDEX messages_pinned ON messages (channel_id, pinned_at) WHERE pinned_at IS NOT NULL;
+  `,
 ];
 
 /**

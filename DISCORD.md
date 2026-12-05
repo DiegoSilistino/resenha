@@ -9,7 +9,7 @@ Já existe no Resenha e ficou de fora da lista: privado, grupos, amigos, cargos,
 - [x] **Notificação no celular com o app fechado.** Feito no Android com o app (pasta `android/`, push pelo Firebase). No iPhone continua sendo o site, sem aviso com ele fechado.
 - [x] **Não lidas das rodas guardadas no servidor.** Não somem ao recarregar e acompanham do PC para o celular, com as menções. Ler em um aparelho apaga nos outros na hora (nas conversas também).
 - [x] **Prévia de links.** Título, resumo e imagem do site embaixo da mensagem (a imagem passa pelo servidor), e o YouTube toca dentro da conversa.
-- [ ] **Fixar mensagens** numa sala.
+- [x] **Fixar mensagens** numa sala ou conversa: alfinete no topo mostra as fixadas (até 50). Na roda fixa quem modera (expulsar) ou cuida das salas.
 - [ ] **Enquetes** ("que dia a gente joga?").
 
 ## Chat

@@ -196,6 +196,8 @@ export interface Message {
   reactions: Reaction[];
   /** Mensagem que esta responde (com um resumo para a citação). */
   replyTo: MessageReference | null;
+  /** Quando foi fixada na sala ou conversa; null = não está fixada. */
+  pinnedAt: number | null;
 }
 
 export interface MessageReference {
