@@ -528,11 +528,13 @@ export function Composer({
               if (marks.current) marks.current.scrollTop = e.currentTarget.scrollTop;
             }}
             placeholder={
-              channel.conversation
-                ? `Mensagem para ${channel.name}`
-                : channel.kind === "voice"
-                  ? "Mensagem no chat"
-                  : `Mensagem em #${channel.name}`
+              threadRoot
+                ? "Responder no tópico"
+                : channel.conversation
+                  ? `Mensagem para ${channel.name}`
+                  : channel.kind === "voice"
+                    ? "Mensagem no chat"
+                    : `Mensagem em #${channel.name}`
             }
             aria-label={
               channel.conversation
