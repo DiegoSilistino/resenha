@@ -133,6 +133,7 @@ function ConversationThread({ id }: { id: string }) {
   const users = useApp((s) => s.users);
   const other = useApp((s) => (conv.type === "dm" ? s.users[otherMember(conv, meId)] : undefined));
   const otherOnline = useApp((s) => (other ? !!s.online[other.id] : false));
+  const otherGame = useApp((s) => (other ? s.games[other.id] : undefined));
   const callActive = useApp((s) => (s.voice[id]?.length ?? 0) > 0);
   const inThisCall = useVoice((s) => s.channelId === id && s.status !== "idle");
   const navigate = useNavigate();
@@ -155,7 +156,7 @@ function ConversationThread({ id }: { id: string }) {
   const sub =
     conv.type === "dm"
       ? other
-        ? statusLine(other, shownStatus(other, otherOnline, false))
+        ? statusLine(other, shownStatus(other, otherOnline, false), otherGame)
         : ""
       : `${conv.memberIds.filter((m) => m !== meId).map((m) => displayNameOf(users, m)).join(", ")} e você`;
 

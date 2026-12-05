@@ -18,6 +18,7 @@ export function HomePage() {
   const me = useApp((s) => s.me || null);
   const users = useApp((s) => s.users);
   const online = useApp((s) => s.online);
+  const games = useApp((s) => s.games);
   const channels = useApp((s) => s.channels);
   const voice = useApp((s) => s.voice);
   const friends = useApp((s) => s.friends);
@@ -99,7 +100,7 @@ export function HomePage() {
                     <Avatar user={u} size={44} online />
                     <span className="person-names">
                       <Nick user={u} className="person-name" />
-                      <span className="person-sub">{statusLine(u, u.status)}</span>
+                      <span className="person-sub">{statusLine(u, u.status, games[u.id])}</span>
                     </span>
                   </button>
                   {friends[u.id]?.status === "friend" && (

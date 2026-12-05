@@ -85,6 +85,37 @@ describe("presença e chat", () => {
     await a.waitFor("presence", (e) => e.userId === bob.id && !e.online);
   });
 
+  it("o jogo aberto chega a quem conhece a pessoa, fica escondido no invisível e sai com o app do PC", async () => {
+    const a = await connect(alice);
+    await a.waitFor("hello");
+    const pc = await connect(bob);
+    await pc.waitFor("hello");
+    pc.send({ type: "game", game: "  Fortnite " });
+    expect((await a.waitFor("game", (e) => e.userId === bob.id)).game).toBe("Fortnite");
+    expect((await pc.waitFor("game", (e) => e.userId === bob.id)).game).toBe("Fortnite");
+    // quem conecta depois já recebe no estado inicial
+    const a2 = await connect(alice);
+    expect((await a2.waitFor("hello")).games).toEqual({ [bob.id]: "Fortnite" });
+
+    // invisível: os outros o veem sair e não ficam sabendo do jogo; ao voltar, ele reaparece
+    a.clear();
+    await t.app.inject({ method: "PATCH", url: "/api/me", headers: { cookie: bob.cookie }, payload: { status: "invisivel" } });
+    await a.waitFor("presence", (e) => e.userId === bob.id && !e.online);
+    pc.send({ type: "game", game: "Roblox" });
+    await pc.waitFor("game", (e) => e.game === "Roblox");
+    expect(a.events.some((e) => e.type === "game")).toBe(false);
+    await t.app.inject({ method: "PATCH", url: "/api/me", headers: { cookie: bob.cookie }, payload: { status: "online" } });
+    expect((await a.waitFor("game", (e) => e.userId === bob.id)).game).toBe("Roblox");
+
+    // fechou o app do PC e continua no celular: sai o jogo, não a pessoa
+    const phone = await connect(bob);
+    await phone.waitFor("hello");
+    a.clear();
+    pc.close();
+    await a.waitFor("game", (e) => e.userId === bob.id && e.game === null);
+    expect(a.events.some((e) => e.type === "presence")).toBe(false);
+  });
+
   it("mensagem nova chega em tempo real para os outros", async () => {
     const b = await connect(bob);
     await b.waitFor("hello");

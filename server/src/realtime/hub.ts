@@ -10,6 +10,8 @@ export interface Connection {
   lastTypingAt: number;
   /** A página está na frente da pessoa (o cliente avisa); começa true para não mandar push por engano. */
   active: boolean;
+  /** Jogo aberto no computador desta conexão (o app do Windows avisa); null = nenhum. */
+  game: string | null;
 }
 
 /**
@@ -46,10 +48,13 @@ export class Hub {
   remove(connId: string): Connection | undefined {
     const conn = this.conns.get(connId);
     if (!conn) return undefined;
+    const game = this.gameOf(conn.userId);
     this.conns.delete(connId);
     if (!this.isOnline(conn.userId)) {
       if (!this.hidden.has(conn.userId)) this.announce(conn.userId, false);
       for (const fn of this.onPresence) fn(conn.userId, false);
+    } else {
+      this.announceGame(conn.userId, game); // fechou o app do PC, mas continua no celular
     }
     return conn;
   }
@@ -59,7 +64,42 @@ export class Hub {
     if (this.hidden.has(userId) === hidden) return;
     if (hidden) this.hidden.add(userId);
     else this.hidden.delete(userId);
-    if (this.isOnline(userId)) this.announce(userId, !hidden);
+    if (!this.isOnline(userId)) return;
+    this.announce(userId, !hidden);
+    // ao ficar invisível o "saiu" já tira o jogo da tela dos outros; ao voltar, ele reaparece
+    if (!hidden && this.gameOf(userId)) this.announceGame(userId, null);
+  }
+
+  /** O que a pessoa está jogando: o de qualquer conexão dela (normalmente só o PC sabe). */
+  gameOf(userId: string): string | null {
+    for (const c of this.conns.values()) if (c.userId === userId && c.game) return c.game;
+    return null;
+  }
+
+  /** Jogos de quem está nessa lista e jogando agora. */
+  gamesOf(userIds: Iterable<string>): Record<string, string> {
+    const games: Record<string, string> = {};
+    for (const id of userIds) {
+      const game = this.gameOf(id);
+      if (game) games[id] = game;
+    }
+    return games;
+  }
+
+  setGame(conn: Connection, game: string | null): void {
+    const before = this.gameOf(conn.userId);
+    conn.game = game;
+    this.announceGame(conn.userId, before);
+  }
+
+  private announceGame(userId: string, before: string | null): void {
+    const game = this.gameOf(userId);
+    if (game === before) return;
+    const event: ServerEvent = { type: "game", userId, game };
+    // invisível: só os aparelhos da própria pessoa ficam sabendo
+    if (this.hidden.has(userId)) this.sendToUser(userId, event);
+    else if (this.presenceAudience) this.publish([...this.presenceAudience(userId), userId], event);
+    else this.broadcast(event);
   }
 
   get(connId: string): Connection | undefined {

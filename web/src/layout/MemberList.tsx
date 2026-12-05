@@ -1,7 +1,7 @@
 import { Volume2 } from "lucide-react";
 import { Avatar } from "../components/Avatar.tsx";
 import { Nick } from "../components/Nick.tsx";
-import { bannerImageStyle, lookOf } from "../lib/look.ts";
+import { bannerImageStyle, gameLine, lookOf } from "../lib/look.ts";
 import { useApp } from "../state/app.ts";
 import { useUi } from "../state/ui.ts";
 
@@ -10,6 +10,7 @@ export function MemberList({ rodaId }: { rodaId: string }) {
   const roda = useApp((s) => s.rodas[rodaId]);
   const users = useApp((s) => s.users);
   const online = useApp((s) => s.online);
+  const games = useApp((s) => s.games);
   const voice = useApp((s) => s.voice);
   if (!roda) return null;
 
@@ -39,6 +40,8 @@ export function MemberList({ rodaId }: { rodaId: string }) {
               // a capa do perfil (imagem ou GIF) aparece no fundo da linha, sem precisar abrir o cartão
               const look = lookOf(u);
               const banner = look.banner === "imagem" ? u.bannerUrl : null;
+              const game = games[u.id];
+              const sub = online[u.id] && (game ? gameLine(game) : u.activity);
               return (
                 <li key={u.id}>
                   <button
@@ -52,7 +55,7 @@ export function MemberList({ rodaId }: { rodaId: string }) {
                     <Avatar user={u} size={32} online={!!online[u.id]} />
                     <span className="member-names">
                       <Nick user={u} className="member-name" />
-                      {online[u.id] && u.activity && <span className="member-activity">{u.activity}</span>}
+                      {sub && <span className="member-activity">{sub}</span>}
                     </span>
                     {inVoice.has(u.id) && <Volume2 size={14} className="member-voice" aria-label="em uma chamada" />}
                   </button>

@@ -205,6 +205,11 @@ ipcMain.handle("screens:choose", (e, id) => {
   if (fromSite(e.senderFrame?.url)) chosenSourceId = typeof id === "string" ? id : null;
 });
 
+// ---------------------------------------------------------------- jogo aberto ("Jogando X", como no Discord)
+
+const { scanGames } = require("./games.cjs");
+ipcMain.handle("games:scan", (e) => (fromSite(e.senderFrame?.url) ? scanGames() : null));
+
 function setupSession() {
   // display-capture: sem ela o Electron recusa o "Mostrar tela" antes de chegar à escolha abaixo
   const allowed = new Set(["media", "display-capture", "notifications", "fullscreen", "clipboard-sanitized-write", "speaker-selection"]);

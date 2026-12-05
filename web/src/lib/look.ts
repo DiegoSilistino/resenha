@@ -18,10 +18,12 @@ export function shownStatus(user: Pick<PublicUser, "status">, online: boolean, i
   return user.status;
 }
 
-/** Linha de baixo do nome nas listas: a atividade, senão o status. */
-export function statusLine(user: Pick<PublicUser, "status" | "activity">, shown: ShownStatus): string {
-  return user.activity || STATUS[shown].label;
+/** Linha de baixo do nome nas listas: o jogo aberto, senão a atividade, senão o status. */
+export function statusLine(user: Pick<PublicUser, "status" | "activity">, shown: ShownStatus, game?: string): string {
+  return game ? gameLine(game) : user.activity || STATUS[shown].label;
 }
+
+export const gameLine = (game: string) => `🎮 ${game}`;
 
 export const NICK_FONTS: Record<ProfileLook["font"], string> = {
   onest: "var(--font-ui)",

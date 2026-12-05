@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld("resenhaDesktop", {
   setBadge: (count, image) => ipcRenderer.send("badge", Number(count) || 0, typeof image === "string" ? image : null),
   listScreenSources: () => ipcRenderer.invoke("screens:list"),
   chooseScreenSource: (id) => ipcRenderer.invoke("screens:choose", String(id)),
+  scanGames: () => ipcRenderer.invoke("games:scan"),
   appUpdateStatus: () => ipcRenderer.invoke("update:status"),
   onAppUpdateReady: (cb) => {
     const listener = (_event, version) => cb(String(version));

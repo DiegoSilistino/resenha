@@ -63,6 +63,7 @@ function FriendList({ onlyOnline }: { onlyOnline: boolean }) {
   const friends = useApp((s) => s.friends);
   const users = useApp((s) => s.users);
   const online = useApp((s) => s.online);
+  const games = useApp((s) => s.games);
   const navigate = useNavigate();
   const list = Object.values(friends)
     .filter((f) => f.status === "friend" && users[f.userId])
@@ -89,7 +90,7 @@ function FriendList({ onlyOnline }: { onlyOnline: boolean }) {
               <Avatar user={u} size={44} online={!!online[u.id]} />
               <span className="person-names">
                 <Nick user={u} className="person-name" />
-                <span className="person-sub">{statusLine(u, shownStatus(u, !!online[u.id], false))}</span>
+                <span className="person-sub">{statusLine(u, shownStatus(u, !!online[u.id], false), games[u.id])}</span>
               </span>
             </button>
             <span className="person-actions">

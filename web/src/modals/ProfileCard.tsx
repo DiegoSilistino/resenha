@@ -20,13 +20,14 @@ export function ProfileCard() {
   const user = useApp((s) => (id ? s.users[id] : undefined));
   const meId = useApp((s) => (s.me ? s.me.id : null));
   const online = useApp((s) => (id ? !!s.online[id] : false));
+  const game = useApp((s) => (id ? s.games[id] : undefined));
   if (!id || !user) return null;
   const isMe = id === meId;
   const close = () => useUi.getState().openProfile(null);
 
   return (
     <Modal title={`Perfil de ${user.displayName}`} onClose={close} bare>
-      <ProfileCardView user={user} shown={shownStatus(user, online, isMe)}>
+      <ProfileCardView user={user} shown={shownStatus(user, online, isMe)} game={game}>
         {isMe && (
           <>
             <StatusPicker current={user.status} />
@@ -179,8 +180,18 @@ type CardUser = Pick<
   "displayName" | "username" | "tag" | "avatarColor" | "avatarUrl" | "status" | "activity" | "note" | "look" | "bannerUrl"
 >;
 
-/** O cartão em si: também serve de prévia ao vivo na tela de personalizar. */
-export function ProfileCardView({ user, shown, children }: { user: CardUser; shown: ShownStatus; children?: ReactNode }) {
+/** O cartão em si: também serve de prévia ao vivo na tela de personalizar (aí sem o jogo, para ver a atividade). */
+export function ProfileCardView({
+  user,
+  shown,
+  game,
+  children,
+}: {
+  user: CardUser;
+  shown: ShownStatus;
+  game?: string;
+  children?: ReactNode;
+}) {
   const look = lookOf(user);
   const image = look.banner === "imagem" && user.bannerUrl;
   return (
@@ -198,7 +209,7 @@ export function ProfileCardView({ user, shown, children }: { user: CardUser; sho
           <span className="profile-sub-handle mono-label">@{user.username}</span>
           <span className="profile-sub">
             <span className="status-dot" style={{ background: STATUS[shown].color }} aria-hidden="true" />
-            {statusLine(user, shown)}
+            {statusLine(user, shown, game)}
           </span>
         </div>
         {user.note && (

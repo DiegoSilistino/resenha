@@ -672,6 +672,7 @@ function NotificationsTab() {
 }
 
 function WindowsTab() {
+  const showGame = useSettings((s) => s.showGame);
   const [openAtLogin, setOpenAtLogin] = useState<boolean | null>(null);
   useEffect(() => {
     void desktop?.getOpenAtLogin?.().then(setOpenAtLogin);
@@ -699,6 +700,18 @@ function WindowsTab() {
           </small>
         </span>
       </label>
+      {desktop?.scanGames && (
+        <label className="check">
+          <input type="checkbox" checked={showGame} onChange={(e) => useSettings.getState().set({ showGame: e.target.checked })} />
+          <span>
+            Mostrar o jogo que estou jogando
+            <small>
+              Aparece "🎮 Fortnite" embaixo do seu nome enquanto o jogo estiver aberto. O app olha os programas abertos a
+              cada 15 segundos, sem pesar no computador. No Invisível, ninguém vê.
+            </small>
+          </span>
+        </label>
+      )}
     </div>
   );
 }

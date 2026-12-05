@@ -274,6 +274,8 @@ export const clientMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("call.decline"), channelId: id }),
   /** A página está na sua frente (visível e em foco)? Sem nenhuma assim, o servidor manda push para o celular. */
   z.object({ type: z.literal("active"), active: z.boolean() }),
+  /** Jogo aberto agora (o app do Windows detecta); null = nenhum. Some sozinho quando a conexão cai. */
+  z.object({ type: z.literal("game"), game: oneLine(LIMITS.activityMax).nullable() }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessage>;
 
@@ -285,6 +287,8 @@ export interface HelloEvent {
   users: PublicUser[];
   channels: Channel[];
   online: string[];
+  /** O que cada um (você incluído) está jogando agora, de quem está online. */
+  games?: Record<string, string>;
   voice: Record<string, VoiceMember[]>;
   watch: Record<string, WatchState>;
   serverTime: number;
@@ -443,6 +447,8 @@ export type ServerEvent =
   | HelloEvent
   | { type: "pong"; t0: number; serverTime: number }
   | { type: "presence"; userId: string; online: boolean }
+  /** Abriu ou fechou um jogo (null = nenhum). Sair do online também tira o jogo. */
+  | { type: "game"; userId: string; game: string | null }
   | { type: "user.upsert"; user: PublicUser }
   | { type: "channel.upsert"; channel: Channel }
   | { type: "channel.remove"; channelId: string }

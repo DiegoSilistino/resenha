@@ -44,6 +44,7 @@ export function buildHello(ctx: AppContext, user: UserRecord): ServerEvent {
       .map(toPublicUser),
     channels: store.listChannelsFor(user),
     online: hub.onlineUserIds().filter((id) => related.has(id)),
+    games: hub.gamesOf([...hub.onlineUserIds().filter((id) => related.has(id)), user.id]),
     voice: visible(voice.snapshot()),
     watch: visible(watch.snapshot()),
     conversations: store.listConversations(user.id),
@@ -81,7 +82,10 @@ export function introduce(ctx: AppContext, userId: string): void {
   if (!user) return;
   const audience = ctx.store.relatedUserIds(userId);
   ctx.hub.sendToUsers(audience, { type: "user.upsert", user: toPublicUser(user) });
-  if (ctx.hub.onlineUserIds().includes(userId)) ctx.hub.sendToUsers(audience, { type: "presence", userId, online: true });
+  if (!ctx.hub.onlineUserIds().includes(userId)) return;
+  ctx.hub.sendToUsers(audience, { type: "presence", userId, online: true });
+  const game = ctx.hub.gameOf(userId);
+  if (game) ctx.hub.sendToUsers(audience, { type: "game", userId, game });
 }
 
 export function registerSocket(app: FastifyInstance, ctx: AppContext) {
@@ -101,6 +105,7 @@ export function registerSocket(app: FastifyInstance, ctx: AppContext) {
       alive: true,
       lastTypingAt: 0,
       active: true,
+      game: null,
     };
 
     let windowStart = Date.now();
@@ -176,6 +181,10 @@ export function registerSocket(app: FastifyInstance, ctx: AppContext) {
 
       case "active":
         conn.active = msg.active;
+        return;
+
+      case "game":
+        hub.setGame(conn, msg.game || null);
         return;
 
       case "voice.leave":

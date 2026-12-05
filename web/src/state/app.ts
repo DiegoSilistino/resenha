@@ -43,6 +43,8 @@ interface AppState {
   ready: boolean;
   users: Record<string, PublicUser>;
   online: Record<string, true>;
+  /** Pessoa -> jogo aberto agora (o app do Windows dela avisa). */
+  games: Record<string, string>;
   channels: Channel[];
   voice: Record<string, VoiceMember[]>;
   watch: Record<string, WatchState>;
@@ -117,6 +119,7 @@ const initial = {
   ready: false,
   users: {},
   online: {},
+  games: {},
   channels: [],
   voice: {},
   watch: {},
@@ -211,9 +214,20 @@ export const useApp = create<AppState>()((set, get) => ({
         return set(fromHello(event, s.ready));
       case "presence": {
         const online = { ...s.online };
-        if (event.online) online[event.userId] = true;
-        else delete online[event.userId];
-        return set({ online });
+        if (event.online) {
+          online[event.userId] = true;
+          return set({ online });
+        }
+        delete online[event.userId];
+        const games = { ...s.games }; // saiu (ou ficou invisível): o jogo sai junto
+        delete games[event.userId];
+        return set({ online, games });
+      }
+      case "game": {
+        const games = { ...s.games };
+        if (event.game) games[event.userId] = event.game;
+        else delete games[event.userId];
+        return set({ games });
       }
       case "user.upsert": {
         const patch: Partial<AppState> = { users: { ...s.users, [event.user.id]: event.user } };
@@ -385,6 +399,7 @@ function fromHello(e: HelloEvent, wasReady: boolean): Partial<AppState> {
     ready: true,
     users: Object.fromEntries(e.users.map((u) => [u.id, u])),
     online: Object.fromEntries(e.online.map((id) => [id, true as const])),
+    games: e.games ?? {},
     channels: sortChannels(e.channels),
     voice: e.voice,
     watch: e.watch,

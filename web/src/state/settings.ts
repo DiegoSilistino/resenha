@@ -59,6 +59,8 @@ export interface Settings {
   voiceChatOpen: boolean;
   /** Avisar quando alguém entrar num canal de voz (opcional; desligado por padrão). */
   notifyVoiceJoin: boolean;
+  /** App do Windows: mostrar para os outros o jogo aberto ("🎮 Fortnite"), como no Discord. */
+  showGame: boolean;
   /** Ouvir os sons da mesa de sons que os amigos tocam na chamada. */
   soundboardEnabled: boolean;
   /** Volume da mesa de sons, de 0 a 1. */
@@ -130,6 +132,7 @@ export const useSettings = create<Settings>()(
       gifFavorites: [],
       voiceChatOpen: true,
       notifyVoiceJoin: false,
+      showGame: true,
       soundboardEnabled: true,
       soundboardVolume: 0.7,
       errorsSeenId: 0,

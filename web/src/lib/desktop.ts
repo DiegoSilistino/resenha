@@ -21,6 +21,15 @@ export interface DesktopBridge {
   setOpenAtLogin?(on: boolean): Promise<void>;
   /** Bolinha com o número por cima do ícone na barra de tarefas (PNG em data URL; null tira). Opcional: só o app 1.4.0 em diante tem. */
   setBadge?(count: number, image: string | null): void;
+  /** Programas abertos e o jogo da Steam rodando (null: sem acesso). Opcional: só o app 1.5.0 em diante tem. */
+  scanGames?(): Promise<GameScan | null>;
+}
+
+export interface GameScan {
+  /** Nomes dos .exe abertos, em minúsculas. */
+  processes: string[];
+  /** Jogo que a Steam diz estar rodando. */
+  steam: { id: number; name: string } | null;
 }
 
 export interface ScreenSource {
