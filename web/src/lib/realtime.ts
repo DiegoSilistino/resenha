@@ -8,7 +8,7 @@ import {
 import { useApp, windowFocused } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
-import { onCallDeclined, onNewMessage, onRing, onVoiceMembers } from "./notify.ts";
+import { onCallDeclined, onEventStart, onNewMessage, onRing, onVoiceMembers } from "./notify.ts";
 
 /** Relógio do servidor estimado, usado para sincronizar o "Assistir juntos". */
 export const clock = new ClockSync();
@@ -149,6 +149,9 @@ class RealtimeClient {
         return;
       case "call.declined":
         onCallDeclined(event.channelId, event.userId, event.reason);
+        return;
+      case "event.start":
+        onEventStart(event.rodaId, event.event);
         return;
       default: {
         const prevVoice = event.type === "voice.channel" ? (useApp.getState().voice[event.channelId] ?? []) : null;

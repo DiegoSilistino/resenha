@@ -1,11 +1,11 @@
-import { EVERYONE, mentionsUser, notificationBody, type Message, type NotifyLevel, type NotifyPref } from "@resenha/shared";
+import { EVERYONE, mentionsUser, notificationBody, type Message, type NotifyLevel, type NotifyPref, type RodaEvent } from "@resenha/shared";
 import type { Hub } from "../realtime/hub.ts";
 import type { Store } from "../store.ts";
 import type { PushSender } from "./fcm.ts";
 
 /** O que vai no push; o app Android monta a notificação com isto. */
 export interface PushData extends Record<string, string> {
-  kind: "message" | "call";
+  kind: "message" | "call" | "event";
   title: string;
   body: string;
   /** Uma notificação por canal: a nova substitui a anterior. */
@@ -98,6 +98,23 @@ export class PushService {
       path: `/conversas/${channelId}`,
     };
     for (const userId of pending) {
+      if (this.hub.isActive(userId)) continue;
+      for (const t of this.store.pushTokens(userId)) this.send(t.token, data);
+    }
+  }
+
+  /** O evento da roda começou: avisa quem disse "Vou" e não está com o Resenha na frente (mesmo com a roda silenciada). */
+  event(rodaId: string, e: RodaEvent, userIds: string[]): void {
+    const roda = this.store.rodaById(rodaId);
+    if (!roda) return;
+    const data: PushData = {
+      kind: "event",
+      title: `Começou: ${e.title}`,
+      body: e.description || `Evento da roda ${roda.name}`,
+      tag: `evento-${e.id}`,
+      path: e.channelId ? `/c/${e.channelId}` : `/r/${rodaId}`,
+    };
+    for (const userId of userIds) {
       if (this.hub.isActive(userId)) continue;
       for (const t of this.store.pushTokens(userId)) this.send(t.token, data);
     }

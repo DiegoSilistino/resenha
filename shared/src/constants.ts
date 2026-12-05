@@ -45,6 +45,10 @@ export const LIMITS = {
   /** Emojis próprios da roda (`:caramelo:`), como no Discord: quantos e o peso de cada imagem. */
   rodaEmojisMax: 50,
   rodaEmojiMaxBytes: 512 * 1024,
+  /** Eventos marcados na roda: quantos por vir ao mesmo tempo, nome e descrição. */
+  rodaEventsMax: 30,
+  eventTitleMax: 100,
+  eventDescriptionMax: 500,
   /** Denúncia: o que aconteceu, em poucas palavras. */
   reportReasonMax: 500,
   emailMax: 254,

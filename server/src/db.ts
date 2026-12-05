@@ -428,6 +428,28 @@ export const MIGRATIONS: string[] = [
   );
   ALTER TABLE channels ADD COLUMN category_id TEXT REFERENCES channel_categories(id) ON DELETE SET NULL;
   `,
+  // 26: eventos marcados na roda ("sexta 21h, filme"), quem disse "Vou" e se o aviso da hora já saiu.
+  `
+  CREATE TABLE roda_events (
+    id          TEXT PRIMARY KEY,
+    roda_id     TEXT NOT NULL REFERENCES rodas(id) ON DELETE CASCADE,
+    channel_id  TEXT REFERENCES channels(id) ON DELETE SET NULL,
+    title       TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    starts_at   INTEGER NOT NULL,
+    created_by  TEXT REFERENCES users(id) ON DELETE SET NULL,
+    created_at  INTEGER NOT NULL,
+    notified    INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX roda_events_roda ON roda_events (roda_id, starts_at);
+  CREATE INDEX roda_events_due ON roda_events (starts_at) WHERE notified = 0;
+  CREATE TABLE roda_event_going (
+    event_id   TEXT NOT NULL REFERENCES roda_events(id) ON DELETE CASCADE,
+    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (event_id, user_id)
+  ) WITHOUT ROWID;
+  `,
 ];
 
 /**

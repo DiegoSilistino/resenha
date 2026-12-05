@@ -1,6 +1,7 @@
 import type { AppContext } from "./app.ts";
 import { inviteUrl, newInviteCode } from "./routes/admin.ts";
 import { payVoiceMinute } from "./routes/shop.ts";
+import { announceDueEvents } from "./routes/events.ts";
 
 const DEFAULT_CHANNELS = [
   { name: "geral", kind: "text" },
@@ -64,8 +65,16 @@ export function startMaintenance(ctx: AppContext, log: (msg: string) => void): (
   const heartbeat = setInterval(() => hub.sweep(), 30_000);
   const hourly = setInterval(cleanup, HOUR);
   const coins = setInterval(() => payVoiceMinute(ctx), 60_000);
+  const events = setInterval(() => {
+    try {
+      announceDueEvents(ctx);
+    } catch (err) {
+      log(`falha ao avisar eventos: ${(err as Error).message}`);
+    }
+  }, 30_000);
   void cleanup();
   return () => {
+    clearInterval(events);
     clearInterval(coins);
     clearInterval(heartbeat);
     clearInterval(hourly);

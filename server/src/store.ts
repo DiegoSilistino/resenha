@@ -16,6 +16,8 @@ import {
   type Permission,
   type Roda,
   type RodaEmoji,
+  type RodaEvent,
+  type RodaCategory,
   type RodaRole,
   type RodaSummary,
   type Attachment,
@@ -212,6 +214,19 @@ interface MessageRow {
 
 /** Tamanho do trecho da mensagem original mostrado na citação. */
 const REPLY_PREVIEW_CHARS = 200;
+
+interface EventRow {
+  id: string;
+  roda_id: string;
+  channel_id: string | null;
+  title: string;
+  description: string;
+  starts_at: number;
+  created_by: string | null;
+}
+
+/** Evento que já começou continua na lista ("acontecendo agora") por este tempo. */
+const EVENT_SHOWN_AFTER_START_MS = 3 * 60 * 60 * 1000;
 
 interface AttachmentRow {
   id: string;
@@ -848,6 +863,7 @@ export class Store {
       bannerY: Number(r.banner_y),
       bannerZoom: Number(r.banner_zoom),
       emojis: this.rodaEmojis(id),
+      events: this.rodaEvents(id),
       roles: this.rolesOf(id),
       members: Object.fromEntries(members.map((m) => [m.user_id, m.role_id])),
       timeouts: Object.fromEntries(
@@ -1966,6 +1982,77 @@ export class Store {
   /** Apaga o emoji da roda; devolve se existia (a imagem fica com quem chama). */
   deleteRodaEmoji(rodaId: string, id: string): boolean {
     return Number(this.db.prepare("DELETE FROM roda_emojis WHERE roda_id = ? AND id = ?").run(rodaId, id).changes) === 1;
+  }
+
+  // ---------- eventos marcados na roda ----------
+
+  /** Os que vão acontecer e os que começaram há até 3 h ("acontecendo agora"), do mais próximo. */
+  rodaEvents(rodaId: string, now = Date.now()): RodaEvent[] {
+    const rows = this.db
+      .prepare("SELECT * FROM roda_events WHERE roda_id = ? AND starts_at > ? ORDER BY starts_at, created_at")
+      .all(rodaId, now - EVENT_SHOWN_AFTER_START_MS) as unknown as EventRow[];
+    return this.hydrateEvents(rows);
+  }
+
+  rodaEventById(id: string): (RodaEvent & { rodaId: string }) | null {
+    const r = this.db.prepare("SELECT * FROM roda_events WHERE id = ?").get(id) as EventRow | undefined;
+    return r ? { ...this.hydrateEvents([r])[0]!, rodaId: r.roda_id } : null;
+  }
+
+  /** Cria o evento com quem marcou já dizendo "Vou". */
+  insertRodaEvent(e: { rodaId: string; title: string; description: string; startsAt: number; channelId: string | null; createdBy: string }): string {
+    const id = randomUUID();
+    transaction(this.db, () => {
+      this.db
+        .prepare(
+          "INSERT INTO roda_events (id, roda_id, channel_id, title, description, starts_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        )
+        .run(id, e.rodaId, e.channelId, e.title, e.description, e.startsAt, e.createdBy, Date.now());
+      this.setGoing(id, e.createdBy, true);
+    });
+    return id;
+  }
+
+  deleteRodaEvent(id: string): void {
+    this.db.prepare("DELETE FROM roda_events WHERE id = ?").run(id);
+  }
+
+  setGoing(eventId: string, userId: string, going: boolean): void {
+    this.db
+      .prepare(
+        going
+          ? "INSERT OR IGNORE INTO roda_event_going (event_id, user_id, created_at) VALUES (?, ?, ?)"
+          : "DELETE FROM roda_event_going WHERE event_id = ? AND user_id = ?",
+      )
+      .run(...(going ? [eventId, userId, Date.now()] : [eventId, userId]));
+  }
+
+  /**
+   * Os que chegaram na hora e ainda não avisaram: ficam marcados como avisados. Se o servidor ficou fora
+   * do ar e o evento começou há mais de 15 min, só marca (aviso atrasado confunde mais do que ajuda).
+   */
+  takeDueEvents(now = Date.now()): (RodaEvent & { rodaId: string })[] {
+    return transaction(this.db, () => {
+      const rows = this.db.prepare("SELECT * FROM roda_events WHERE notified = 0 AND starts_at <= ?").all(now) as unknown as EventRow[];
+      if (rows.length === 0) return [];
+      this.db.prepare("UPDATE roda_events SET notified = 1 WHERE notified = 0 AND starts_at <= ?").run(now);
+      const fresh = rows.filter((r) => r.starts_at > now - 15 * 60_000);
+      const events = this.hydrateEvents(fresh);
+      return events.map((e, i) => ({ ...e, rodaId: fresh[i]!.roda_id }));
+    });
+  }
+
+  private hydrateEvents(rows: EventRow[]): RodaEvent[] {
+    const going = this.db.prepare("SELECT user_id FROM roda_event_going WHERE event_id = ? ORDER BY created_at");
+    return rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      description: r.description,
+      startsAt: r.starts_at,
+      channelId: r.channel_id,
+      createdBy: r.created_by,
+      goingIds: (going.all(r.id) as { user_id: string }[]).map((g) => g.user_id),
+    }));
   }
 
   /** Cria e já põe nas figurinhas de quem criou. */

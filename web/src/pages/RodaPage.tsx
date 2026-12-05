@@ -13,6 +13,7 @@ import { displayNameOf, isRodaOwner, rodaColor, rodaPerms, useApp } from "../sta
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 import { joinVoice, preloadVoice, useVoice } from "../voice/controller.ts";
+import { RodaEvents } from "./RodaEvents.tsx";
 
 /** A página da roda: as salas de texto e de voz e quem faz parte. No celular é por aqui que se troca de sala. */
 export function RodaPage() {
@@ -112,6 +113,7 @@ export function RodaPage() {
 
         <div className="roda-columns">
           <div className="roda-rooms">
+            <RodaEvents roda={roda} canPlan={perms.has("enviar")} canManage={perms.has("salas")} />
             <section className="page-section" aria-labelledby="text-rooms">
               <div className="section-head">
                 <h2 id="text-rooms" className="section-title">

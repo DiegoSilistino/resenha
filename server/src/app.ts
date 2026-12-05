@@ -20,6 +20,7 @@ import { registerAdminRoutes } from "./routes/admin.ts";
 import { registerAvatarRoutes } from "./routes/avatars.ts";
 import { registerSocialRoutes } from "./routes/social.ts";
 import { registerRodaRoutes } from "./routes/rodas.ts";
+import { registerEventRoutes } from "./routes/events.ts";
 import { registerBackupRoutes } from "./routes/backup.ts";
 import { registerGifRoutes } from "./routes/gifs.ts";
 import { registerLinkRoutes } from "./routes/links.ts";
@@ -245,6 +246,7 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; c
   registerVoiceRoutes(app, ctx);
   registerSocialRoutes(app, ctx);
   registerRodaRoutes(app, ctx);
+  registerEventRoutes(app, ctx);
   registerShopRoutes(app, ctx);
   registerSocket(app, ctx);
 

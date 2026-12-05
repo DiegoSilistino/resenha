@@ -138,6 +138,19 @@ export interface RodaEmoji {
   url: string;
 }
 
+/** Evento marcado na roda ("sexta 21h, filme"): na hora, quem marcou "Vou" recebe o aviso. */
+export interface RodaEvent {
+  id: string;
+  title: string;
+  description: string;
+  startsAt: number;
+  /** Sala onde acontece (opcional). */
+  channelId: string | null;
+  createdBy: string | null;
+  /** Quem marcou "Vou", na ordem. */
+  goingIds: string[];
+}
+
 /** Um grupo de amigos com as salas dele, cargos e quem faz parte. */
 export interface Roda {
   id: string;
@@ -156,6 +169,8 @@ export interface Roda {
   bannerZoom: number;
   /** Emojis próprios da roda, usados como `:nome:` nas mensagens das salas dela. */
   emojis: RodaEmoji[];
+  /** Eventos marcados: os que vão acontecer e os que começaram há pouco (até 3 h), do mais próximo. */
+  events: RodaEvent[];
   roles: RodaRole[];
   /** Quem faz parte: pessoa -> cargo. */
   members: Record<string, string>;

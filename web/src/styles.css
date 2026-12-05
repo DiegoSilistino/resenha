@@ -2010,6 +2010,70 @@ button.pick-row {
   height: 32px;
   object-fit: contain;
 }
+/* Eventos da roda (página da roda) */
+.event-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.event-card {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.event-card[data-live] {
+  border-color: var(--accent);
+}
+.event-when {
+  font: 600 12px var(--font-mono);
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.event-title {
+  font-size: 16px;
+}
+.event-desc {
+  margin: 0;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+.event-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.event-room {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+.event-going {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+.event-faces {
+  display: inline-flex;
+}
+.event-faces > * + * {
+  margin-left: -6px;
+}
+.event-when-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
 .message-actions {
   position: absolute;
   top: -14px;

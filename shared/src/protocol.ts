@@ -14,6 +14,7 @@ import type {
   FriendEntry,
   Me,
   Roda,
+  RodaEvent,
   RodaSummary,
   Message,
   NotifyPref,
@@ -499,6 +500,14 @@ export const rodaEmojiQuery = z.object({
     .regex(/^[a-z0-9_]{2,32}$/, "Use de 2 a 32 letras sem acento, números ou _"),
 });
 
+/** Evento marcado na roda ("sexta 21h, filme"): o servidor confere se o horário é no futuro. */
+export const createEventBody = z.object({
+  title: z.string().trim().min(1, "Dê um nome ao evento").max(LIMITS.eventTitleMax),
+  description: z.string().trim().max(LIMITS.eventDescriptionMax).default(""),
+  startsAt: z.number().int().positive(),
+  channelId: id.nullable().default(null),
+});
+
 export type ServerEvent =
   | HelloEvent
   | { type: "pong"; t0: number; serverTime: number }
@@ -524,6 +533,8 @@ export type ServerEvent =
   | { type: "call.ring"; channelId: string; ring: CallRing | null }
   /** Só para os membros da conversa: alguém recusou ou deixou tocar até o fim. */
   | { type: "call.declined"; channelId: string; userId: string; reason: "recusou" | "nao-atendeu" }
+  /** Só para quem marcou "Vou": o evento da roda começou agora. */
+  | { type: "event.start"; rodaId: string; event: RodaEvent }
   | { type: "sound.upsert"; sound: SoundboardSound }
   | { type: "sound.remove"; soundId: string }
   /** Só para quem está naquela chamada. Vai com o som: o da mesa pessoal de alguém não está na lista dos outros. */

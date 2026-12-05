@@ -8,7 +8,7 @@
  * - com a janela minimizada ou em segundo plano, avisa conforme a preferência
  *   (todas as mensagens, só menções ou nada).
  */
-import { notificationBody, type CallRing, type Message, type NotifyPref, type VoiceMember } from "@resenha/shared";
+import { notificationBody, type CallRing, type Message, type NotifyPref, type RodaEvent, type VoiceMember } from "@resenha/shared";
 import { api } from "./api.ts";
 import { conversationTitle, displayNameOf, isSilenced, mentionsMe, notifyLevel, useApp, windowFocused } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
@@ -43,6 +43,33 @@ export function setNotifyNavigator(fn: ((path: string) => void) | null) {
 /** Toque numa notificação do app Android: abre o canal sem recarregar a página. */
 export function openPath(path: string) {
   navigate?.(path);
+}
+
+/**
+ * Começou o evento da roda em que você disse "Vou": som e aviso na tela; com a janela escondida, também a
+ * notificação do Windows (clicar leva à sala do evento ou à roda). Silenciar a roda não cala: você pediu.
+ */
+export function onEventStart(rodaId: string, event: RodaEvent): void {
+  const roda = useApp.getState().rodas[rodaId];
+  const path = event.channelId ? `/c/${event.channelId}` : `/r/${rodaId}`;
+  playSound("message");
+  toast.info(`Começou: ${event.title}${roda ? ` (${roda.name})` : ""}`);
+  if (windowFocused() || notifyPermission() !== "granted") return;
+  try {
+    const n = new Notification(`Começou: ${event.title}`, {
+      body: event.description || (roda ? `Evento da roda ${roda.name}` : ""),
+      icon: roda?.iconUrl ?? "/icon-192.png",
+      tag: `evento-${event.id}`,
+      silent: true,
+    });
+    n.onclick = () => {
+      focusApp();
+      navigate?.(path);
+      n.close();
+    };
+  } catch {
+    // sem notificação via página neste navegador: o som e o aviso na tela já avisaram
+  }
 }
 
 const open = new Set<Notification>();

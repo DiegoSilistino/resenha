@@ -204,6 +204,11 @@ export const api = {
     return request<{ roda: Roda }>("POST", `/api/rodas/${id}/emojis?name=${encodeURIComponent(name)}`, form);
   },
   removeRodaEmoji: (id: string, emojiId: string) => request<{ roda: Roda }>("DELETE", `/api/rodas/${id}/emojis/${emojiId}`),
+  createEvent: (id: string, b: { title: string; description: string; startsAt: number; channelId: string | null }) =>
+    request<{ roda: Roda }>("POST", `/api/rodas/${id}/events`, b),
+  deleteEvent: (id: string, eventId: string) => request<{ roda: Roda }>("DELETE", `/api/rodas/${id}/events/${eventId}`),
+  setEventGoing: (id: string, eventId: string, going: boolean) =>
+    request<{ roda: Roda }>(going ? "PUT" : "DELETE", `/api/rodas/${id}/events/${eventId}/going`),
   deleteRoda: (id: string) => request<void>("DELETE", `/api/rodas/${id}`),
   joinRoda: (id: string) => request<void>("POST", `/api/rodas/${id}/join`),
   leaveRoda: (id: string) => request<void>("DELETE", `/api/rodas/${id}/members/me`),
