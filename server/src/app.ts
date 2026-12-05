@@ -22,6 +22,8 @@ import { registerSocialRoutes } from "./routes/social.ts";
 import { registerRodaRoutes } from "./routes/rodas.ts";
 import { registerBackupRoutes } from "./routes/backup.ts";
 import { registerGifRoutes } from "./routes/gifs.ts";
+import { registerLinkRoutes } from "./routes/links.ts";
+import { LinkPreviewService, safeFetch, type LinkFetcher } from "./links/preview.ts";
 import { registerDiagnosticsRoutes } from "./routes/diagnostics.ts";
 import { registerSearchRoutes } from "./routes/search.ts";
 import { registerSoundRoutes } from "./routes/sounds.ts";
@@ -55,6 +57,8 @@ export interface AppDeps {
   fetchTitle?: TitleFetcher;
   /** fetch usado para falar com o GIPHY (substituível em testes). */
   gifFetch?: typeof fetch;
+  /** Busca das páginas e imagens da prévia de links (nos testes, uma de mentira; sem ela, a de verdade). */
+  linkFetch?: LinkFetcher;
   /** Envio de e-mail (nos testes, um que só guarda as mensagens); sem ele, vem do SMTP do .env. */
   mailer?: Mailer | null;
   /** Push do app Android (nos testes, um que só guarda); sem ele, vem do FCM_SERVICE_ACCOUNT do .env. */
@@ -82,6 +86,8 @@ export interface AppContext {
   mailer: Mailer | null;
   /** null sem a chave do Firebase: o app Android só avisa com ele aberto. */
   push: PushService | null;
+  /** Prévia dos links do chat. */
+  links: LinkPreviewService;
 }
 
 export const requireUser = async (req: FastifyRequest) => {
@@ -126,6 +132,7 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; c
       return [];
     }
   };
+  const fetchTitle = deps.fetchTitle ?? createOEmbedFetcher();
   const ctx: AppContext = {
     config,
     store,
@@ -133,9 +140,10 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; c
     voice,
     ringer,
     build: webBuild(config.webDist),
-    watch: Object.assign(new WatchService(hub, deps.fetchTitle ?? createOEmbedFetcher()), {
+    watch: Object.assign(new WatchService(hub, fetchTitle), {
       audienceOf,
     }),
+    links: new LinkPreviewService(deps.linkFetch ?? safeFetch, fetchTitle),
     gateway: deps.voiceGateway ?? new LiveKitGateway(config.livekit),
     uploads: new UploadStorage(config.uploadsDir),
     avatars: new UploadStorage(config.avatarsDir),
@@ -227,6 +235,7 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; c
   registerAvatarRoutes(app, ctx);
   registerBackupRoutes(app, ctx);
   registerGifRoutes(app, ctx);
+  registerLinkRoutes(app, ctx);
   registerDiagnosticsRoutes(app, ctx);
   registerSearchRoutes(app, ctx);
   registerSoundRoutes(app, ctx);

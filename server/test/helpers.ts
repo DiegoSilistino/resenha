@@ -13,6 +13,7 @@ import type { TitleFetcher, TitleLookup } from "../src/watch/oembed.ts";
 import { newInviteCode } from "../src/routes/admin.ts";
 import type { Mailer } from "../src/mail.ts";
 import type { PushSender } from "../src/push/fcm.ts";
+import type { LinkFetcher } from "../src/links/preview.ts";
 
 export class FakeGateway implements VoiceGateway {
   kicked: { userId: string; channelId: string }[] = [];
@@ -41,7 +42,7 @@ export interface TestApp {
 }
 
 export async function createTestApp(
-  opts: { gifFetch?: typeof fetch; webDist?: string; mailer?: Mailer; pushSender?: PushSender } = {},
+  opts: { gifFetch?: typeof fetch; webDist?: string; mailer?: Mailer; pushSender?: PushSender; linkFetch?: LinkFetcher } = {},
 ): Promise<TestApp> {
   const dataDir = mkdtempSync(path.join(tmpdir(), "resenha-test-"));
   const config = loadConfig({
@@ -63,6 +64,8 @@ export async function createTestApp(
     ...(opts.gifFetch ? { gifFetch: opts.gifFetch } : {}),
     ...(opts.mailer ? { mailer: opts.mailer } : {}),
     ...(opts.pushSender ? { pushSender: opts.pushSender } : {}),
+    // nenhum teste sai para a internet: sem uma busca de mentira, a prévia de links não acha nada
+    linkFetch: opts.linkFetch ?? (async () => null),
   });
   const { adminInviteUrl } = bootstrap(ctx);
   return {

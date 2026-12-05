@@ -208,6 +208,18 @@ export interface MessageReference {
   attachmentCount: number;
 }
 
+/** Prévia de um link no chat, como no Discord: nome do site, título, resumo e imagem. */
+export interface LinkPreview {
+  url: string;
+  siteName: string | null;
+  title: string | null;
+  description: string | null;
+  /** Imagem (a do YouTube vem direto; as outras passam pelo servidor). null = sem imagem. */
+  image: string | null;
+  /** Vídeo do YouTube: toca dentro da conversa. */
+  youtubeId: string | null;
+}
+
 /** Um GIF para escolher e mandar. */
 export interface GifResult {
   id: string;

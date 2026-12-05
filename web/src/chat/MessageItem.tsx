@@ -18,7 +18,8 @@ import { InviteCard } from "./InviteCard.tsx";
 import { AudioAttachment, ImageAttachment } from "./Media.tsx";
 import { emojiName, QUICK_REACTIONS } from "./emojis.ts";
 import { renderMessage, youTubeLinks } from "./markdown.tsx";
-import { gifFromMessage, inviteCodes, parseGifMessage, plainText } from "./plain.ts";
+import { LinkPreviewCard } from "./LinkPreview.tsx";
+import { gifFromMessage, inviteCodes, parseGifMessage, plainText, previewLinks } from "./plain.ts";
 import { ReactionBar, toggleReaction } from "./Reactions.tsx";
 import { stickerFromMessage, toggleStickerFavorite, type Sticker } from "./stickers.ts";
 
@@ -48,6 +49,7 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
   const gif = parseGifMessage(message.content);
   const sticker = gif ? undefined : stickerFromMessage(message.content);
   const invites = gif ? [] : inviteCodes(message.content);
+  const links = gif || sticker ? [] : previewLinks(message.content);
   const openAuthor = () => author && !author.removed && useUi.getState().openProfile(author.id);
 
   async function remove() {
@@ -128,6 +130,7 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
           )
         )}
         {!editing && invites.map((code) => <InviteCard key={code} code={code} />)}
+        {!editing && links.map((url) => <LinkPreviewCard key={url} url={url} />)}
         {message.attachments.length > 0 && (
           <div className="attachments">
             {message.attachments.map((a) => (

@@ -12,6 +12,7 @@ import type {
   GifResult,
   Invite,
   InviteInfo,
+  LinkPreview,
   Me,
   Message,
   NotifyLevel,
@@ -98,6 +99,8 @@ export const api = {
   sendFeedback: (message: string) =>
     request<void>("POST", "/api/client-errors", { kind: "feedback", message, context: { pagina: location.pathname.slice(0, 80) } }),
   inviteInfo: (code: string) => request<InviteInfo>("GET", `/api/invites/${encodeURIComponent(code)}`),
+  linkPreview: (url: string) =>
+    request<{ preview: LinkPreview | null }>("GET", `/api/link-preview?url=${encodeURIComponent(url)}`),
   /** `emailPending`: chegou um código no e-mail informado (o próximo passo é confirmar, ou pular). */
   register: (b: { code?: string; username: string; displayName: string; password: string; email?: string }) =>
     request<{ me: Me; emailPending: boolean }>("POST", "/api/auth/register", b),

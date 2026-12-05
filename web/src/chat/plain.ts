@@ -19,6 +19,22 @@ export function gifFromMessage(content: string): GifResult | null {
   return { id, title: "GIF", previewUrl: gif.src, mp4Url: gif.src, imageUrl: `${base}200.webp`, width: gif.width, height: gif.height };
 }
 
+/**
+ * Links que ganham prévia (sem repetir, no máximo 3): fora de código e de spoiler, e sem os do próprio
+ * site (convite já tem cartão próprio). O padrão é o mesmo que vira link no texto.
+ */
+export function previewLinks(content: string, origin = location.origin): string[] {
+  const visible = content.replace(/```[\s\S]*?```|`[^`\n]+`|\|\|[^|\n]+?\|\|/g, " ");
+  const urls = (visible.match(/https?:\/\/[^\s<]+[^\s<.,:;"')\]!?]/gi) ?? []).filter((url) => {
+    try {
+      return new URL(url).origin !== origin;
+    } catch {
+      return false;
+    }
+  });
+  return [...new Set(urls)].slice(0, 3);
+}
+
 /** Códigos dos links de convite de roda deste servidor numa mensagem (sem repetir, no máximo 3). */
 export function inviteCodes(content: string, origin = location.origin): string[] {
   const escaped = origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

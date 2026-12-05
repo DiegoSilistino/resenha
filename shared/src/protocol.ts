@@ -437,6 +437,10 @@ export const soundMeta = z.object({
   emoji: z.string().max(32).refine(isSingleEmoji, "Escolha um emoji").default("🔊"),
 });
 
+export const linkPreviewQuery = z.object({ url: z.string().trim().min(1).max(2_000) });
+/** Imagem da prévia pelo servidor: o endereço e a assinatura que o próprio servidor deu. */
+export const linkImageQuery = z.object({ u: z.string().min(1).max(4_000), s: z.string().min(1).max(100) });
+
 export const gifSearchQuery = z.object({
   q: z.string().trim().max(50).default(""),
   offset: z.coerce.number().int().min(0).max(4_999).default(0),
