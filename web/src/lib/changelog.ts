@@ -13,6 +13,10 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 2, // 2026-12-05
+    melhorias: ["Fechou esta tela sem ler? Dá para rever em Configurações > Conta > O que mudou."],
+  },
+  {
     id: 1, // 2026-12-05
     novidades: [
       "Esta tela: depois de cada atualização aparece aqui o que mudou desde a sua última visita.",

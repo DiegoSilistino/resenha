@@ -9,6 +9,11 @@ const SECTIONS = [
   { key: "correcoes", label: "Correções", Icon: Wrench },
 ] as const;
 
+/** Rever a tela (Configurações > Conta): mostra as últimas 3 atualizações juntas. */
+export function reopenWhatsNew() {
+  useSettings.getState().set({ changelogSeenId: Math.max(0, LATEST_RELEASE - 3) });
+}
+
 /** Depois de uma atualização, mostra uma vez o que mudou desde a última visita neste aparelho. */
 export function WhatsNew() {
   const seen = useSettings((s) => s.changelogSeenId);

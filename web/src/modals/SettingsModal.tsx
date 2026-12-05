@@ -28,6 +28,7 @@ import { AvatarEditor } from "./AvatarEditor.tsx";
 import { MicSensitivity } from "./MicSensitivity.tsx";
 import { ProfileCardView } from "./ProfileCard.tsx";
 import { ShopTab } from "./ShopTab.tsx";
+import { reopenWhatsNew } from "./WhatsNew.tsx";
 import { AccountSecurity } from "./AccountSecurity.tsx";
 import { Link } from "react-router";
 import comemorando from "../assets/mascote/comemorando.webp";
@@ -838,6 +839,17 @@ function AccountTab() {
       <p className="small-note muted">
         Versão do site: {loadedBuildId() ?? "desenvolvimento"} ·{" "}
         {appVersion && <>Versão do app: {appVersion} · </>}
+        <button
+          type="button"
+          className="link-btn"
+          onClick={() => {
+            useUi.getState().setSettingsOpen(false);
+            reopenWhatsNew();
+          }}
+        >
+          O que mudou
+        </button>{" "}
+        ·{" "}
         <Link to="/termos" onClick={() => useUi.getState().setSettingsOpen(false)}>
           Termos e privacidade
         </Link>
