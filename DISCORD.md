@@ -30,8 +30,8 @@ Já existe no Resenha e ficou de fora da lista: privado, grupos, amigos, cargos,
 
 ## Voz
 
-- [ ] Moderador mutar ou ensurdecer alguém na chamada, mover a pessoa para outra sala ou tirar ela de lá
-- [ ] Limite de pessoas por sala
+- [x] Moderador mutar ou ensurdecer alguém na chamada, mover a pessoa para outra sala ou tirar ela de lá: quem pode expulsar da roda, no painel de volume do quadradinho ou no "…" da pessoa na lateral. O microfone travado vale na roda toda até liberarem (o LiveKit recusa); o som travado é o app que corta. Fica na memória do servidor: reiniciar libera
+- [x] Limite de pessoas por sala (Ajustes > Salas, número ao lado da sala de voz; quem modera entra mesmo cheia)
 - [ ] Desfoque ou fundo virtual na câmera
 - [x] "Jogando X" automático pelo app do Windows: "🎮 Fortnite" embaixo do nome (Configurações → Windows liga e desliga). Jogo fora da lista em `web/src/lib/games.ts` só aparece se for aberto pela Steam
 

@@ -103,6 +103,8 @@ export interface Channel {
   roleIds?: string[];
   /** Categoria da sala na roda (sem o campo, fica solta). */
   categoryId?: string;
+  /** Sala de voz: no máximo tantas pessoas na chamada (sem o campo, sem limite). */
+  userLimit?: number;
 }
 
 /** O que cada cargo pode fazer numa roda. */
@@ -328,6 +330,10 @@ export interface VoiceMember {
   streaming: boolean;
   video: boolean;
   joinedAt: number;
+  /** A moderação da roda desligou o microfone (a pessoa não consegue religar até liberarem). */
+  serverMuted?: boolean;
+  /** A moderação da roda tirou o som (não ouve nem fala até liberarem). */
+  serverDeafened?: boolean;
 }
 
 export interface WatchItem {

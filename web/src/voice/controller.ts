@@ -90,6 +90,8 @@ export const currentRoom = (): Room | null => engine?.currentRoom() ?? null;
 export const roomParticipants = (): Participant[] => engine?.roomParticipants() ?? [];
 
 export function toggleMute() {
+  const f = engine?.forcedNow();
+  if (f?.serverMuted || f?.serverDeafened) return void toast.info("A moderação da roda travou seu microfone. Espere liberarem.");
   const v = useVoice.getState();
   // Como no Discord: ligar o microfone enquanto ensurdecido também volta a ouvir.
   if (v.deafened) {
@@ -103,6 +105,7 @@ export function toggleMute() {
 }
 
 export function toggleDeafen() {
+  if (engine?.forcedNow().serverDeafened) return void toast.info("A moderação da roda tirou seu som. Espere liberarem.");
   const was = useVoice.getState().deafened;
   useVoice.setState({ deafened: !was });
   playSound(was ? "undeafen" : "deafen");

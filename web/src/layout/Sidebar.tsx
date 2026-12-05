@@ -1,6 +1,6 @@
 import { useState, type DragEvent } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
-import { Lock, MessageSquare, MicOff, HeadphoneOff, Plus, Settings2, ShieldAlert, UserPlus, Video } from "lucide-react";
+import { Ellipsis, Lock, MessageSquare, MicOff, HeadphoneOff, Plus, Settings2, ShieldAlert, UserPlus, Video } from "lucide-react";
 import type { Channel, ChannelKind, Me, Roda, VoiceMember } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
 import { MuteButton, useMuteContextMenu } from "../components/MuteButton.tsx";
@@ -11,6 +11,7 @@ import { isRodaOwner, rodaColor, rodaPerms, useApp } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
 import { useUi } from "../state/ui.ts";
 import { joinVoice, preloadVoice, useVoice } from "../voice/controller.ts";
+import { useVoiceModTarget, VoiceModActions } from "../voice/VoiceModActions.tsx";
 
 /** Erro novo no painel do admin que ele ainda não viu. */
 export function useAdminBadge() {
@@ -287,7 +288,11 @@ function VoiceChannelItem({ channel, canEdit, drag }: { channel: Channel; canEdi
         ) : unread ? (
           <span className="unread-dot" aria-label="mensagens novas no chat" />
         ) : (
-          members.length > 0 && <span className="channel-count">{members.length}</span>
+          (members.length > 0 || channel.userLimit) && (
+            <span className="channel-count" title={channel.userLimit ? `Limite de ${channel.userLimit} pessoas` : undefined}>
+              {channel.userLimit ? `${members.length}/${channel.userLimit}` : members.length}
+            </span>
+          )
         )}
       </NavLink>
       {/* Ler o chat do canal sem entrar na chamada */}
@@ -308,7 +313,7 @@ function VoiceChannelItem({ channel, canEdit, drag }: { channel: Channel; canEdi
       {members.length > 0 && (
         <ul className="voice-members" aria-label={`Pessoas em ${channel.name}`}>
           {members.map((m) => (
-            <VoiceMemberItem key={m.userId} member={m} />
+            <VoiceMemberItem key={m.userId} member={m} channelId={channel.id} />
           ))}
         </ul>
       )}
@@ -316,9 +321,10 @@ function VoiceChannelItem({ channel, canEdit, drag }: { channel: Channel; canEdi
   );
 }
 
-function VoiceMemberItem({ member }: { member: VoiceMember }) {
+function VoiceMemberItem({ member, channelId }: { member: VoiceMember; channelId: string }) {
   const user = useApp((s) => s.users[member.userId]);
   const speaking = useVoice((s) => !!s.speaking[member.userId]);
+  const canModerate = !!useVoiceModTarget(channelId, member.userId);
   return (
     <li className="voice-member">
       <Avatar user={user} size={22} speaking={speaking} />
@@ -326,12 +332,22 @@ function VoiceMemberItem({ member }: { member: VoiceMember }) {
       <span className="voice-member-flags">
         {member.streaming && <span className="live-chip" title="Compartilhando a tela">ao vivo</span>}
         {member.video && <Video size={14} aria-label="câmera ligada" />}
-        {member.deafened ? (
-          <HeadphoneOff size={14} aria-label="ensurdecido" />
-        ) : member.muted ? (
-          <MicOff size={14} aria-label="microfone desligado" />
+        {member.serverDeafened || member.deafened ? (
+          <HeadphoneOff size={14} data-forced={member.serverDeafened || undefined} aria-label={member.serverDeafened ? "sem som pela moderação" : "ensurdecido"} />
+        ) : member.serverMuted || member.muted ? (
+          <MicOff size={14} data-forced={member.serverMuted || undefined} aria-label={member.serverMuted ? "microfone desligado pela moderação" : "microfone desligado"} />
         ) : null}
       </span>
+      {canModerate && (
+        <details className="voice-mod">
+          <summary className="icon-btn" aria-label={`Moderar ${user?.displayName ?? ""}`} title="Moderar">
+            <Ellipsis size={15} />
+          </summary>
+          <div className="voice-mod-menu">
+            <VoiceModActions channelId={channelId} userId={member.userId} />
+          </div>
+        </details>
+      )}
     </li>
   );
 }

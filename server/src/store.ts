@@ -149,6 +149,7 @@ interface ChannelRow {
   /** Sala só para alguns cargos: JSON com os ids; null = todos que veem a roda. */
   role_ids?: string | null;
   category_id?: string | null;
+  user_limit?: number | null;
 }
 
 /**
@@ -331,6 +332,7 @@ const toChannel = (r: ChannelRow): Channel => ({
   ...(r.roda_id ? { rodaId: r.roda_id } : {}),
   ...(r.role_ids ? { roleIds: JSON.parse(r.role_ids) as string[] } : {}),
   ...(r.category_id ? { categoryId: r.category_id } : {}),
+  ...(r.user_limit ? { userLimit: r.user_limit } : {}),
 });
 
 export const attachmentUrl = (id: string, filename: string) =>
@@ -728,7 +730,7 @@ export class Store {
 
   /** Salas das rodas (as conversas privadas ficam de fora); com `rodaId`, só as daquela roda. */
   listChannels(rodaId?: string): Channel[] {
-    const cols = "id, name, kind, position, conversation, roda_id, role_ids, category_id";
+    const cols = "id, name, kind, position, conversation, roda_id, role_ids, category_id, user_limit";
     const rows = rodaId
       ? this.db
           .prepare(`SELECT ${cols} FROM channels WHERE roda_id = ? ORDER BY position, created_at`)
@@ -752,7 +754,7 @@ export class Store {
   /** Sala de roda ou conversa privada (confira o acesso com canAccess antes de mostrar). */
   channelById(id: string): Channel | null {
     const r = this.db
-      .prepare("SELECT id, name, kind, position, conversation, roda_id, role_ids, category_id FROM channels WHERE id = ?")
+      .prepare("SELECT id, name, kind, position, conversation, roda_id, role_ids, category_id, user_limit FROM channels WHERE id = ?")
       .get(id) as ChannelRow | undefined;
     return r ? toChannel(r) : null;
   }
@@ -1497,9 +1499,10 @@ export class Store {
 
   updateChannel(
     id: string,
-    p: { name?: string; position?: number; roleIds?: string[] | null; categoryId?: string | null },
+    p: { name?: string; position?: number; roleIds?: string[] | null; categoryId?: string | null; userLimit?: number | null },
   ): Channel | null {
     if (p.categoryId !== undefined) this.db.prepare("UPDATE channels SET category_id = ? WHERE id = ?").run(p.categoryId, id);
+    if (p.userLimit !== undefined) this.db.prepare("UPDATE channels SET user_limit = ? WHERE id = ?").run(p.userLimit, id);
     this.db
       .prepare("UPDATE channels SET name = COALESCE(?, name), position = COALESCE(?, position) WHERE id = ?")
       .run(p.name ?? null, p.position ?? null, id);

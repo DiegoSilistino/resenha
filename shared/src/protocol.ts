@@ -201,11 +201,10 @@ export const updateChannelBody = z
     roleIds: z.array(id).max(50).nullable().optional(),
     /** Categoria da sala (null tira da categoria). */
     categoryId: id.nullable().optional(),
+    /** Sala de voz: limite de pessoas na chamada (null tira o limite). */
+    userLimit: z.number().int().min(1).max(99).nullable().optional(),
   })
-  .refine(
-    (b) => b.name !== undefined || b.position !== undefined || b.roleIds !== undefined || b.categoryId !== undefined,
-    "Nada para alterar",
-  );
+  .refine((b) => Object.values(b).some((v) => v !== undefined), "Nada para alterar");
 
 /** Nome da categoria de salas. */
 export const categoryBody = z.object({ name: z.string().trim().min(1, "Dê um nome à categoria").max(LIMITS.channelNameMax) });
@@ -280,9 +279,19 @@ export const listMessagesQuery = z.object({
 
 export const voiceTokenBody = z.object({ channelId: id });
 
+/** Moderação na chamada de uma roda: microfone, som, mover para outra sala ou desconectar. */
+export const voiceModerateBody = z.discriminatedUnion("action", [
+  z.object({ action: z.enum(["mute", "unmute", "deafen", "undeafen", "disconnect"]) }),
+  z.object({ action: z.literal("move"), channelId: id }),
+]);
+export type VoiceModerateBody = z.infer<typeof voiceModerateBody>;
+
 export interface VoiceTokenResponse {
   url: string;
   token: string;
+  /** A moderação da roda travou o microfone ou o som (o app já entra assim). */
+  serverMuted?: boolean;
+  serverDeafened?: boolean;
 }
 
 // ---------- WebSocket: cliente -> servidor ----------
@@ -526,6 +535,8 @@ export type ServerEvent =
   | { type: "message.reactions"; channelId: string; messageId: number; reactions: Reaction[] }
   | { type: "typing"; channelId: string; userId: string }
   | { type: "voice.channel"; channelId: string; members: VoiceMember[] }
+  /** Só para a própria pessoa: a moderação da roda a moveu para outra sala de voz. */
+  | { type: "voice.move"; channelId: string }
   | { type: "watch.state"; state: WatchState }
   | { type: "notice"; level: "info" | "error"; text: string }
   /** Só para a própria pessoa: moedas ou itens mudaram (`daily`: quanto veio do bônus do dia, para o app avisar). */

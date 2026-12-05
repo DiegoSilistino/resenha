@@ -20,6 +20,7 @@ import { nicknameIn, useApp } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
 import { setFocused, setWatching, toggleStreamMuted, useVoice } from "./controller.ts";
 import { SignalIcon } from "./SignalIcon.tsx";
+import { VoiceModActions } from "./VoiceModActions.tsx";
 import { PLAY_MARK_MS } from "./soundboard.ts";
 
 /** Fecha o painel ao clicar fora dele ou apertar Esc. */
@@ -136,15 +137,15 @@ export function ParticipantTile({ participant, channelId }: { participant: Parti
           {name}
           {participant.isLocal && " (você)"}
         </span>
-        {member?.deafened ? (
-          <HeadphoneOff size={14} aria-label="ensurdecido" />
-        ) : micOff ? (
-          <MicOff size={14} aria-label="microfone desligado" />
+        {member?.serverDeafened || member?.deafened ? (
+          <HeadphoneOff size={14} data-forced={member.serverDeafened || undefined} aria-label={member.serverDeafened ? "sem som pela moderação" : "ensurdecido"} />
+        ) : member?.serverMuted || micOff ? (
+          <MicOff size={14} data-forced={member?.serverMuted || undefined} aria-label={member?.serverMuted ? "microfone desligado pela moderação" : "microfone desligado"} />
         ) : null}
         <SignalIcon quality={participant.connectionQuality} ping={ping} />
       </div>
       <SoundMark userId={userId} />
-      {!participant.isLocal && <VolumeControl userId={userId} name={name} />}
+      {!participant.isLocal && <VolumeControl userId={userId} name={name} channelId={channelId} />}
     </div>
   );
 }
@@ -169,10 +170,10 @@ function SoundMark({ userId }: { userId: string }) {
   );
 }
 
-function VolumeControl({ userId, name }: { userId: string; name: string }) {
+function VolumeControl({ userId, name, channelId }: { userId: string; name: string; channelId: string }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const pop = useRef<HTMLLabelElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
   useDismiss(box, open, () => setOpen(false));
   const popStyle = usePopPosition(box, pop, open);
   const volume = useSettings((s) => s.userVolumes[userId] ?? 1);
@@ -189,19 +190,22 @@ function VolumeControl({ userId, name }: { userId: string; name: string }) {
         <SlidersHorizontal size={16} />
       </button>
       {open && (
-        <label className="volume-pop" ref={pop} style={popStyle}>
-          <span>
-            Voz de {name}: {Math.round(volume * 100)}%
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={200}
-            step={5}
-            value={Math.round(volume * 100)}
-            onChange={(e) => useSettings.getState().setUserVolume(userId, Number(e.target.value) / 100)}
-          />
-        </label>
+        <div className="volume-pop" ref={pop} style={popStyle}>
+          <label className="volume-pop-slider">
+            <span>
+              Voz de {name}: {Math.round(volume * 100)}%
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={200}
+              step={5}
+              value={Math.round(volume * 100)}
+              onChange={(e) => useSettings.getState().setUserVolume(userId, Number(e.target.value) / 100)}
+            />
+          </label>
+          <VoiceModActions channelId={channelId} userId={userId} />
+        </div>
       )}
     </div>
   );

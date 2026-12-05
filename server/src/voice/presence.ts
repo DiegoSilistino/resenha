@@ -18,6 +18,10 @@ export class VoicePresence {
   private readonly emptyListeners: ((channelId: string) => void)[] = [];
   /** Quem fica sabendo da chamada: todos (sala da roda) ou só os membros da conversa. */
   audienceOf: (channelId: string) => string[] | null = () => null;
+  /** Onde vale o que a moderação impôs: a roda da sala (trocar de sala não livra). */
+  scopeOf: (channelId: string) => string = (channelId) => channelId;
+  // shortcut: fica só na memória (reiniciar o servidor libera todo mundo); ir para o banco se virar problema
+  private readonly forced = new Map<string, Pick<VoiceMember, "serverMuted" | "serverDeafened">>();
 
   constructor(private readonly hub: Hub) {}
 
@@ -68,6 +72,20 @@ export class VoicePresence {
     this.channelChanged(entry.channelId);
   }
 
+  /** O que a moderação impôs a alguém na roda daquela sala (sem nada = livre). */
+  forcedOf(userId: string, channelId: string): Pick<VoiceMember, "serverMuted" | "serverDeafened"> {
+    return this.forced.get(`${this.scopeOf(channelId)}:${userId}`) ?? {};
+  }
+
+  setForced(userId: string, channelId: string, flags: Pick<VoiceMember, "serverMuted" | "serverDeafened">): void {
+    const key = `${this.scopeOf(channelId)}:${userId}`;
+    const next = { ...this.forced.get(key), ...flags };
+    if (next.serverMuted || next.serverDeafened) this.forced.set(key, next);
+    else this.forced.delete(key);
+    const now = this.byUser.get(userId)?.channelId;
+    if (now) this.channelChanged(now);
+  }
+
   channelOf(userId: string): string | null {
     return this.byUser.get(userId)?.channelId ?? null;
   }
@@ -85,7 +103,10 @@ export class VoicePresence {
     return [...this.byUser.values()]
       .filter((e) => e.channelId === channelId)
       .sort((a, b) => a.joinedAt - b.joinedAt)
-      .map(({ channelId: _c, connId: _k, ...m }) => m);
+      .map(({ channelId: c, connId: _k, ...m }) => {
+        const f = this.forcedOf(m.userId, c);
+        return { ...m, ...(f.serverMuted ? { serverMuted: true } : {}), ...(f.serverDeafened ? { serverDeafened: true } : {}) };
+      });
   }
 
   /** Remove todos de um canal (canal apagado). Devolve quem estava lá. */

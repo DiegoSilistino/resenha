@@ -46,6 +46,7 @@ export function registerChannelRoutes(app: FastifyInstance, ctx: AppContext) {
     if (body.categoryId && !store.rodaById(room.rodaId!)?.categories.some((c) => c.id === body.categoryId)) {
       throw badRequest("Categoria inválida");
     }
+    if (body.userLimit && room.kind !== "voice") throw badRequest("Só sala de voz tem limite de pessoas");
     const before = store.channelAudience(room.id) ?? [];
     const channel = store.updateChannel(req.params.id, body);
     if (!channel) throw notFound("Canal não encontrado");

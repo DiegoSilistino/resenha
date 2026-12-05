@@ -240,6 +240,7 @@ function VoiceRoomCard({ channel, canTalk }: { channel: Channel; canTalk: boolea
         <VoiceBars on={members.length > 0} />
         <span className="voice-card-name">{channel.name}</span>
         {live && <span className="live-chip">ao vivo</span>}
+        {channel.userLimit && <span className="mono-label" title="Limite de pessoas">{members.length}/{channel.userLimit}</span>}
       </div>
       {members.length > 0 ? (
         <ul className="voice-card-people">
@@ -248,7 +249,7 @@ function VoiceRoomCard({ channel, canTalk }: { channel: Channel; canTalk: boolea
               <Avatar user={users[m.userId]} size={28} speaking={!!speaking[m.userId]} />
               <span className="voice-card-person">{users[m.userId]?.displayName ?? "…"}</span>
               {m.streaming && <span className="flag-live">tela</span>}
-              {(m.muted || m.deafened) && <span className="mono-label">mudo</span>}
+              {(m.muted || m.deafened || m.serverMuted || m.serverDeafened) && <span className="mono-label">mudo</span>}
             </li>
           ))}
         </ul>

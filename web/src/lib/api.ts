@@ -27,6 +27,7 @@ import type {
   Role,
   SearchResult,
   SoundboardSound,
+  VoiceModerateBody,
   VoiceTokenResponse,
   AvatarPos,
   Wallet,
@@ -159,6 +160,8 @@ export const api = {
     request<void>(on ? "PUT" : "DELETE", `/api/messages/${id}/reactions/${encodeURIComponent(emoji)}`),
 
   voiceToken: (channelId: string) => request<VoiceTokenResponse>("POST", "/api/voice/token", { channelId }),
+  /** Moderação na chamada da roda: microfone, som, mover de sala ou desconectar. */
+  moderateVoice: (userId: string, body: VoiceModerateBody) => request<void>("POST", `/api/voice/members/${userId}`, body),
 
   // amigos
   /** "nick", "nick#1234" ou "@usuario". */
@@ -248,7 +251,10 @@ export const api = {
   renameCategory: (rodaId: string, categoryId: string, name: string) =>
     request<{ roda: Roda }>("PATCH", `/api/rodas/${rodaId}/categories/${categoryId}`, { name }),
   deleteCategory: (rodaId: string, categoryId: string) => request<void>("DELETE", `/api/rodas/${rodaId}/categories/${categoryId}`),
-  updateChannel: (id: string, b: { name?: string; position?: number; roleIds?: string[] | null; categoryId?: string | null }) =>
+  updateChannel: (
+    id: string,
+    b: { name?: string; position?: number; roleIds?: string[] | null; categoryId?: string | null; userLimit?: number | null },
+  ) =>
     request<{ channel: Channel }>("PATCH", `/api/channels/${id}`, b),
   deleteChannel: (id: string) => request<void>("DELETE", `/api/channels/${id}`),
 

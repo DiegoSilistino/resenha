@@ -456,6 +456,10 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE messages ADD COLUMN thread_root INTEGER REFERENCES messages(id) ON DELETE CASCADE;
   CREATE INDEX messages_thread ON messages (thread_root, id) WHERE thread_root IS NOT NULL;
   `,
+  // 28: limite de pessoas na chamada de uma sala de voz (null = sem limite).
+  `
+  ALTER TABLE channels ADD COLUMN user_limit INTEGER;
+  `,
 ];
 
 /**

@@ -3449,6 +3449,47 @@ button.pick-row {
   border: 1px solid var(--line);
   font-size: 13px;
 }
+.volume-pop-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* moderação na chamada: no painel de volume do quadradinho e no menu da lateral */
+.voice-mod-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.volume-pop .voice-mod-actions {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+/* travado pela moderação: ícone em vermelho, como no Discord */
+svg[data-forced] {
+  color: var(--danger);
+}
+.voice-mod {
+  position: relative;
+}
+.voice-mod summary {
+  list-style: none;
+  width: 26px;
+  height: 26px;
+}
+.voice-mod summary::-webkit-details-marker {
+  display: none;
+}
+.voice-mod-menu {
+  position: absolute;
+  right: 0;
+  z-index: 5;
+  width: 210px;
+  margin-top: 4px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
 
 .screen-tile {
   position: relative;
@@ -5315,6 +5356,11 @@ a.roda-card:hover {
   flex: 1;
   min-width: 0;
   padding: 6px 10px !important;
+}
+.room-limit-input {
+  width: 58px;
+  padding: 6px 8px !important;
+  text-align: center;
 }
 .composer-blocked {
   margin: 0;

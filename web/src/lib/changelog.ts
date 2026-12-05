@@ -13,6 +13,13 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 5, // 2026-12-05
+    novidades: [
+      "Moderação na chamada: quem pode expulsar da roda desliga o microfone ou tira o som de alguém, move a pessoa para outra sala ou desconecta da chamada. Fica no botão de volume do quadradinho da pessoa ou no “…” ao lado do nome dela na lateral.",
+      "Limite de pessoas na sala de voz: em Ajustes da roda > Salas, o número ao lado da sala. A lateral mostra quantos cabem (ex.: 3/5).",
+    ],
+  },
+  {
     id: 4, // 2026-12-05
     novidades: [
       "Emojis da roda: em Ajustes da roda > Emojis, quem cuida das salas sobe imagens ou GIFs; nas salas, escreva :nome: ou pegue em “Da roda” no botão de emoji. Sozinhos na mensagem, ficam grandes.",

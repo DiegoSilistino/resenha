@@ -10,9 +10,26 @@ export type VoiceHealth =
   | { ok: true }
   | { ok: false; problem: "unreachable" | "unauthorized" | "error"; detail: string };
 
+/** `screen: false` = não transmite a tela; `mic: false` = microfone travado pela moderação. */
+export interface PublishRights {
+  screen?: boolean;
+  mic?: boolean;
+}
+
+/** O que pode transmitir; undefined = tudo. */
+export function publishSources({ screen = true, mic = true }: PublishRights): TrackSource[] | undefined {
+  if (screen && mic) return undefined;
+  return [
+    TrackSource.CAMERA,
+    ...(mic ? [TrackSource.MICROPHONE] : []),
+    ...(screen ? [TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO] : []),
+  ];
+}
+
 export interface VoiceGateway {
-  /** `screen: false` = o token não deixa transmitir a tela (só microfone e câmera). */
-  createToken(user: UserRecord, channelId: string, opts?: { screen?: boolean }): Promise<string>;
+  createToken(user: UserRecord, channelId: string, opts?: PublishRights): Promise<string>;
+  /** Muda na hora o que alguém já na chamada pode transmitir (o LiveKit derruba o que deixou de poder). */
+  setRights(userId: string, channelId: string, opts: PublishRights): Promise<void>;
   /** URL que o navegador usa; sem configuração explícita, é o próprio domínio do app. */
   publicUrl(requestProtocol: string, requestHost: string): string;
   /** Tira alguém da sala (conta desativada, canal apagado). Falhas são ignoradas. */
@@ -38,7 +55,7 @@ export class LiveKitGateway implements VoiceGateway {
     });
   }
 
-  async createToken(user: UserRecord, channelId: string, opts: { screen?: boolean } = {}): Promise<string> {
+  async createToken(user: UserRecord, channelId: string, opts: PublishRights = {}): Promise<string> {
     const at = new AccessToken(this.cfg.apiKey, this.cfg.apiSecret, {
       identity: user.id,
       name: user.displayName,
@@ -53,9 +70,20 @@ export class LiveKitGateway implements VoiceGateway {
       canSubscribe: true,
       canPublishData: true,
       canUpdateOwnMetadata: false,
-      ...(opts.screen === false ? { canPublishSources: [TrackSource.MICROPHONE, TrackSource.CAMERA] } : {}),
+      ...(publishSources(opts) ? { canPublishSources: publishSources(opts) } : {}),
     });
     return at.toJwt();
+  }
+
+  async setRights(userId: string, channelId: string, opts: PublishRights): Promise<void> {
+    try {
+      // permissões vão inteiras: o que ficar de fora vira "não pode"; lista vazia = transmite tudo
+      await this.rooms.updateParticipant(roomName(channelId), userId, {
+        permission: { canPublish: true, canSubscribe: true, canPublishData: true, canPublishSources: publishSources(opts) ?? [] },
+      });
+    } catch {
+      // a pessoa saiu nesse meio-tempo: ao voltar, o token já sai com o que vale
+    }
   }
 
   publicUrl(requestProtocol: string, requestHost: string): string {

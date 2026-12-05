@@ -124,6 +124,13 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; c
     }
   };
   voice.audienceOf = audienceOf;
+  voice.scopeOf = (channelId) => {
+    try {
+      return store.channelById(channelId)?.rodaId ?? channelId;
+    } catch {
+      return channelId; // banco fechado (desligando)
+    }
+  };
   const ringer = Object.assign(new CallRinger(hub), { audienceOf });
   // rede privada: o online de cada um só chega a quem o conhece; com o banco fechado (desligando), a ninguém
   hub.presenceAudience = (userId) => {

@@ -17,12 +17,18 @@ import type { LinkFetcher } from "../src/links/preview.ts";
 
 export class FakeGateway implements VoiceGateway {
   kicked: { userId: string; channelId: string }[] = [];
+  rights: { userId: string; channelId: string; mic?: boolean }[] = [];
+  tokens: { userId: string; channelId: string; mic?: boolean }[] = [];
   health: VoiceHealth = { ok: true };
   async check() {
     return this.health;
   }
-  async createToken(user: { id: string }, channelId: string) {
+  async createToken(user: { id: string }, channelId: string, opts: { mic?: boolean } = {}) {
+    this.tokens.push({ userId: user.id, channelId, mic: opts.mic });
     return `token:${user.id}:${channelId}`;
+  }
+  async setRights(userId: string, channelId: string, opts: { mic?: boolean }) {
+    this.rights.push({ userId, channelId, mic: opts.mic });
   }
   publicUrl(protocol: string, host: string) {
     return `${protocol === "https" ? "wss" : "ws"}://${host}`;

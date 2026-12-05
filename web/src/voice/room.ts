@@ -19,7 +19,7 @@ import {
   Track,
   VideoPresets,
 } from "livekit-client";
-import { CAPTIONS_TOPIC } from "@resenha/shared";
+import { CAPTIONS_TOPIC, type VoiceMember } from "@resenha/shared";
 import { api, ApiError } from "../lib/api.ts";
 import { desktop } from "../lib/desktop.ts";
 import { realtime } from "../lib/realtime.ts";
@@ -30,6 +30,8 @@ import { toast } from "../state/toasts.ts";
 import { SpeechCaptioner, type CaptionChunk } from "./speech.ts";
 import { screenQuality, screenShareErrorAdvice, screenShareOptions, type ScreenQualityId } from "./screenQuality.ts";
 import { useUi } from "../state/ui.ts";
+import { useApp } from "../state/app.ts";
+import { openPath } from "../lib/notify.ts";
 import { micChainConfig, micOptions } from "./controller.ts";
 import { currentMicLevel, MicProcessor } from "./gate/processor.ts";
 import { MicSilenceWatch } from "./micSilence.ts";
@@ -116,6 +118,7 @@ export async function joinVoice(channelId: string): Promise<void> {
 
     established.add(r);
     setV({ status: "connected", audioBlocked: !r.canPlaybackAudio });
+    applyForced(credentials); // o token já veio sem microfone: entra mudo, sem tentar abrir
     startPing(r);
     playSound("join");
     realtime.send({ type: "voice.join", channelId });
@@ -181,6 +184,7 @@ export async function leaveVoice({ sound = true }: { sound?: boolean } = {}): Pr
 }
 
 function resetCallState() {
+  forced = {};
   useUi.getState().setShareDialogOpen(false);
   stopPing();
   if (micSilenceTimer) clearInterval(micSilenceTimer);
@@ -749,6 +753,46 @@ realtime.onHello(() => {
   if (v.status !== "idle" && v.channelId && room) {
     realtime.send({ type: "voice.join", channelId: v.channelId });
     syncFlags();
+  }
+});
+
+// ---------------------------------------------------------------- moderação da roda
+
+type Forced = Pick<VoiceMember, "serverMuted" | "serverDeafened">;
+let forced: Forced = {};
+
+/** O que a moderação da roda travou em você nesta chamada. */
+export const forcedNow = (): Forced => forced;
+
+/** Segue o que a moderação travou e avisa. Liberar não religa nada sozinho: você liga quando quiser. */
+function applyForced(next: Forced): boolean {
+  const was = forced;
+  forced = { serverMuted: !!next.serverMuted, serverDeafened: !!next.serverDeafened };
+  if (forced.serverMuted === !!was.serverMuted && forced.serverDeafened === !!was.serverDeafened) return false;
+  if (forced.serverDeafened && !was.serverDeafened) {
+    setV({ deafened: true });
+    toast.info("A moderação da roda tirou seu som: você não ouve nem fala até liberarem.");
+  } else if (forced.serverMuted && !was.serverMuted) {
+    setV({ muted: true });
+    toast.info("A moderação da roda desligou seu microfone até liberarem.");
+  } else if (!forced.serverMuted && !forced.serverDeafened) {
+    toast.info("A moderação liberou você. Ligue o microfone e o som quando quiser.");
+  }
+  return true;
+}
+
+realtime.onEvent((e) => {
+  const v = useVoice.getState();
+  if (v.status === "idle" || !v.channelId) return;
+  if (e.type === "voice.channel" && e.channelId === v.channelId) {
+    const me = useApp.getState().me;
+    const mine = me ? e.members.find((m) => m.userId === me.id) : undefined;
+    if (mine && applyForced(mine)) afterLocalAudioChange();
+  } else if (e.type === "voice.move" && e.channelId !== v.channelId) {
+    const name = useApp.getState().channels.find((c) => c.id === e.channelId)?.name;
+    toast.info(`A moderação moveu você para ${name ?? "outra sala"}.`);
+    if (location.pathname === `/c/${v.channelId}`) openPath(`/c/${e.channelId}`); // estava olhando a sala antiga
+    void joinVoice(e.channelId);
   }
 });
 

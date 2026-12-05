@@ -616,6 +616,7 @@ function RoomsTab({ roda }: { roda: Roda }) {
                 {c.kind === "text" ? "#" : "♪"}
               </span>
               <RoomName id={c.id} name={c.name} />
+              {c.kind === "voice" && <RoomLimit id={c.id} limit={c.userLimit} />}
               <RoomAccess channel={c} roda={roda} />
               {(roda.categories?.length ?? 0) > 0 && (
                 <select
@@ -760,6 +761,32 @@ function RoomAccess({ channel, roda }: { channel: Channel; roda: Roda }) {
         ))}
       </div>
     </details>
+  );
+}
+
+/** Limite de pessoas na chamada da sala de voz (vazio = sem limite): salva ao sair do campo ou com Enter. */
+function RoomLimit({ id, limit }: { id: string; limit?: number }) {
+  const [value, setValue] = useState(limit ? String(limit) : "");
+  const save = () => {
+    const next = Math.min(99, Math.max(0, Math.round(Number(value) || 0))) || null;
+    setValue(next ? String(next) : "");
+    if (next !== (limit ?? null)) void run(() => api.updateChannel(id, { userLimit: next }));
+  };
+  return (
+    <input
+      className="room-limit-input"
+      type="number"
+      inputMode="numeric"
+      min={1}
+      max={99}
+      value={value}
+      placeholder="∞"
+      aria-label="Limite de pessoas na chamada (vazio = sem limite)"
+      title="Limite de pessoas na chamada (vazio = sem limite)"
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+    />
   );
 }
 
