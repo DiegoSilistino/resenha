@@ -16,6 +16,7 @@ import { formatFull } from "../lib/format.ts";
 import { Avatar } from "../components/Avatar.tsx";
 import { BannerEditor, BannerPicker, type BannerPos, type PendingBanner } from "../components/Banner.tsx";
 import { AvatarEditor } from "./AvatarEditor.tsx";
+import { EmojisTab } from "./RodaEmojisTab.tsx";
 import { Modal } from "../components/Modal.tsx";
 import { Nick } from "../components/Nick.tsx";
 import { api } from "../lib/api.ts";
@@ -66,6 +67,7 @@ export function RodaSettingsModal() {
     { id: "membros", label: "Membros", show: owner || perms.has("expulsar") },
     { id: "convites", label: "Convites", show: perms.has("convidar"), badge: roda.requests.length },
     { id: "salas", label: "Salas", show: perms.has("salas") },
+    { id: "emojis", label: "Emojis", show: perms.has("salas") },
   ];
   const visible = tabs.filter((t) => t.show);
   const current = visible.some((t) => t.id === tab) ? tab : visible[0]?.id;
@@ -86,6 +88,7 @@ export function RodaSettingsModal() {
         {current === "membros" && <MembersTab roda={roda} canSetRole={owner} canKick={perms.has("expulsar")} />}
         {current === "convites" && <InvitesTab roda={roda} />}
         {current === "salas" && <RoomsTab roda={roda} />}
+        {current === "emojis" && <EmojisTab roda={roda} />}
         {!current && <p className="muted">Seu cargo não mexe nos ajustes desta roda.</p>}
       </div>
     </Modal>

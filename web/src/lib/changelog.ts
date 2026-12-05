@@ -15,6 +15,7 @@ export const CHANGELOG: Release[] = [
   {
     id: 4, // 2026-12-05
     novidades: [
+      "Emojis da roda: em Ajustes da roda > Emojis, quem cuida das salas sobe imagens ou GIFs; nas salas, escreva :nome: ou pegue em “Da roda” no botão de emoji. Sozinhos na mensagem, ficam grandes.",
       "Encaminhar mensagem (a seta ao passar o mouse) para outra conversa ou sala, com foto, vídeo e áudio. Aparece “Encaminhada” e não diz de onde veio.",
       "Banir da roda: a pessoa sai e não volta nem por convite, até alguém desbanir (Ajustes da roda > Membros).",
       "Castigo: por 5 minutos até 1 semana a pessoa só lê a roda, sem escrever nem entrar na chamada.",

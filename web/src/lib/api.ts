@@ -198,6 +198,12 @@ export const api = {
     return request<{ roda: Roda }>("POST", `/api/rodas/${id}/icon`, form);
   },
   removeRodaIcon: (id: string) => request<{ roda: Roda }>("DELETE", `/api/rodas/${id}/icon`),
+  addRodaEmoji: (id: string, name: string, image: File) => {
+    const form = new FormData();
+    form.append("file", image, image.name);
+    return request<{ roda: Roda }>("POST", `/api/rodas/${id}/emojis?name=${encodeURIComponent(name)}`, form);
+  },
+  removeRodaEmoji: (id: string, emojiId: string) => request<{ roda: Roda }>("DELETE", `/api/rodas/${id}/emojis/${emojiId}`),
   deleteRoda: (id: string) => request<void>("DELETE", `/api/rodas/${id}`),
   joinRoda: (id: string) => request<void>("POST", `/api/rodas/${id}/join`),
   leaveRoda: (id: string) => request<void>("DELETE", `/api/rodas/${id}/members/me`),

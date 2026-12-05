@@ -607,6 +607,12 @@ export function conversationChannel(c: Conversation, users: Record<string, Publi
 /** Cor da roda (faixa, ícone) a partir do matiz. */
 export const rodaColor = (hue: number) => `oklch(0.8 0.13 ${hue})`;
 
+/** Emojis próprios da roda da sala (conversas não têm). */
+export const rodaEmojisOf = (s: Pick<AppState, "channels" | "rodas">, channelId: string) => {
+  const rodaId = s.channels.find((c) => c.id === channelId)?.rodaId;
+  return rodaId ? s.rodas[rodaId]?.emojis : undefined;
+};
+
 /** O cargo de alguém na roda. */
 export const roleOf = (roda: Roda, userId: string) => roda.roles.find((r) => r.id === roda.members[userId]);
 

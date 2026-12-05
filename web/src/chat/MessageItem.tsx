@@ -7,7 +7,7 @@ import { ReportDialog } from "../components/ReportDialog.tsx";
 import { api } from "../lib/api.ts";
 import { formatBytes, formatFull, formatTime } from "../lib/format.ts";
 import { realtime } from "../lib/realtime.ts";
-import { canMentionAll, displayNameOf, mentionsMe, useApp, useCanPin } from "../state/app.ts";
+import { canMentionAll, displayNameOf, mentionsMe, rodaEmojisOf, useApp, useCanPin } from "../state/app.ts";
 import { EVERYONE } from "./mentions.ts";
 import { toggleGifFavorite, useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
@@ -18,7 +18,7 @@ import { ForwardDialog } from "./ForwardDialog.tsx";
 import { InviteCard } from "./InviteCard.tsx";
 import { AudioAttachment, ImageAttachment } from "./Media.tsx";
 import { emojiName, QUICK_REACTIONS } from "./emojis.ts";
-import { renderMessage, youTubeLinks } from "./markdown.tsx";
+import { emojiOnly, renderMessage, youTubeLinks } from "./markdown.tsx";
 import { LinkPreviewCard } from "./LinkPreview.tsx";
 import { PollView } from "./PollView.tsx";
 import { gifFromMessage, inviteCodes, parseGifMessage, plainText, previewLinks } from "./plain.ts";
@@ -49,6 +49,8 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
   const canPin = useCanPin(message.channelId);
   const knownUser = (username: string) =>
     username === EVERYONE ? everyoneCounts : Object.values(users).some((u) => u.username === username);
+  const rodaEmojis = useApp((s) => rodaEmojisOf(s, message.channelId));
+  const emojiUrl = (name: string) => rodaEmojis?.find((e) => e.name === name)?.url ?? null;
   const ytLinks = voiceChannelId ? youTubeLinks(message.content) : [];
   const gif = parseGifMessage(message.content);
   const sticker = gif ? undefined : stickerFromMessage(message.content);
@@ -141,8 +143,8 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
           <PollView message={message} poll={message.poll} />
         ) : (
           message.content && (
-            <div className="message-content">
-              {renderMessage(message.content, knownUser)}
+            <div className="message-content" data-jumbo={(!!rodaEmojis && emojiOnly(message.content, emojiUrl)) || undefined}>
+              {renderMessage(message.content, knownUser, emojiUrl)}
               {message.editedAt && (
                 <span className="message-edited" title={formatFull(message.editedAt)}>
                   {" "}

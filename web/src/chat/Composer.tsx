@@ -80,6 +80,7 @@ let pendingKey = 0;
 
 export function Composer({ channel, ref, canAttach = true }: { channel: Channel; ref: Ref<ComposerHandle>; canAttach?: boolean }) {
   const [text, setText] = useState(() => drafts.get(channel.id) ?? "");
+  const rodaEmojis = useApp((s) => (channel.rodaId ? s.rodas[channel.rodaId]?.emojis : undefined));
   const [pending, setPending] = useState<Pending[]>([]);
   const [sending, setSending] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
@@ -603,10 +604,12 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
       {picker?.kind === "emoji" && (
         <EmojiPicker
           anchor={picker.anchor}
+          custom={rodaEmojis}
           onClose={closePicker}
           onPick={(emoji) => {
             closePicker();
-            rememberEmoji(emoji);
+            // o da roda (":caramelo:") não entra nos recentes: eles também servem para reagir
+            if (!emoji.startsWith(":")) rememberEmoji(emoji);
             insertAtCursor(emoji);
           }}
         />
