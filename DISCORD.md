@@ -22,11 +22,11 @@ Já existe no Resenha e ficou de fora da lista: privado, grupos, amigos, cargos,
 
 ## Rodas e moderação
 
-- [ ] **Banir.** Hoje só dá para expulsar, e numa roda aberta a pessoa volta na hora
-- [ ] Castigo temporário (a pessoa fica sem falar por X minutos)
-- [ ] Sala visível só para um cargo (hoje as permissões valem para a roda inteira)
-- [ ] Categorias para agrupar as salas
-- [ ] Apelido diferente em cada roda
+- [x] **Banir.** Sai e não volta por roda aberta, convite nem pedido; lista de banidos com desbanir (Ajustes > Membros)
+- [x] Castigo temporário: de 5 minutos a 1 semana a pessoa só lê (sem escrever nem entrar na chamada)
+- [x] Sala visível só para um cargo (Ajustes > Salas > Quem vê; o dono e quem cuida das salas sempre veem)
+- [x] Categorias para agrupar as salas (Ajustes > Salas; a lateral e a página da roda agrupam por elas)
+- [x] Apelido diferente em cada roda (botão Apelido na página da roda)
 
 ## Voz
 
