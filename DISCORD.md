@@ -14,11 +14,11 @@ Já existe no Resenha e ficou de fora da lista: privado, grupos, amigos, cargos,
 
 ## Chat
 
-- [ ] Tópicos (conversa paralela a partir de uma mensagem)
-- [ ] Encaminhar mensagem para outra sala ou conversa
-- [ ] Emojis próprios da roda (`:caramelo:` no meio do texto). Hoje só existem figurinhas
-- [ ] Eventos marcados ("sexta 21h, filme") com aviso na hora
-- [ ] Linha "novas mensagens" marcando onde você parou de ler. Hoje só existe o botão que desce até o fim
+- [x] Tópicos (conversa paralela a partir de uma mensagem): painel ao lado da sala, só nas salas de texto das rodas; a mensagem de origem mostra quantas respostas tem
+- [x] Encaminhar mensagem para outra sala ou conversa, com os anexos; aparece "Encaminhada" sem dizer de onde veio
+- [x] Emojis próprios da roda (`:caramelo:` no meio do texto): Ajustes da roda > Emojis, até 50; seção "Da roda" no seletor. Ainda não servem para reagir
+- [x] Eventos marcados ("sexta 21h, filme") com aviso na hora para quem disse "Vou" (site, Windows e push no Android), na página da roda
+- [x] Linha "novas mensagens" marcando onde você parou de ler; se ela fica acima da tela, a sala abre nela
 
 ## Rodas e moderação
 
@@ -32,6 +32,7 @@ Já existe no Resenha e ficou de fora da lista: privado, grupos, amigos, cargos,
 
 - [ ] Moderador mutar ou ensurdecer alguém na chamada, mover a pessoa para outra sala ou tirar ela de lá
 - [ ] Limite de pessoas por sala
+- [ ] Desfoque ou fundo virtual na câmera
 - [x] "Jogando X" automático pelo app do Windows: "🎮 Fortnite" embaixo do nome (Configurações → Windows liga e desliga). Jogo fora da lista em `web/src/lib/games.ts` só aparece se for aberto pela Steam
 
 ## Não vale a pena para a turma
