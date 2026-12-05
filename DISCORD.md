@@ -10,7 +10,7 @@ Já existe no Resenha e ficou de fora da lista: privado, grupos, amigos, cargos,
 - [x] **Não lidas das rodas guardadas no servidor.** Não somem ao recarregar e acompanham do PC para o celular, com as menções. Ler em um aparelho apaga nos outros na hora (nas conversas também).
 - [x] **Prévia de links.** Título, resumo e imagem do site embaixo da mensagem (a imagem passa pelo servidor), e o YouTube toca dentro da conversa.
 - [x] **Fixar mensagens** numa sala ou conversa: alfinete no topo mostra as fixadas (até 50). Na roda fixa quem modera (expulsar) ou cuida das salas.
-- [ ] **Enquetes** ("que dia a gente joga?").
+- [x] **Enquetes** ("que dia a gente joga?"): botão de gráfico na caixa de mensagem, até 10 respostas, uma ou várias escolhas, prazo de 1 hora a 1 semana.
 
 ## Chat
 

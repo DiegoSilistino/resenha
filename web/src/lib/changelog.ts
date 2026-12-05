@@ -13,6 +13,15 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 3, // 2026-12-05
+    novidades: [
+      "Enquetes: no botão de gráfico da caixa de mensagem. Até 10 respostas, uma ou várias escolhas, e prazo de 1 hora a 1 semana; passe o mouse numa resposta para ver quem votou.",
+    ],
+    melhorias: [
+      "Linha vermelha “Novas” marcando onde você parou de ler. Se as novas não cabem na tela, a sala já abre nela.",
+    ],
+  },
+  {
     id: 2, // 2026-12-05
     melhorias: ["Fechou esta tela sem ler? Dá para rever em Configurações > Conta > O que mudou."],
   },

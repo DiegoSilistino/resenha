@@ -19,6 +19,7 @@ import { AudioAttachment, ImageAttachment } from "./Media.tsx";
 import { emojiName, QUICK_REACTIONS } from "./emojis.ts";
 import { renderMessage, youTubeLinks } from "./markdown.tsx";
 import { LinkPreviewCard } from "./LinkPreview.tsx";
+import { PollView } from "./PollView.tsx";
 import { gifFromMessage, inviteCodes, parseGifMessage, plainText, previewLinks } from "./plain.ts";
 import { ReactionBar, toggleReaction } from "./Reactions.tsx";
 import { stickerFromMessage, toggleStickerFavorite, type Sticker } from "./stickers.ts";
@@ -50,7 +51,7 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
   const gif = parseGifMessage(message.content);
   const sticker = gif ? undefined : stickerFromMessage(message.content);
   const invites = gif ? [] : inviteCodes(message.content);
-  const links = gif || sticker ? [] : previewLinks(message.content);
+  const links = gif || sticker || message.poll ? [] : previewLinks(message.content);
   const openAuthor = () => author && !author.removed && useUi.getState().openProfile(author.id);
 
   async function togglePin() {
@@ -129,6 +130,8 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
           <GifView src={gif.src} width={gif.width} height={gif.height} favorite={gifFromMessage(message.content)} />
         ) : sticker ? (
           <StickerView sticker={sticker} />
+        ) : message.poll ? (
+          <PollView message={message} poll={message.poll} />
         ) : (
           message.content && (
             <div className="message-content">
@@ -214,7 +217,7 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
               {message.pinnedAt ? <PinOff size={16} /> : <Pin size={16} />}
             </button>
           )}
-          {mine && (
+          {mine && !message.poll && (
             <button type="button" className="icon-btn" onClick={() => setEditing(true)} aria-label="Editar mensagem">
               <Pencil size={16} />
             </button>

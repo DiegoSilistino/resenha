@@ -368,6 +368,27 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE messages ADD COLUMN pinned_at INTEGER;
   CREATE INDEX messages_pinned ON messages (channel_id, pinned_at) WHERE pinned_at IS NOT NULL;
   `,
+  // 21: enquetes (a pergunta é o texto da mensagem): respostas e votos.
+  `
+  CREATE TABLE polls (
+    message_id INTEGER PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
+    multiple   INTEGER NOT NULL DEFAULT 0,
+    ends_at    INTEGER NOT NULL
+  );
+  CREATE TABLE poll_options (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id INTEGER NOT NULL REFERENCES polls(message_id) ON DELETE CASCADE,
+    position   INTEGER NOT NULL,
+    text       TEXT NOT NULL
+  );
+  CREATE INDEX poll_options_message ON poll_options (message_id, position);
+  CREATE TABLE poll_votes (
+    option_id  INTEGER NOT NULL REFERENCES poll_options(id) ON DELETE CASCADE,
+    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (option_id, user_id)
+  ) WITHOUT ROWID;
+  `,
 ];
 
 /**

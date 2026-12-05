@@ -3,6 +3,9 @@ import type { ProfileLook } from "./types.ts";
 /** Nome exibido no app. Troque aqui para renomear o produto inteiro. */
 export const APP_NAME = "Resenha";
 
+/** Durações da enquete, em horas (1 hora a 1 semana). */
+export const POLL_HOURS = [1, 4, 8, 24, 72, 168] as const;
+
 export const LIMITS = {
   usernameMin: 3,
   usernameMax: 24,
@@ -23,6 +26,10 @@ export const LIMITS = {
   reactionsPerMessage: 20,
   /** Mensagens fixadas por sala ou conversa (como no Discord). */
   pinsPerChannel: 50,
+  /** Enquete, como no Discord: tamanho da pergunta, de cada resposta e quantas respostas. */
+  pollQuestionMax: 300,
+  pollOptionMax: 55,
+  pollOptionsMax: 10,
   /** Soundboard: sons curtos, poucos e leves. */
   soundMaxBytes: 1024 * 1024,
   soundMaxSeconds: 5,

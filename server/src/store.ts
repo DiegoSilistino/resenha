@@ -28,6 +28,7 @@ import {
   type MessageReference,
   type NotifyLevel,
   type NotifyPref,
+  type Poll,
   type ProfileLook,
   type PublicUser,
   type Reaction,
@@ -1451,12 +1452,19 @@ export class Store {
     content: string;
     attachmentIds: string[];
     replyTo?: number | null;
+    /** Enquete: as respostas, se vale mais de uma e quando termina (a pergunta é o `content`). */
+    poll?: { options: string[]; multiple: boolean; endsAt: number } | null;
   }): Message | null {
     return transaction(this.db, () => {
       const res = this.db
         .prepare("INSERT INTO messages (channel_id, author_id, content, created_at, reply_to) VALUES (?, ?, ?, ?, ?)")
         .run(m.channelId, m.authorId, m.content, Date.now(), m.replyTo ?? null);
       const messageId = Number(res.lastInsertRowid);
+      if (m.poll) {
+        this.db.prepare("INSERT INTO polls (message_id, multiple, ends_at) VALUES (?, ?, ?)").run(messageId, m.poll.multiple ? 1 : 0, m.poll.endsAt);
+        const option = this.db.prepare("INSERT INTO poll_options (message_id, position, text) VALUES (?, ?, ?)");
+        m.poll.options.forEach((text, i) => option.run(messageId, i, text));
+      }
       const link = this.db.prepare(
         "UPDATE attachments SET message_id = ? WHERE id = ? AND uploader_id = ? AND message_id IS NULL",
       );
@@ -2020,6 +2028,7 @@ export class Store {
       byMessage.set(a.message_id!, list);
     }
     const reactions = this.reactionsByMessage(ids);
+    const polls = this.pollsByMessage(ids);
     const replies = this.references(rows.map((r) => r.reply_to).filter((id): id is number => id !== null));
     return rows.map((r) => ({
       id: r.id,
@@ -2032,7 +2041,63 @@ export class Store {
       reactions: reactions.get(r.id) ?? [],
       replyTo: r.reply_to === null ? null : (replies.get(r.reply_to) ?? deletedReference(r.reply_to)),
       pinnedAt: r.pinned_at ?? null,
+      poll: polls.get(r.id) ?? null,
     }));
+  }
+
+  /** Enquetes da página, com as respostas e quem votou em cada (três consultas para a página inteira). */
+  private pollsByMessage(ids: number[]): Map<number, Poll> {
+    const result = new Map<number, Poll>();
+    const rows = this.db
+      .prepare(`SELECT message_id, multiple, ends_at FROM polls WHERE message_id IN (${ids.map(() => "?").join(",")})`)
+      .all(...ids) as { message_id: number; multiple: number; ends_at: number }[];
+    if (rows.length === 0) return result;
+    const pollIds = rows.map((r) => r.message_id);
+    const marks = pollIds.map(() => "?").join(",");
+    const votes = this.db
+      .prepare(
+        `SELECT v.option_id, v.user_id FROM poll_votes v JOIN poll_options o ON o.id = v.option_id
+         WHERE o.message_id IN (${marks}) ORDER BY v.created_at`,
+      )
+      .all(...pollIds) as { option_id: number; user_id: string }[];
+    const voters = new Map<number, string[]>();
+    for (const v of votes) voters.set(v.option_id, [...(voters.get(v.option_id) ?? []), v.user_id]);
+    for (const r of rows) result.set(r.message_id, { options: [], multiple: r.multiple === 1, endsAt: Number(r.ends_at) });
+    const options = this.db
+      .prepare(`SELECT id, message_id, text FROM poll_options WHERE message_id IN (${marks}) ORDER BY position`)
+      .all(...pollIds) as { id: number; message_id: number; text: string }[];
+    for (const o of options) result.get(o.message_id)!.options.push({ id: o.id, text: o.text, voterIds: voters.get(o.id) ?? [] });
+    return result;
+  }
+
+  /**
+   * Troca o voto da pessoa pelas respostas escolhidas (vazio tira o voto). "closed": a enquete já
+   * terminou; "invalid": resposta de outra enquete ou mais de uma onde só vale uma.
+   */
+  votePoll(messageId: number, userId: string, optionIds: number[]): "ok" | "closed" | "invalid" {
+    const poll = this.db.prepare("SELECT multiple, ends_at FROM polls WHERE message_id = ?").get(messageId) as
+      | { multiple: number; ends_at: number }
+      | undefined;
+    if (!poll) return "invalid";
+    if (Number(poll.ends_at) <= Date.now()) return "closed";
+    const chosen = [...new Set(optionIds)];
+    const valid = new Set(
+      (this.db.prepare("SELECT id FROM poll_options WHERE message_id = ?").all(messageId) as { id: number }[]).map((r) => r.id),
+    );
+    if ((poll.multiple !== 1 && chosen.length > 1) || chosen.some((id) => !valid.has(id))) return "invalid";
+    transaction(this.db, () => {
+      this.db
+        .prepare("DELETE FROM poll_votes WHERE user_id = ? AND option_id IN (SELECT id FROM poll_options WHERE message_id = ?)")
+        .run(userId, messageId);
+      const vote = this.db.prepare("INSERT INTO poll_votes (option_id, user_id, created_at) VALUES (?, ?, ?)");
+      for (const id of chosen) vote.run(id, userId, Date.now());
+    });
+    return "ok";
+  }
+
+  /** Encerra a enquete agora (se já terminou, nada muda). */
+  endPoll(messageId: number): void {
+    this.db.prepare("UPDATE polls SET ends_at = MIN(ends_at, ?) WHERE message_id = ?").run(Date.now(), messageId);
   }
 
   /** Resumos das mensagens citadas em respostas (uma consulta para a página inteira). */

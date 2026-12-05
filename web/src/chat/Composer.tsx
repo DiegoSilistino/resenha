@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
-import { Mic, Paperclip, SendHorizontal, Smile, Sticker, Trash2, X } from "lucide-react";
+import { BarChart3, Mic, Paperclip, SendHorizontal, Smile, Sticker, Trash2, X } from "lucide-react";
 import { LIMITS, type Attachment, type Channel, type PublicUser } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
 import { api, uploadFile } from "../lib/api.ts";
@@ -17,6 +17,7 @@ import { EVERYONE, markMentions, mentionQuery, mentionSuggestions } from "./ment
 import { GifPicker } from "./GifPicker.tsx";
 import { parseGifMessage, parseStickerMessage, stickerMessage } from "./plain.ts";
 import { StickerPicker } from "./StickerPicker.tsx";
+import { PollCreator } from "./PollCreator.tsx";
 
 // o editor de recorte só baixa quando alguém vai criar uma figurinha
 const StickerCreator = lazyChunk(() => import("./StickerCreator.tsx").then((m) => m.StickerCreator));
@@ -90,6 +91,7 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
   const closePicker = useCallback(() => setPicker(null), []);
   /** Criando figurinha: guarda o botão para reabrir o seletor quando ela estiver pronta. */
   const [creating, setCreating] = useState<HTMLElement | null>(null);
+  const [pollOpen, setPollOpen] = useState(false);
   const gifsEnabled = useApp((s) => s.features.gifs);
   const users = useApp((s) => s.users);
 
@@ -478,6 +480,9 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
             <Paperclip size={20} />
           </button>
         )}
+        <button type="button" className="icon-btn" onClick={() => setPollOpen(true)} aria-label="Criar enquete" title="Criar enquete">
+          <BarChart3 size={20} />
+        </button>
         <input
           ref={fileInput}
           type="file"
@@ -635,6 +640,7 @@ export function Composer({ channel, ref, canAttach = true }: { channel: Channel;
           />
         </Suspense>
       )}
+      {pollOpen && <PollCreator channel={channel} onClose={() => setPollOpen(false)} />}
     </div>
   );
 }

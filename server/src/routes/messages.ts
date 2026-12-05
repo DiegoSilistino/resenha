@@ -4,6 +4,7 @@ import {
   editMessageBody,
   LIMITS,
   listMessagesQuery,
+  pollVoteBody,
   reactionEmojiSchema,
   type ServerEvent,
 } from "@resenha/shared";
@@ -68,12 +69,14 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
         }
       }
       try {
+        const { poll } = body;
         const message = store.createMessage({
           channelId: channel.id,
           authorId: currentUser(req).id,
-          content: body.content.trim(),
+          content: (poll ? poll.question : body.content).trim(),
           attachmentIds: body.attachmentIds,
           replyTo: body.replyTo ?? null,
+          poll: poll ? { options: poll.options, multiple: poll.multiple, endsAt: Date.now() + poll.hours * 3_600_000 } : null,
         });
         if (!message) throw new Error("mensagem não criada");
         publish(channel.id, { type: "message.create", message });
@@ -89,6 +92,7 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
   app.patch<{ Params: { id: string } }>("/api/messages/:id", { preHandler: requireUser }, async (req) => {
     const existing = visibleMessage(req.params.id, currentUser(req).id);
     if (existing.authorId !== currentUser(req).id) throw forbidden("Você só pode editar suas mensagens");
+    if (existing.poll) throw badRequest("Enquete não dá para editar");
     const { content } = parse(editMessageBody, req.body);
     const message = store.editMessage(existing.id, content)!;
     publish(message.channelId, { type: "message.update", message });
@@ -139,6 +143,44 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
     await uploads.remove(store.deleteMessage(existing.id));
     publish(existing.channelId, { type: "message.delete", channelId: existing.channelId, messageId: existing.id });
     return reply.status(204).send();
+  });
+
+  // ---------- enquetes ----------
+
+  /** Enquete que a pessoa vê (votar não pede mais que isso). */
+  const visiblePoll = (raw: string, userId: string) => {
+    const message = visibleMessage(raw, userId);
+    if (!message.poll) throw notFound("Enquete não encontrada");
+    return message;
+  };
+
+  app.put<{ Params: { id: string } }>(
+    "/api/messages/:id/poll/votes",
+    { preHandler: requireUser, config: rateLimited(ctx, 30, "10 seconds") },
+    async (req) => {
+      const user = currentUser(req);
+      const existing = visiblePoll(req.params.id, user.id);
+      const { optionIds } = parse(pollVoteBody, req.body);
+      const result = store.votePoll(existing.id, user.id, optionIds);
+      if (result === "closed") throw badRequest("Esta enquete já terminou");
+      if (result === "invalid") throw badRequest("Escolha inválida");
+      const message = store.messageById(existing.id)!;
+      publish(message.channelId, { type: "message.update", message });
+      return { message };
+    },
+  );
+
+  // Encerrar antes do prazo: quem criou ou quem modera a roda.
+  app.post<{ Params: { id: string } }>("/api/messages/:id/poll/end", { preHandler: requireUser }, async (req) => {
+    const user = currentUser(req);
+    const existing = visiblePoll(req.params.id, user.id);
+    if (existing.authorId !== user.id && !store.channelPerms(user, existing.channelId).has("expulsar")) {
+      throw forbidden("Só quem criou a enquete pode encerrar");
+    }
+    store.endPoll(existing.id);
+    const message = store.messageById(existing.id)!;
+    publish(message.channelId, { type: "message.update", message });
+    return { message };
   });
 
   // ---------- fixadas ----------

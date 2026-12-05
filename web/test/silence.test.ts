@@ -28,7 +28,7 @@ let nextId = 1;
 const send = (channelId: string, authorId: string, content = "oi") =>
   useApp.getState().applyEvent({
     type: "message.create",
-    message: { id: nextId++, channelId, authorId, content, createdAt: 0, editedAt: null, attachments: [], reactions: [], replyTo: null, pinnedAt: null } as Message,
+    message: { id: nextId++, channelId, authorId, content, createdAt: 0, editedAt: null, attachments: [], reactions: [], replyTo: null, pinnedAt: null, poll: null } as Message,
   });
 const pref = (targetId: string, mutedUntil: number | null, level: NotifyLevel | null = null) =>
   useApp.getState().applyEvent({ type: "notify.pref", pref: { targetId, mutedUntil, level } });

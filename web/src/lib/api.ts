@@ -13,6 +13,7 @@ import type {
   Invite,
   InviteInfo,
   LinkPreview,
+  PollInput,
   Me,
   Message,
   NotifyLevel,
@@ -144,6 +145,10 @@ export const api = {
     }),
   editMessage: (id: number, content: string) => request<{ message: Message }>("PATCH", `/api/messages/${id}`, { content }),
   deleteMessage: (id: number) => request<void>("DELETE", `/api/messages/${id}`),
+  createPoll: (channelId: string, poll: PollInput) =>
+    request<{ message: Message }>("POST", `/api/channels/${channelId}/messages`, { content: "", attachmentIds: [], poll }),
+  votePoll: (id: number, optionIds: number[]) => request<{ message: Message }>("PUT", `/api/messages/${id}/poll/votes`, { optionIds }),
+  endPoll: (id: number) => request<{ message: Message }>("POST", `/api/messages/${id}/poll/end`),
   pinMessage: (id: number) => request<{ message: Message }>("PUT", `/api/messages/${id}/pin`),
   unpinMessage: (id: number) => request<{ message: Message }>("DELETE", `/api/messages/${id}/pin`),
   listPins: (channelId: string) => request<{ messages: Message[] }>("GET", `/api/channels/${channelId}/pins`),

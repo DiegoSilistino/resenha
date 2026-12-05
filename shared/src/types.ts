@@ -198,6 +198,23 @@ export interface Message {
   replyTo: MessageReference | null;
   /** Quando foi fixada na sala ou conversa; null = não está fixada. */
   pinnedAt: number | null;
+  /** Enquete (a pergunta é o texto da mensagem); null = mensagem comum. */
+  poll: Poll | null;
+}
+
+export interface Poll {
+  options: PollOption[];
+  /** Dá para escolher mais de uma resposta. */
+  multiple: boolean;
+  /** Quando termina (ms, relógio do servidor); depois disso não se vota mais. */
+  endsAt: number;
+}
+
+export interface PollOption {
+  id: number;
+  text: string;
+  /** Quem escolheu esta resposta, na ordem dos votos. */
+  voterIds: string[];
 }
 
 export interface MessageReference {

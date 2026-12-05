@@ -4,7 +4,7 @@
  * - `ServerEvent` descreve tudo que o servidor envia pelo WebSocket.
  */
 import { z } from "zod";
-import { AVATAR_COLORS, LIMITS, MUTE_FOREVER, PROFILE_COLORS, shopItem, USERNAME_PATTERN, type ShopSlot } from "./constants.ts";
+import { AVATAR_COLORS, LIMITS, MUTE_FOREVER, POLL_HOURS, PROFILE_COLORS, shopItem, USERNAME_PATTERN, type ShopSlot } from "./constants.ts";
 import { PERMISSIONS } from "./types.ts";
 import type {
   CallRing,
@@ -204,13 +204,31 @@ export const reorderChannelsBody = z.object({
   ids: z.array(z.string()).min(1).max(1000),
 });
 
+export const pollInput = z.object({
+  question: z.string().trim().min(1, "Escreva a pergunta").max(LIMITS.pollQuestionMax),
+  options: z
+    .array(z.string().trim().min(1, "Tem resposta vazia").max(LIMITS.pollOptionMax))
+    .min(2, "Pelo menos 2 respostas")
+    .max(LIMITS.pollOptionsMax)
+    .refine((opts) => new Set(opts.map((o) => o.toLowerCase())).size === opts.length, "Tem resposta repetida"),
+  multiple: z.boolean().default(false),
+  hours: z.number().refine((h) => (POLL_HOURS as readonly number[]).includes(h), "Duração inválida"),
+});
+export type PollInput = z.input<typeof pollInput>;
+
 export const createMessageBody = z
   .object({
     content: z.string().max(LIMITS.messageMax).default(""),
     attachmentIds: z.array(id).max(LIMITS.attachmentsPerMessage).default([]),
     replyTo: z.number().int().positive().optional(),
+    /** Enquete: a pergunta vira o texto da mensagem. */
+    poll: pollInput.optional(),
   })
-  .refine((b) => b.content.trim().length > 0 || b.attachmentIds.length > 0, "Mensagem vazia");
+  .refine((b) => b.content.trim().length > 0 || b.attachmentIds.length > 0 || !!b.poll, "Mensagem vazia")
+  .refine((b) => !b.poll || b.attachmentIds.length === 0, "Enquete não leva anexo");
+
+/** Seu voto: as respostas escolhidas (vazio tira o voto). */
+export const pollVoteBody = z.object({ optionIds: z.array(z.number().int().positive()).max(LIMITS.pollOptionsMax) });
 
 export const editMessageBody = z.object({
   content: z.string().trim().min(1).max(LIMITS.messageMax),
