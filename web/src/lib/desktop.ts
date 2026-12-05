@@ -16,6 +16,10 @@ export interface DesktopBridge {
   onAppUpdateReady?(cb: (version: string) => void): () => void;
   /** Fecha, instala a versão baixada por cima (as configurações ficam) e abre de novo. */
   installAppUpdate?(): void;
+  /** Procura versão nova agora, sem esperar a checagem de hora em hora. Opcional: só o app 1.6.0 em diante tem. */
+  checkAppUpdate?(): void;
+  /** Quanto da versão nova já baixou (0–100). Devolve como parar de ouvir. */
+  onAppUpdateProgress?(cb: (percent: number) => void): () => void;
   /** O app abre junto com o Windows (escondido na bandeja)? Opcional: só o app 1.3.0 em diante tem. */
   getOpenAtLogin?(): Promise<boolean>;
   setOpenAtLogin?(on: boolean): Promise<void>;
@@ -95,6 +99,22 @@ function badgeImage(count: number): string {
 }
 
 /** Número no ícone da barra de tarefas: no app do Windows, a bolinha por cima do ícone; no site instalado, o selo do sistema. */
+/** "1.10.0" é mais nova que "1.9.2"? (números separados por ponto) */
+export function isNewerVersion(a: string, b: string): boolean {
+  const x = a.split(".").map(Number);
+  const y = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+  }
+  return false;
+}
+
+/** Versão do app que o site no ar pede (o <meta> do index.html dele); null se não der para saber. */
+export async function deployedAppVersion(): Promise<string | null> {
+  const html = await (await fetch("/", { cache: "no-store" })).text();
+  return /<meta name="resenha-app" content="([\d.]+)"/.exec(html)?.[1] ?? null;
+}
+
 export function setTaskbarBadge(count: number): void {
   if (desktop?.setBadge) desktop.setBadge(count, count > 0 ? badgeImage(count) : null);
   else if (typeof navigator !== "undefined") navigator.setAppBadge?.(count).catch(() => undefined);

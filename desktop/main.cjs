@@ -334,17 +334,25 @@ function setupUpdates() {
   } catch {
     return;
   }
+  let downloading = false;
+  autoUpdater.on("update-available", () => (downloading = true));
+  autoUpdater.on("download-progress", (p) => win?.webContents.send("update:progress", Math.round(p.percent)));
   autoUpdater.on("update-downloaded", (info) => {
+    downloading = false;
     updateReady = info.version;
     win?.webContents.send("update:ready", updateReady);
   });
-  autoUpdater.on("error", () => undefined); // sem internet ou GitHub fora do ar: tenta de novo na próxima hora
-  const check = () => void autoUpdater.checkForUpdates().catch(() => undefined);
+  autoUpdater.on("error", () => (downloading = false)); // sem internet ou GitHub fora do ar: tenta de novo depois
+  // baixando ou já baixada: procurar de novo só começaria outro download
+  const check = () => void (!downloading && !updateReady && autoUpdater.checkForUpdates().catch(() => undefined));
   check();
   setInterval(check, 60 * 60 * 1000);
+  // o site novo pede uma versão do app mais nova que esta: procura na hora, sem esperar a próxima hora
+  ipcMain.on("update:check", (e) => fromSite(e.senderFrame?.url) && check());
   ipcMain.on("update:install", (e) => {
-    // silencioso e abrindo de novo no fim; o before-quit libera o fechamento da janela
-    if (fromSite(e.senderFrame?.url) && updateReady) autoUpdater.quitAndInstall(true, true);
+    // com a janelinha de progresso do instalador (senão o app some por vários segundos) e abrindo de novo no fim;
+    // o before-quit libera o fechamento da janela
+    if (fromSite(e.senderFrame?.url) && updateReady) autoUpdater.quitAndInstall(false, true);
   });
 }
 

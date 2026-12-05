@@ -20,6 +20,12 @@ contextBridge.exposeInMainWorld("resenhaDesktop", {
     return () => ipcRenderer.removeListener("update:ready", listener);
   },
   installAppUpdate: () => ipcRenderer.send("update:install"),
+  checkAppUpdate: () => ipcRenderer.send("update:check"),
+  onAppUpdateProgress: (cb) => {
+    const listener = (_event, percent) => cb(Number(percent) || 0);
+    ipcRenderer.on("update:progress", listener);
+    return () => ipcRenderer.removeListener("update:progress", listener);
+  },
   getOpenAtLogin: () => ipcRenderer.invoke("login:get"),
   setOpenAtLogin: (on) => ipcRenderer.invoke("login:set", !!on),
   // só a tela de primeira configuração usa

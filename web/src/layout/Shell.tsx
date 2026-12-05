@@ -4,7 +4,7 @@ import { BellRing, RefreshCw, X } from "lucide-react";
 import { hasUnsentDraft } from "../chat/Composer.tsx";
 import { useVoice } from "../voice/state.ts";
 import { lazyChunk } from "../lib/chunks.ts";
-import { desktop, setTaskbarBadge } from "../lib/desktop.ts";
+import { deployedAppVersion, desktop, isNewerVersion, setTaskbarBadge } from "../lib/desktop.ts";
 import { notifyPermission, requestNotifyPermission, setNotifyNavigator } from "../lib/notify.ts";
 import { pingTotal, unreadTotal, useApp } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
@@ -137,11 +137,13 @@ export function Shell() {
 /**
  * Saiu atualização (deploy): vale para o site e para o app, que abre o mesmo site. Botão para atualizar
  * na hora; e, se a janela estiver escondida (bandeja, outra aba), sem chamada e sem texto por enviar,
- * recarrega sozinho para ninguém ficar na versão velha.
+ * recarrega sozinho para ninguém ficar na versão velha. Se o deploy trouxe app novo, o app baixa antes
+ * e um clique só atualiza os dois.
  */
 function UpdateBanner() {
   const update = useApp((s) => s.updateAvailable);
   const inCall = useVoice((s) => s.status !== "idle");
+  const [installing, setInstalling] = useState(false);
   useEffect(() => {
     if (!update) return;
     const reloadIfAway = () => {
@@ -157,28 +159,90 @@ function UpdateBanner() {
   }, [update]);
 
   const appUpdate = useAppUpdateReady();
-  // O app novo reabre já com o site novo: um aviso só.
+  const appComing = useAppUpdateComing(update && !appUpdate);
+  const label = inCall ? "Atualizar (sai da chamada)" : "Atualizar";
+
+  if (installing) {
+    return (
+      <div className="update-screen" role="alert">
+        <RefreshCw size={40} className="update-spin" aria-hidden="true" />
+        <strong>Atualizando o Resenha…</strong>
+        <span>O app fecha, instala a versão {appUpdate} e abre sozinho. Leva alguns segundos.</span>
+      </div>
+    );
+  }
+  // O app novo reabre já com o site novo: um aviso e um clique para os dois.
   if (appUpdate) {
+    const install = () => {
+      setInstalling(true);
+      setTimeout(() => desktop?.installAppUpdate?.(), 800); // dá tempo de ler a tela antes de o app fechar
+    };
     return (
       <div className="notify-prompt" role="status">
         <RefreshCw size={18} aria-hidden="true" />
-        <span>Saiu a versão {appUpdate} do app do Resenha.</span>
-        <button type="button" className="btn btn-small btn-primary" onClick={() => desktop?.installAppUpdate?.()}>
-          {inCall ? "Atualizar (sai da chamada)" : "Atualizar"}
+        <span>{update ? "Saiu uma atualização do Resenha." : `Saiu a versão ${appUpdate} do app do Resenha.`}</span>
+        <button type="button" className="btn btn-small btn-primary" onClick={install}>
+          {label}
         </button>
       </div>
     );
   }
   if (!update) return null;
+  if (appComing) {
+    return (
+      <div className="notify-prompt" role="status">
+        <RefreshCw size={18} className="update-spin" aria-hidden="true" />
+        <span>Saiu uma atualização do Resenha. Baixando{appComing.percent === null ? "…" : ` (${appComing.percent}%)`}</span>
+      </div>
+    );
+  }
   return (
     <div className="notify-prompt" role="status">
       <RefreshCw size={18} aria-hidden="true" />
       <span>Saiu uma atualização do Resenha.</span>
       <button type="button" className="btn btn-small btn-primary" onClick={() => location.reload()}>
-        {inCall ? "Atualizar (sai da chamada)" : "Atualizar"}
+        {label}
       </button>
     </div>
   );
+}
+
+/**
+ * No app: o site novo pede uma versão do app mais nova que a instalada? Então procura e baixa na hora, e o
+ * aviso espera o download (com a porcentagem) para um clique só atualizar app e site. Se em 20 minutos o
+ * app novo não aparecer (o instalador ainda não saiu no GitHub), desiste e oferece só o site.
+ */
+function useAppUpdateComing(active: boolean): { percent: number | null } | null {
+  const [coming, setComing] = useState<{ percent: number | null } | null>(null);
+  useEffect(() => {
+    const bridge = desktop;
+    if (!active || !bridge?.checkAppUpdate) return; // navegador, ou app antes do 1.6.0: só o site
+    const check = () => bridge.checkAppUpdate?.();
+    let poll: ReturnType<typeof setInterval> | undefined;
+    let giveUp: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    void Promise.all([deployedAppVersion(), bridge.appUpdateStatus?.()])
+      .then(([wanted, status]) => {
+        if (stopped || !wanted || !status || !isNewerVersion(wanted, status.version)) return;
+        setComing({ percent: null });
+        check();
+        poll = setInterval(check, 60_000);
+        giveUp = setTimeout(() => {
+          clearInterval(poll);
+          setComing(null);
+        }, 20 * 60_000);
+      })
+      .catch(() => undefined);
+    const stopProgress = bridge.onAppUpdateProgress?.((percent) => setComing({ percent }));
+    return () => {
+      stopped = true;
+      clearInterval(poll);
+      clearTimeout(giveUp);
+      stopProgress?.();
+      setComing(null);
+    };
+  }, [active]);
+  return coming;
 }
 
 /** Versão nova do app de desktop já baixada, esperando o clique (null: nenhuma, ou no navegador). */

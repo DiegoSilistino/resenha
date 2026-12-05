@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 6, // 2026-12-05
+    melhorias: [
+      "App do Windows: quando sai versão nova do app junto com a do site, ele baixa antes e um clique só atualiza os dois. Enquanto atualiza, aparece uma tela avisando, e o app abre sozinho no fim. Vale a partir da próxima versão do app.",
+    ],
+  },
+  {
     id: 5, // 2026-12-05
     novidades: [
       "Moderação na chamada: quem pode expulsar da roda desliga o microfone ou tira o som de alguém, move a pessoa para outra sala ou desconecta da chamada. Fica no botão de volume do quadradinho da pessoa ou no “…” ao lado do nome dela na lateral.",
