@@ -203,6 +203,13 @@ export const api = {
   leaveRoda: (id: string) => request<void>("DELETE", `/api/rodas/${id}/members/me`),
   transferOwner: (id: string, userId: string) => request<{ roda: Roda }>("POST", `/api/rodas/${id}/owner`, { userId }),
   kickMember: (id: string, userId: string) => request<void>("DELETE", `/api/rodas/${id}/members/${userId}`),
+  banMember: (id: string, userId: string) => request<void>("PUT", `/api/rodas/${id}/bans/${userId}`),
+  unbanMember: (id: string, userId: string) => request<void>("DELETE", `/api/rodas/${id}/bans/${userId}`),
+  rodaBans: (id: string) =>
+    request<{ bans: { user: PublicUser; bannedBy: string | null; createdAt: number }[] }>("GET", `/api/rodas/${id}/bans`),
+  /** Castigo na roda por `minutes` (0 tira). */
+  timeoutMember: (id: string, userId: string, minutes: number) =>
+    request<void>("PUT", `/api/rodas/${id}/members/${userId}/timeout`, { minutes }),
   setMemberRole: (id: string, userId: string, roleId: string) =>
     request<{ roda: Roda }>("PATCH", `/api/rodas/${id}/members/${userId}`, { roleId }),
   createRole: (id: string, b: { name: string; color: string; perms: Permission[] }) =>
@@ -223,7 +230,7 @@ export const api = {
     request<{ status: "joined" | "requested" | "already"; rodaId: string }>("POST", `/api/invites/${encodeURIComponent(code)}/join`),
 
   createChannel: (name: string, kind: ChannelKind) => request<{ channel: Channel }>("POST", "/api/channels", { name, kind }),
-  updateChannel: (id: string, b: { name?: string; position?: number }) =>
+  updateChannel: (id: string, b: { name?: string; position?: number; roleIds?: string[] | null }) =>
     request<{ channel: Channel }>("PATCH", `/api/channels/${id}`, b),
   deleteChannel: (id: string) => request<void>("DELETE", `/api/channels/${id}`),
 

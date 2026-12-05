@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import type { Channel } from "@resenha/shared";
 import { api } from "../lib/api.ts";
+import { formatFull } from "../lib/format.ts";
 import { readPositionOf, useApp, useChannelPerm, windowFocused } from "../state/app.ts";
 import { Composer, type ComposerHandle } from "./Composer.tsx";
 import { MessageList } from "./MessageList.tsx";
@@ -31,6 +32,7 @@ export function ChatPanel({ channel }: { channel: Channel }) {
   }, [channel.id, channel.conversation, lastId, myRead, awayUnread]);
 
   const canSend = useChannelPerm(channel.id, "enviar");
+  const timeoutUntil = useApp((s) => (s.me && channel.rodaId ? (s.rodas[channel.rodaId]?.timeouts?.[s.me.id] ?? 0) : 0));
   const canAttach = useChannelPerm(channel.id, "anexar");
   const hasFiles = (e: DragEvent) => canAttach && e.dataTransfer.types.includes("Files");
   const where = channel.kind === "voice" ? `no chat de ${channel.name}` : `em #${channel.name}`;
@@ -59,7 +61,11 @@ export function ChatPanel({ channel }: { channel: Channel }) {
         {canSend ? (
           <Composer ref={composer} channel={channel} canAttach={canAttach} />
         ) : (
-          <p className="composer-blocked">Seu cargo nesta roda não manda mensagens aqui.</p>
+          <p className="composer-blocked">
+            {timeoutUntil > Date.now()
+              ? `Você está de castigo nesta roda até ${formatFull(timeoutUntil)}: dá para ler, mas não escrever.`
+              : "Seu cargo nesta roda não manda mensagens aqui."}
+          </p>
         )}
         <TypingIndicator channelId={channel.id} />
       </div>

@@ -1,6 +1,6 @@
 import { useState, type DragEvent } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
-import { MessageSquare, MicOff, HeadphoneOff, Plus, Settings2, ShieldAlert, UserPlus, Video } from "lucide-react";
+import { Lock, MessageSquare, MicOff, HeadphoneOff, Plus, Settings2, ShieldAlert, UserPlus, Video } from "lucide-react";
 import type { Channel, ChannelKind, Me, Roda, VoiceMember } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
 import { MuteButton, useMuteContextMenu } from "../components/MuteButton.tsx";
@@ -218,6 +218,7 @@ function TextChannelItem({ channel, canEdit, drag }: { channel: Channel; canEdit
           #
         </span>
         <span className="channel-name">{channel.name}</span>
+        {channel.roleIds && <Lock size={12} className="channel-lock" aria-label="só para alguns cargos" />}
         {mentions > 0 ? (
           <span className="mention-badge" aria-label={`${mentions} ${mentions === 1 ? "menção" : "menções"} a você`}>
             {mentions > 99 ? "99+" : mentions}
@@ -254,6 +255,7 @@ function VoiceChannelItem({ channel, canEdit, drag }: { channel: Channel; canEdi
       >
         <VoiceBars on={members.length > 0} />
         <span className="channel-name">{channel.name}</span>
+        {channel.roleIds && <Lock size={12} className="channel-lock" aria-label="só para alguns cargos" />}
         {mentions > 0 ? (
           <span className="mention-badge" aria-label={`${mentions} ${mentions === 1 ? "menção" : "menções"} a você no chat`}>
             {mentions > 99 ? "99+" : mentions}

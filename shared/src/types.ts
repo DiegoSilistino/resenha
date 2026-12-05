@@ -99,12 +99,16 @@ export interface Channel {
   conversation?: Conversation["type"];
   /** Roda da sala (conversas privadas não têm). */
   rodaId?: string;
+  /** Sala só para estes cargos (o dono e quem cuida das salas sempre veem); sem o campo, todos da roda. */
+  roleIds?: string[];
 }
 
 /** O que cada cargo pode fazer numa roda. */
 /** "todos": o @todos dessa pessoa menciona todo mundo da roda (sem ela, é só texto). */
 export const PERMISSIONS = ["ver", "enviar", "anexar", "voz", "tela", "todos", "convidar", "salas", "expulsar"] as const;
 export type Permission = (typeof PERMISSIONS)[number];
+/** De castigo: continua vendo a roda, mas não escreve, não manda arquivo nem entra na chamada. */
+export const TIMEOUT_BLOCKS: readonly Permission[] = ["enviar", "anexar", "voz", "tela", "todos"];
 
 export interface RodaRole {
   id: string;
@@ -118,8 +122,6 @@ export interface RodaRole {
   isDefault: boolean;
 }
 
-/** Um grupo de amigos com as salas dele, cargos e quem faz parte. */
-export interface Roda {
 export interface RodaEmoji {
   id: string;
   /** Sem os dois-pontos: "caramelo". */
@@ -127,6 +129,8 @@ export interface RodaEmoji {
   url: string;
 }
 
+/** Um grupo de amigos com as salas dele, cargos e quem faz parte. */
+export interface Roda {
   id: string;
   name: string;
   description: string;
@@ -141,11 +145,13 @@ export interface RodaEmoji {
   bannerX: number;
   bannerY: number;
   bannerZoom: number;
-  roles: RodaRole[];
-  /** Quem faz parte: pessoa -> cargo. */
   /** Emojis próprios da roda, usados como `:nome:` nas mensagens das salas dela. */
   emojis: RodaEmoji[];
+  roles: RodaRole[];
+  /** Quem faz parte: pessoa -> cargo. */
   members: Record<string, string>;
+  /** Quem está de castigo agora: pessoa -> até quando (ms). Vê a roda, mas não escreve nem entra na chamada. */
+  timeouts: Record<string, number>;
   /** Pedidos de entrada esperando aprovação (convite com aprovação). */
   requests: string[];
   createdAt: number;

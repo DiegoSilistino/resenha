@@ -4,7 +4,7 @@
  * - `ServerEvent` descreve tudo que o servidor envia pelo WebSocket.
  */
 import { z } from "zod";
-import { AVATAR_COLORS, LIMITS, MUTE_FOREVER, POLL_HOURS, PROFILE_COLORS, shopItem, USERNAME_PATTERN, type ShopSlot } from "./constants.ts";
+import { AVATAR_COLORS, LIMITS, MUTE_FOREVER, POLL_HOURS, PROFILE_COLORS, shopItem, TIMEOUT_MINUTES, USERNAME_PATTERN, type ShopSlot } from "./constants.ts";
 import { PERMISSIONS } from "./types.ts";
 import type {
   CallRing,
@@ -196,8 +196,10 @@ export const updateChannelBody = z
   .object({
     name: channelNameSchema.optional(),
     position: z.number().int().min(0).max(10_000).optional(),
+    /** Quem vê a sala: cargos da roda; null ou vazio = todos. */
+    roleIds: z.array(id).max(50).nullable().optional(),
   })
-  .refine((b) => b.name !== undefined || b.position !== undefined, "Nada para alterar");
+  .refine((b) => b.name !== undefined || b.position !== undefined || b.roleIds !== undefined, "Nada para alterar");
 
 /** Nova ordem das salas da roda: todas elas, na ordem desejada. */
 export const reorderChannelsBody = z.object({
@@ -229,6 +231,11 @@ export const createMessageBody = z
 
 /** Encaminhar uma mensagem para outra sala ou conversa. */
 export const forwardMessageBody = z.object({ channelId: id });
+
+/** Castigo na roda: por quantos minutos (0 tira o castigo). */
+export const timeoutBody = z.object({
+  minutes: z.number().refine((m) => m === 0 || (TIMEOUT_MINUTES as readonly number[]).includes(m), "Duração inválida"),
+});
 
 /** Seu voto: as respostas escolhidas (vazio tira o voto). */
 export const pollVoteBody = z.object({ optionIds: z.array(z.number().int().positive()).max(LIMITS.pollOptionsMax) });
@@ -472,11 +479,6 @@ export const bannerGifBody = z.object({ url: z.string().max(1_000) });
 /** Foto de perfil escolhida no seletor de GIFs, já com a posição no círculo. */
 export const avatarGifBody = bannerGifBody.merge(avatarPos);
 
-export type ServerEvent =
-  | HelloEvent
-  | { type: "pong"; t0: number; serverTime: number }
-  | { type: "presence"; userId: string; online: boolean }
-  /** Abriu ou fechou um jogo (null = nenhum). Sair do online também tira o jogo. */
 /** Nome do emoji da roda, como se digita entre dois-pontos (`:caramelo:`). */
 export const rodaEmojiQuery = z.object({
   name: z
@@ -486,6 +488,11 @@ export const rodaEmojiQuery = z.object({
     .regex(/^[a-z0-9_]{2,32}$/, "Use de 2 a 32 letras sem acento, números ou _"),
 });
 
+export type ServerEvent =
+  | HelloEvent
+  | { type: "pong"; t0: number; serverTime: number }
+  | { type: "presence"; userId: string; online: boolean }
+  /** Abriu ou fechou um jogo (null = nenhum). Sair do online também tira o jogo. */
   | { type: "game"; userId: string; game: string | null }
   | { type: "user.upsert"; user: PublicUser }
   | { type: "channel.upsert"; channel: Channel }

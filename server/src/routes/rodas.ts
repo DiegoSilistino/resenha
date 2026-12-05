@@ -9,6 +9,7 @@ import {
   rodaEmojiQuery,
   roleBody,
   rodaInviteBody,
+  timeoutBody,
   transferOwnerBody,
   updateRodaBody,
   type Invite,
@@ -200,6 +201,7 @@ export function registerRodaRoutes(app: FastifyInstance, ctx: AppContext) {
     const user = currentUser(req);
     const roda = store.rodaById(req.params.id);
     if (!roda || roda.privacy !== "aberta") throw notFound("Roda não encontrada");
+    if (store.isBanned(roda.id, user.id)) throw forbidden("Você foi banido desta roda");
     store.addMember(roda.id, user.id, user.role === "admin");
     introduce(ctx, user.id);
     publishRoda(ctx, roda.id);
@@ -231,6 +233,72 @@ export function registerRodaRoutes(app: FastifyInstance, ctx: AppContext) {
       if (target === user.id) throw badRequest("Para sair, use Sair da roda");
       if (store.memberRole(roda.id, target)?.owner) throw forbidden("O dono não pode ser tirado da roda");
       await leave(roda.id, target);
+      return reply.status(204).send();
+    },
+  );
+
+  // ---------- banir e castigo (quem pode tirar pessoas da roda) ----------
+
+  /** Alvo de banimento ou castigo: outra pessoa, que não seja o dono. */
+  const moderationTarget = (user: UserRecord, roda: Roda, targetId: string, action: string) => {
+    need(user, roda.id, "expulsar", `Seu cargo não pode ${action}`);
+    if (targetId === user.id) throw badRequest(`Você não pode ${action} a si mesmo`);
+    const target = store.userById(targetId);
+    if (!target) throw notFound("Pessoa não encontrada");
+    if (store.memberRole(roda.id, targetId)?.owner) throw forbidden(`O dono não pode ser alvo disso`);
+    return target;
+  };
+
+  // Banir: tira da roda e não deixa voltar, nem por convite nem pela roda aberta.
+  app.put<{ Params: { id: string; userId: string } }>("/api/rodas/:id/bans/:userId", { preHandler: requireUser }, async (req, reply) => {
+    const user = currentUser(req);
+    const roda = rodaFor(req.params.id, user);
+    const target = moderationTarget(user, roda, req.params.userId, "banir");
+    store.ban(roda.id, target.id, user.id);
+    if (target.id in roda.members) await leave(roda.id, target.id);
+    else publishRoda(ctx, roda.id);
+    return reply.status(204).send();
+  });
+
+  app.delete<{ Params: { id: string; userId: string } }>("/api/rodas/:id/bans/:userId", { preHandler: requireUser }, async (req, reply) => {
+    const user = currentUser(req);
+    const roda = rodaFor(req.params.id, user);
+    need(user, roda.id, "expulsar", "Seu cargo não pode desbanir");
+    if (!store.unban(roda.id, req.params.userId)) throw notFound("Essa pessoa não está banida");
+    return reply.status(204).send();
+  });
+
+  app.get<{ Params: { id: string } }>("/api/rodas/:id/bans", { preHandler: requireUser }, async (req) => {
+    const user = currentUser(req);
+    const roda = rodaFor(req.params.id, user);
+    need(user, roda.id, "expulsar", "Seu cargo não vê os banidos");
+    return { bans: store.bansOf(roda.id) };
+  });
+
+  // Castigo: por um tempo a pessoa só lê (não escreve nem entra na chamada). 0 minutos tira.
+  app.put<{ Params: { id: string; userId: string } }>(
+    "/api/rodas/:id/members/:userId/timeout",
+    { preHandler: requireUser },
+    async (req, reply) => {
+      const user = currentUser(req);
+      const roda = rodaFor(req.params.id, user);
+      const target = moderationTarget(user, roda, req.params.userId, "pôr de castigo");
+      if (!(target.id in roda.members)) throw notFound("Essa pessoa não está na roda");
+      if (target.role === "admin") throw forbidden("Administrador do site não fica de castigo");
+      const { minutes } = parse(timeoutBody, req.body);
+      store.setTimeoutUntil(roda.id, target.id, minutes ? Date.now() + minutes * 60_000 : null);
+      if (minutes) {
+        await dropFromCalls(roda.id, target.id);
+        // quando acabar, todos ficam sabendo (a caixa de mensagem dela volta sozinha)
+        setTimeout(() => {
+          try {
+            publishRoda(ctx, roda.id);
+          } catch {
+            // servidor desligando: quem abrir depois já recebe sem o castigo
+          }
+        }, minutes * 60_000).unref();
+      }
+      publishRoda(ctx, roda.id);
       return reply.status(204).send();
     },
   );
@@ -358,7 +426,9 @@ export function registerRodaRoutes(app: FastifyInstance, ctx: AppContext) {
       const roda = rodaFor(req.params.id, user);
       need(user, roda.id, "convidar", "Seu cargo não pode aprovar pedidos");
       const target = store.userById(req.params.userId);
-      if (!roda.requests.includes(req.params.userId) || !target) throw notFound("Pedido não encontrado");
+      if (!roda.requests.includes(req.params.userId) || !target || store.isBanned(roda.id, target.id)) {
+        throw notFound("Pedido não encontrado");
+      }
       store.addMember(roda.id, target.id, target.role === "admin");
       introduce(ctx, target.id);
       publishRoda(ctx, roda.id);
@@ -388,6 +458,7 @@ export function registerRodaRoutes(app: FastifyInstance, ctx: AppContext) {
       const invite = store.inviteByCode(req.params.code);
       if (!isInviteUsable(invite) || !invite.rodaId) throw notFound("Convite inválido, expirado ou já usado");
       if (store.memberRole(invite.rodaId, user.id)) return { status: "already", rodaId: invite.rodaId };
+      if (store.isBanned(invite.rodaId, user.id)) throw forbidden("Você foi banido desta roda");
       if (!store.consumeInvite(invite.code)) throw notFound("Convite inválido, expirado ou já usado");
       return { status: joinViaInvite(ctx, user, invite), rodaId: invite.rodaId };
     },

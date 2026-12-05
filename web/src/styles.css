@@ -4819,6 +4819,58 @@ a.roda-card:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Sala só para alguns cargos: cadeado na lateral e o "Quem vê" nos ajustes da roda. */
+.channel-lock {
+  flex: none;
+  color: var(--faint);
+}
+.room-access {
+  position: relative;
+}
+.room-access summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+.room-access summary::-webkit-details-marker {
+  display: none;
+}
+.room-access[open] summary,
+.room-access summary:hover {
+  background: var(--well);
+  color: var(--text);
+}
+.room-access-menu {
+  position: absolute;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 240px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--night);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+.room-access-menu p {
+  margin: 0;
+  font-size: 12px;
+}
+/* Título "Banidos" no fim da lista de membros da roda. */
+.admin-list-heading {
+  padding: 14px 4px 2px;
+  list-style: none;
+}
 /* Enquete no chat: cada resposta é um botão com a barra da porcentagem por trás. */
 .poll {
   display: flex;

@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { createChannelBody, readConversationBody, updateChannelBody } from "@resenha/shared";
 import { requireAdmin, requireUser, type AppContext } from "../app.ts";
 import { badRequest, currentUser, forbidden, notFound, parse } from "../http.ts";
+import { resync } from "./rodas.ts";
 
 export function registerChannelRoutes(app: FastifyInstance, ctx: AppContext) {
   const { store, hub, voice, watch, gateway, uploads } = ctx;
@@ -37,10 +38,22 @@ export function registerChannelRoutes(app: FastifyInstance, ctx: AppContext) {
 
   app.patch<{ Params: { id: string } }>("/api/channels/:id", { preHandler: requireUser }, async (req) => {
     const body = parse(updateChannelBody, req.body);
-    editableRoom(req.params.id, currentUser(req));
+    const room = editableRoom(req.params.id, currentUser(req));
+    if (body.roleIds) {
+      const valid = new Set(store.rodaById(room.rodaId!)?.roles.map((r) => r.id));
+      if (body.roleIds.some((id) => !valid.has(id))) throw badRequest("Cargo inválido");
+    }
+    const before = store.channelAudience(room.id) ?? [];
     const channel = store.updateChannel(req.params.id, body);
     if (!channel) throw notFound("Canal não encontrado");
-    hub.publish(store.channelAudience(channel.id), { type: "channel.upsert", channel });
+    if (body.roleIds === undefined) {
+      hub.publish(store.channelAudience(channel.id), { type: "channel.upsert", channel });
+      return { channel };
+    }
+    // mudou quem vê: todos da roda recebem as salas de novo, e quem perdeu o acesso sai da chamada dela
+    const after = new Set(store.channelAudience(channel.id) ?? []);
+    for (const userId of before) if (!after.has(userId) && voice.isIn(userId, channel.id)) await gateway.kick(userId, channel.id);
+    resync(ctx, store.rodaMemberIds(room.rodaId!));
     return { channel };
   });
 

@@ -22,7 +22,7 @@ import type {
   Wallet,
   WatchState,
 } from "@resenha/shared";
-import { PERMISSIONS } from "@resenha/shared";
+import { PERMISSIONS, TIMEOUT_BLOCKS } from "@resenha/shared";
 import { EVERYONE, mentionsUser } from "../chat/mentions.ts";
 import { androidApp } from "../lib/desktop.ts";
 
@@ -614,7 +614,11 @@ export const roleOf = (roda: Roda, userId: string) => roda.roles.find((r) => r.i
 export function rodaPerms(roda: Roda | undefined, me: Me | null | false): Set<Permission> {
   if (!roda || !me || !(me.id in roda.members)) return new Set();
   if (me.role === "admin") return new Set(PERMISSIONS);
-  return new Set(roleOf(roda, me.id)?.perms ?? []);
+  const role = roleOf(roda, me.id);
+  const perms = new Set(role?.perms ?? []);
+  // de castigo: o servidor recusa do mesmo jeito; aqui é para a tela não oferecer
+  if (!role?.owner && (roda.timeouts?.[me.id] ?? 0) > Date.now()) for (const p of TIMEOUT_BLOCKS) perms.delete(p);
+  return perms;
 }
 
 /** Dono (ou admin do servidor): mexe em nome, cargos e quem tem qual cargo. */

@@ -3,6 +3,9 @@ import type { ProfileLook } from "./types.ts";
 /** Nome exibido no app. Troque aqui para renomear o produto inteiro. */
 export const APP_NAME = "Resenha";
 
+/** Durações do castigo na roda, em minutos (5 min a 1 semana). */
+export const TIMEOUT_MINUTES = [5, 10, 60, 1440, 10080] as const;
+
 /** Durações da enquete, em horas (1 hora a 1 semana). */
 export const POLL_HOURS = [1, 4, 8, 24, 72, 168] as const;
 
@@ -39,12 +42,12 @@ export const LIMITS = {
   personalSoundsMax: 20,
   /** Figurinhas guardadas por pessoa (as que criou e as que favoritou). */
   stickersMax: 120,
-  /** Denúncia: o que aconteceu, em poucas palavras. */
-  reportReasonMax: 500,
-  emailMax: 254,
   /** Emojis próprios da roda (`:caramelo:`), como no Discord: quantos e o peso de cada imagem. */
   rodaEmojisMax: 50,
   rodaEmojiMaxBytes: 512 * 1024,
+  /** Denúncia: o que aconteceu, em poucas palavras. */
+  reportReasonMax: 500,
+  emailMax: 254,
   /** Busca: resultados por página. */
   searchPageSize: 25,
   /** Ao pular para uma mensagem antiga (busca, citação), carrega de uma vez até este tanto. */

@@ -11,11 +11,12 @@ import {
   lookSchema,
   PERMISSIONS,
   RODA_TEMPLATES,
+  TIMEOUT_BLOCKS,
   userStatusSchema,
   type Permission,
   type Roda,
-  type RodaRole,
   type RodaEmoji,
+  type RodaRole,
   type RodaSummary,
   type Attachment,
   type Channel,
@@ -142,7 +143,16 @@ interface ChannelRow {
   position: number;
   conversation: "dm" | "group" | null;
   roda_id: string | null;
+  /** Sala só para alguns cargos: JSON com os ids; null = todos que veem a roda. */
+  role_ids?: string | null;
 }
+
+/**
+ * Vê a sala restrita a alguns cargos? Admin do site, o dono e quem cuida das salas sempre veem (senão
+ * quem restringe some com a sala da própria tela). Cargo apagado não libera ninguém: a sala fica com o dono.
+ */
+const seesRoom = (userRole: Role, role: RodaRole | null | undefined, roleIds: string[] | null | undefined) =>
+  !roleIds || userRole === "admin" || (!!role && (role.owner || role.perms.includes("salas") || roleIds.includes(role.id)));
 
 interface RoleRow {
   id: string;
@@ -301,6 +311,7 @@ const toChannel = (r: ChannelRow): Channel => ({
   position: r.position,
   ...(r.conversation ? { conversation: r.conversation } : {}),
   ...(r.roda_id ? { rodaId: r.roda_id } : {}),
+  ...(r.role_ids ? { roleIds: JSON.parse(r.role_ids) as string[] } : {}),
 });
 
 export const attachmentUrl = (id: string, filename: string) =>
@@ -698,7 +709,7 @@ export class Store {
 
   /** Salas das rodas (as conversas privadas ficam de fora); com `rodaId`, só as daquela roda. */
   listChannels(rodaId?: string): Channel[] {
-    const cols = "id, name, kind, position, conversation, roda_id";
+    const cols = "id, name, kind, position, conversation, roda_id, role_ids";
     const rows = rodaId
       ? this.db
           .prepare(`SELECT ${cols} FROM channels WHERE roda_id = ? ORDER BY position, created_at`)
@@ -713,13 +724,16 @@ export class Store {
   listChannelsFor(user: UserRecord): Channel[] {
     return this.listRodaIdsFor(user.id)
       .filter((rodaId) => this.permsOf(user, rodaId).has("ver"))
-      .flatMap((rodaId) => this.listChannels(rodaId));
+      .flatMap((rodaId) => {
+        const role = this.memberRole(rodaId, user.id);
+        return this.listChannels(rodaId).filter((c) => seesRoom(user.role, role, c.roleIds));
+      });
   }
 
   /** Sala de roda ou conversa privada (confira o acesso com canAccess antes de mostrar). */
   channelById(id: string): Channel | null {
     const r = this.db
-      .prepare("SELECT id, name, kind, position, conversation, roda_id FROM channels WHERE id = ?")
+      .prepare("SELECT id, name, kind, position, conversation, roda_id, role_ids FROM channels WHERE id = ?")
       .get(id) as ChannelRow | undefined;
     return r ? toChannel(r) : null;
   }
@@ -729,12 +743,12 @@ export class Store {
    * Canal sem dono conhecido não aparece para ninguém (na dúvida, nunca para todos).
    */
   channelAudience(channelId: string): string[] | null {
-    const r = this.db.prepare("SELECT conversation, roda_id FROM channels WHERE id = ?").get(channelId) as
-      | { conversation: string | null; roda_id: string | null }
+    const r = this.db.prepare("SELECT conversation, roda_id, role_ids FROM channels WHERE id = ?").get(channelId) as
+      | { conversation: string | null; roda_id: string | null; role_ids: string | null }
       | undefined;
     if (!r) return [];
     if (r.conversation) return this.memberIds(channelId);
-    if (r.roda_id) return this.rodaViewers(r.roda_id);
+    if (r.roda_id) return this.rodaViewers(r.roda_id, r.role_ids ? (JSON.parse(r.role_ids) as string[]) : null);
     return [];
   }
 
@@ -814,8 +828,9 @@ export class Store {
       | undefined;
     if (!r) return null;
     const members = this.db
-      .prepare("SELECT user_id, role_id FROM roda_members WHERE roda_id = ? ORDER BY joined_at")
-      .all(id) as { user_id: string; role_id: string }[];
+      .prepare("SELECT user_id, role_id, timeout_until FROM roda_members WHERE roda_id = ? ORDER BY joined_at")
+      .all(id) as { user_id: string; role_id: string; timeout_until: number | null }[];
+    const now = Date.now();
     const requests = this.db
       .prepare("SELECT user_id FROM roda_requests WHERE roda_id = ? ORDER BY created_at")
       .all(id) as { user_id: string }[];
@@ -830,9 +845,12 @@ export class Store {
       bannerX: Number(r.banner_x),
       bannerY: Number(r.banner_y),
       bannerZoom: Number(r.banner_zoom),
+      emojis: this.rodaEmojis(id),
       roles: this.rolesOf(id),
       members: Object.fromEntries(members.map((m) => [m.user_id, m.role_id])),
-      emojis: this.rodaEmojis(id),
+      timeouts: Object.fromEntries(
+        members.filter((m) => (m.timeout_until ?? 0) > now).map((m) => [m.user_id, Number(m.timeout_until)]),
+      ),
       requests: requests.map((x) => x.user_id),
       createdAt: r.created_at,
     };
@@ -868,9 +886,10 @@ export class Store {
         `SELECT r.id, (SELECT COUNT(*) FROM roda_members m WHERE m.roda_id = r.id) AS n
          FROM rodas r WHERE r.privacy = 'aberta'
            AND r.id NOT IN (SELECT roda_id FROM roda_members WHERE user_id = ?)
+           AND r.id NOT IN (SELECT roda_id FROM roda_bans WHERE user_id = ?)
          ORDER BY n DESC, r.created_at`,
       )
-      .all(userId) as { id: string }[];
+      .all(userId, userId) as { id: string }[];
     return rows.map((r) => toRodaSummary(this.rodaById(r.id)!));
   }
 
@@ -893,18 +912,68 @@ export class Store {
   permsOf(user: Pick<UserRecord, "id" | "role">, rodaId: string): Set<Permission> {
     const role = this.memberRole(rodaId, user.id);
     if (!role) return new Set();
-    return new Set(user.role === "admin" ? ALL_PERMS : role.perms);
+    if (user.role === "admin") return new Set(ALL_PERMS);
+    const perms = new Set(role.perms);
+    if (!role.owner && this.timeoutUntil(rodaId, user.id) > Date.now()) for (const p of TIMEOUT_BLOCKS) perms.delete(p);
+    return perms;
+  }
+
+  // ---------- castigo e banimento ----------
+
+  /** Até quando a pessoa está de castigo na roda (0 = não está). */
+  timeoutUntil(rodaId: string, userId: string): number {
+    const r = this.db.prepare("SELECT timeout_until FROM roda_members WHERE roda_id = ? AND user_id = ?").get(rodaId, userId) as
+      | { timeout_until: number | null }
+      | undefined;
+    return Number(r?.timeout_until ?? 0);
+  }
+
+  /** Põe de castigo até `until` (null tira). Devolve se a pessoa está na roda. */
+  setTimeoutUntil(rodaId: string, userId: string, until: number | null): boolean {
+    const res = this.db.prepare("UPDATE roda_members SET timeout_until = ? WHERE roda_id = ? AND user_id = ?").run(until, rodaId, userId);
+    return Number(res.changes) > 0;
+  }
+
+  isBanned(rodaId: string, userId: string): boolean {
+    return !!this.db.prepare("SELECT 1 FROM roda_bans WHERE roda_id = ? AND user_id = ?").get(rodaId, userId);
+  }
+
+  /** Bane (também tira o pedido de entrada, se houver). Tirar da roda fica com quem chama. */
+  ban(rodaId: string, userId: string, bannedBy: string): void {
+    transaction(this.db, () => {
+      this.db
+        .prepare("INSERT OR REPLACE INTO roda_bans (roda_id, user_id, banned_by, created_at) VALUES (?, ?, ?, ?)")
+        .run(rodaId, userId, bannedBy, Date.now());
+      this.db.prepare("DELETE FROM roda_requests WHERE roda_id = ? AND user_id = ?").run(rodaId, userId);
+    });
+  }
+
+  unban(rodaId: string, userId: string): boolean {
+    return Number(this.db.prepare("DELETE FROM roda_bans WHERE roda_id = ? AND user_id = ?").run(rodaId, userId).changes) > 0;
+  }
+
+  /** Banidos da roda, do mais recente para o mais antigo. */
+  bansOf(rodaId: string): { user: PublicUser; bannedBy: string | null; createdAt: number }[] {
+    const rows = this.db
+      .prepare("SELECT user_id, banned_by, created_at FROM roda_bans WHERE roda_id = ? ORDER BY created_at DESC")
+      .all(rodaId) as { user_id: string; banned_by: string | null; created_at: number }[];
+    return rows.flatMap((r) => {
+      const user = this.userById(r.user_id);
+      return user ? [{ user: toPublicUser(user), bannedBy: r.banned_by, createdAt: Number(r.created_at) }] : [];
+    });
   }
 
   /** Quem vê as salas da roda: membros com permissão de ver (e admins do servidor que fazem parte). */
-  private rodaViewers(rodaId: string): string[] {
+  private rodaViewers(rodaId: string, roleIds: string[] | null = null): string[] {
     const rows = this.db
       .prepare(
         `SELECT m.user_id, r.*, u.role AS user_role FROM roda_members m
          JOIN roda_roles r ON r.id = m.role_id JOIN users u ON u.id = m.user_id WHERE m.roda_id = ?`,
       )
       .all(rodaId) as unknown as (RoleRow & { user_id: string; user_role: Role })[];
-    return rows.filter((r) => r.user_role === "admin" || toRole(r).perms.includes("ver")).map((r) => r.user_id);
+    return rows
+      .filter((r) => r.user_role === "admin" || (toRole(r).perms.includes("ver") && seesRoom(r.user_role, toRole(r), roleIds)))
+      .map((r) => r.user_id);
   }
 
   createRoda(
@@ -1373,10 +1442,13 @@ export class Store {
     return this.channelById(id)!;
   }
 
-  updateChannel(id: string, p: { name?: string; position?: number }): Channel | null {
+  updateChannel(id: string, p: { name?: string; position?: number; roleIds?: string[] | null }): Channel | null {
     this.db
       .prepare("UPDATE channels SET name = COALESCE(?, name), position = COALESCE(?, position) WHERE id = ?")
       .run(p.name ?? null, p.position ?? null, id);
+    if (p.roleIds !== undefined) {
+      this.db.prepare("UPDATE channels SET role_ids = ? WHERE id = ?").run(p.roleIds?.length ? JSON.stringify(p.roleIds) : null, id);
+    }
     return this.channelById(id);
   }
 
@@ -1835,6 +1907,29 @@ export class Store {
     return !!this.db.prepare("SELECT 1 FROM stickers WHERE id = ?").get(id);
   }
 
+  // ---------- emojis da roda (a imagem mora na pasta das fotos, com o mesmo id) ----------
+
+  rodaEmojis(rodaId: string): RodaEmoji[] {
+    const rows = this.db.prepare("SELECT id, name FROM roda_emojis WHERE roda_id = ? ORDER BY name").all(rodaId) as {
+      id: string;
+      name: string;
+    }[];
+    return rows.map((r) => ({ id: r.id, name: r.name, url: avatarUrl(r.id) }));
+  }
+
+  /** false se a roda já tem um emoji com esse nome. */
+  insertRodaEmoji(e: { id: string; rodaId: string; name: string; mime: string; createdBy: string }): boolean {
+    const res = this.db
+      .prepare("INSERT OR IGNORE INTO roda_emojis (id, roda_id, name, mime, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(e.id, e.rodaId, e.name, e.mime, e.createdBy, Date.now());
+    return Number(res.changes) === 1;
+  }
+
+  /** Apaga o emoji da roda; devolve se existia (a imagem fica com quem chama). */
+  deleteRodaEmoji(rodaId: string, id: string): boolean {
+    return Number(this.db.prepare("DELETE FROM roda_emojis WHERE roda_id = ? AND id = ?").run(rodaId, id).changes) === 1;
+  }
+
   /** Cria e já põe nas figurinhas de quem criou. */
   insertSticker(id: string, creatorId: string, mime: string): void {
     const now = Date.now();
@@ -1889,29 +1984,6 @@ export class Store {
   deleteAuthCode(userId: string, purpose: AuthCodePurpose): void {
     this.db.prepare("DELETE FROM auth_codes WHERE user_id = ? AND purpose = ?").run(userId, purpose);
   }
-  // ---------- emojis da roda (a imagem mora na pasta das fotos, com o mesmo id) ----------
-
-  rodaEmojis(rodaId: string): RodaEmoji[] {
-    const rows = this.db.prepare("SELECT id, name FROM roda_emojis WHERE roda_id = ? ORDER BY name").all(rodaId) as {
-      id: string;
-      name: string;
-    }[];
-    return rows.map((r) => ({ id: r.id, name: r.name, url: avatarUrl(r.id) }));
-  }
-
-  /** false se a roda já tem um emoji com esse nome. */
-  insertRodaEmoji(e: { id: string; rodaId: string; name: string; mime: string; createdBy: string }): boolean {
-    const res = this.db
-      .prepare("INSERT OR IGNORE INTO roda_emojis (id, roda_id, name, mime, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .run(e.id, e.rodaId, e.name, e.mime, e.createdBy, Date.now());
-    return Number(res.changes) === 1;
-  }
-
-  /** Apaga o emoji da roda; devolve se existia (a imagem fica com quem chama). */
-  deleteRodaEmoji(rodaId: string, id: string): boolean {
-    return Number(this.db.prepare("DELETE FROM roda_emojis WHERE roda_id = ? AND id = ?").run(rodaId, id).changes) === 1;
-  }
-
 
   /** Segredo gerado mas ainda não confirmado com um código do app. */
   setTotpPending(userId: string, secret: string | null): void {

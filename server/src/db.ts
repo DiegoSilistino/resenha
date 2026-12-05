@@ -405,6 +405,18 @@ export const MIGRATIONS: string[] = [
     UNIQUE (roda_id, name)
   );
   `,
+  // 24: moderação da roda: banidos (não voltam nem por convite), castigo (só lê até a hora) e sala só para alguns cargos.
+  `
+  CREATE TABLE roda_bans (
+    roda_id    TEXT NOT NULL REFERENCES rodas(id) ON DELETE CASCADE,
+    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    banned_by  TEXT REFERENCES users(id) ON DELETE SET NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (roda_id, user_id)
+  );
+  ALTER TABLE roda_members ADD COLUMN timeout_until INTEGER;
+  ALTER TABLE channels ADD COLUMN role_ids TEXT;
+  `,
 ];
 
 /**

@@ -1,7 +1,18 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { ChevronDown, ChevronUp, Copy, Trash2 } from "lucide-react";
-import { LIMITS, PERMISSIONS, type Invite, type Permission, type Roda, type RodaRole } from "@resenha/shared";
+import { ChevronDown, ChevronUp, Copy, Eye, Lock, Trash2 } from "lucide-react";
+import {
+  LIMITS,
+  PERMISSIONS,
+  TIMEOUT_MINUTES,
+  type Channel,
+  type Invite,
+  type Permission,
+  type PublicUser,
+  type Roda,
+  type RodaRole,
+} from "@resenha/shared";
+import { formatFull } from "../lib/format.ts";
 import { Avatar } from "../components/Avatar.tsx";
 import { BannerEditor, BannerPicker, type BannerPos, type PendingBanner } from "../components/Banner.tsx";
 import { AvatarEditor } from "./AvatarEditor.tsx";
@@ -318,6 +329,7 @@ function RoleEditor({ roda, role, onCreated }: { roda: Roda; role: RodaRole | un
 function MembersTab({ roda, canSetRole, canKick }: { roda: Roda; canSetRole: boolean; canKick: boolean }) {
   const users = useApp((s) => s.users);
   const me = useApp((s) => (s.me ? s.me.id : null));
+  const [bansVersion, setBansVersion] = useState(0);
   const members = Object.keys(roda.members)
     .filter((id) => users[id] && !users[id].removed)
     .sort((a, b) => (roleOf(roda, a)?.position ?? 99) - (roleOf(roda, b)?.position ?? 99) || users[a]!.displayName.localeCompare(users[b]!.displayName, "pt-BR"));
@@ -330,7 +342,10 @@ function MembersTab({ roda, canSetRole, canKick }: { roda: Roda; canSetRole: boo
             <Avatar user={users[id]} size={32} />
             <span className="admin-row-main">
               <Nick user={users[id]} />
-              <span className="muted">@{users[id]!.username}</span>
+              <span className="muted">
+                @{users[id]!.username}
+                {(roda.timeouts?.[id] ?? 0) > Date.now() && ` · de castigo até ${formatFull(roda.timeouts[id]!)}`}
+              </span>
             </span>
             {canSetRole && !role?.owner ? (
               <select
@@ -362,18 +377,92 @@ function MembersTab({ roda, canSetRole, canKick }: { roda: Roda; canSetRole: boo
               </button>
             )}
             {canKick && !role?.owner && id !== me && (
-              <button
-                type="button"
-                className="btn btn-small btn-danger"
-                onClick={() => confirm(`Tirar ${users[id]!.displayName} da roda?`) && void run(() => api.kickMember(roda.id, id))}
-              >
-                Tirar
-              </button>
+              <>
+                <select
+                  value=""
+                  aria-label={`Castigo para ${users[id]!.displayName}`}
+                  title="Por um tempo a pessoa só lê: não escreve nem entra na chamada"
+                  onChange={(e) => void run(() => api.timeoutMember(roda.id, id, Number(e.target.value)))}
+                >
+                  <option value="" disabled>
+                    Castigo…
+                  </option>
+                  {TIMEOUT_MINUTES.map((m) => (
+                    <option key={m} value={m}>
+                      {TIMEOUT_LABEL[m]}
+                    </option>
+                  ))}
+                  {(roda.timeouts?.[id] ?? 0) > Date.now() && <option value={0}>Tirar o castigo</option>}
+                </select>
+                <button
+                  type="button"
+                  className="btn btn-small btn-danger"
+                  onClick={() => confirm(`Tirar ${users[id]!.displayName} da roda?`) && void run(() => api.kickMember(roda.id, id))}
+                >
+                  Tirar
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-small btn-danger"
+                  onClick={() =>
+                    confirm(`Banir ${users[id]!.displayName}? Sai da roda e não volta nem por convite, até alguém desbanir.`) &&
+                    void run(() => api.banMember(roda.id, id), "Banido.").then(() => setBansVersion((v) => v + 1))
+                  }
+                >
+                  Banir
+                </button>
+              </>
             )}
           </li>
         );
       })}
+      {canKick && <BansList rodaId={roda.id} version={bansVersion} />}
     </ul>
+  );
+}
+
+const TIMEOUT_LABEL: Record<(typeof TIMEOUT_MINUTES)[number], string> = {
+  5: "5 minutos",
+  10: "10 minutos",
+  60: "1 hora",
+  1440: "1 dia",
+  10080: "1 semana",
+};
+
+/** Quem foi banido da roda (só quem pode tirar pessoas vê), com o botão de desbanir. */
+function BansList({ rodaId, version }: { rodaId: string; version: number }) {
+  const [bans, setBans] = useState<{ user: PublicUser; createdAt: number }[]>([]);
+  useEffect(() => {
+    api
+      .rodaBans(rodaId)
+      .then((r) => setBans(r.bans))
+      .catch((err) => toast.fromError(err));
+  }, [rodaId, version]);
+  if (bans.length === 0) return null;
+  return (
+    <>
+      <li className="mono-label admin-list-heading">Banidos · {bans.length}</li>
+      {bans.map((b) => (
+        <li key={b.user.id} className="admin-row">
+          <Avatar user={b.user} size={32} />
+          <span className="admin-row-main">
+            <Nick user={b.user} />
+            <span className="muted">banido em {formatFull(b.createdAt)}</span>
+          </span>
+          <button
+            type="button"
+            className="btn btn-small btn-ghost"
+            onClick={() =>
+              void run(() => api.unbanMember(rodaId, b.user.id), "Desbanido: já pode voltar.").then(
+                (ok) => ok && setBans((cur) => cur.filter((x) => x.user.id !== b.user.id)),
+              )
+            }
+          >
+            Desbanir
+          </button>
+        </li>
+      ))}
+    </>
   );
 }
 
@@ -524,6 +613,7 @@ function RoomsTab({ roda }: { roda: Roda }) {
                 {c.kind === "text" ? "#" : "♪"}
               </span>
               <RoomName id={c.id} name={c.name} />
+              <RoomAccess channel={c} roda={roda} />
               <button
                 type="button"
                 className="icon-btn"
@@ -567,6 +657,35 @@ function RoomsTab({ roda }: { roda: Roda }) {
         </button>
       </div>
     </div>
+  );
+}
+
+/** Quem vê a sala: todos da roda ou só alguns cargos (o dono e quem cuida das salas sempre veem). */
+function RoomAccess({ channel, roda }: { channel: Channel; roda: Roda }) {
+  const roles = roda.roles.filter((r) => !r.owner);
+  const chosen = new Set(channel.roleIds ?? []);
+  const toggle = (roleId: string, on: boolean) => {
+    const next = new Set(chosen);
+    if (on) next.add(roleId);
+    else next.delete(roleId);
+    void run(() => api.updateChannel(channel.id, { roleIds: next.size ? [...next] : null }));
+  };
+  return (
+    <details className="room-access">
+      <summary title="Quem vê esta sala">
+        {channel.roleIds ? <Lock size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
+        {channel.roleIds ? `${channel.roleIds.length} ${channel.roleIds.length === 1 ? "cargo" : "cargos"}` : "Todos"}
+      </summary>
+      <div className="room-access-menu">
+        <p className="muted">Sem nenhum marcado, todo mundo da roda vê. O dono e quem cuida das salas sempre veem.</p>
+        {roles.map((r) => (
+          <label key={r.id} className="check">
+            <input type="checkbox" checked={chosen.has(r.id)} onChange={(e) => toggle(r.id, e.target.checked)} />
+            <span style={{ color: r.color }}>{r.name}</span>
+          </label>
+        ))}
+      </div>
+    </details>
   );
 }
 
