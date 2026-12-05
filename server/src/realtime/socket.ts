@@ -35,6 +35,8 @@ export function buildHello(ctx: AppContext, user: UserRecord): ServerEvent {
   // autores das salas dela. A lista completa de contas fica só no painel do admin (/api/admin/users).
   const related = store.relatedUserIds(user.id);
   const known = new Set([...related, ...store.rodaAuthorIds(user.id)]);
+  const channels = store.listChannelsFor(user);
+  const reads = store.channelReadState(user, channels.map((c) => c.id));
   return {
     type: "hello",
     me: toPublicUser(user),
@@ -42,13 +44,16 @@ export function buildHello(ctx: AppContext, user: UserRecord): ServerEvent {
       .listUsers()
       .filter((u) => known.has(u.id))
       .map(toPublicUser),
-    channels: store.listChannelsFor(user),
+    channels,
     online: hub.onlineUserIds().filter((id) => related.has(id)),
     games: hub.gamesOf([...hub.onlineUserIds().filter((id) => related.has(id)), user.id]),
     voice: visible(voice.snapshot()),
     watch: visible(watch.snapshot()),
     conversations: store.listConversations(user.id),
     conversationUnread: store.conversationUnread(user.id),
+    channelReads: reads.reads,
+    channelUnread: reads.unread,
+    channelMentions: reads.mentions,
     friends: store.listFriends(user.id),
     rodas: store.listRodasFor(user.id),
     openRodas: store.openRodasFor(user.id),

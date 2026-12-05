@@ -55,6 +55,8 @@ interface AppState {
   unread: Record<string, number>;
   /** canal -> menções a você entre as não lidas */
   mentions: Record<string, number>;
+  /** Sala de roda -> até onde você leu (id da mensagem). Vem do servidor e vale em todos os seus aparelhos. */
+  reads: Record<string, number>;
   /** Mensagens que chegaram no canal aberto enquanto a janela estava em segundo plano. */
   awayUnread: number;
   /** Dessas, as que são com você (conversa ou menção): entram no número do ícone da barra de tarefas. */
@@ -127,6 +129,7 @@ const initial = {
   typing: {},
   unread: {},
   mentions: {},
+  reads: {},
   awayUnread: 0,
   awayPings: 0,
   activeChannelId: null,
@@ -357,8 +360,16 @@ export const useApp = create<AppState>()((set, get) => ({
         const conv = s.conversations[event.conversationId];
         if (!conv) return;
         const reads = { ...conv.reads, [event.userId]: Math.max(conv.reads[event.userId] ?? 0, event.messageId) };
-        return set({ conversations: { ...s.conversations, [conv.id]: { ...conv, reads } } });
+        const conversations = { ...s.conversations, [conv.id]: { ...conv, reads } };
+        // você leu em outro aparelho: aqui também deixa de contar
+        if (s.me && event.userId === s.me.id) return set({ conversations, ...withoutCounts(s, conv.id) });
+        return set({ conversations });
       }
+      case "channel.read":
+        return set({
+          reads: { ...s.reads, [event.channelId]: Math.max(s.reads[event.channelId] ?? 0, event.messageId) },
+          ...withoutCounts(s, event.channelId),
+        });
       case "roda.upsert":
         return set({ rodas: { ...s.rodas, [event.roda.id]: event.roda } });
       case "roda.open":
@@ -419,10 +430,18 @@ function fromHello(e: HelloEvent, wasReady: boolean): Partial<AppState> {
     rings: e.rings ?? {},
     notifyPrefs: Object.fromEntries((e.notifyPrefs ?? []).map((p) => [p.targetId, p])),
   };
-  // não lidas das conversas vêm do servidor (ele guarda até onde você leu); as silenciadas não contam
-  const unread = { ...useApp.getState().unread, ...(e.conversationUnread ?? {}) };
+  // Não lidas e menções vêm do servidor, que guarda até onde você leu cada sala e conversa. As
+  // silenciadas não contam, e a que está aberta agora você já está vendo.
   const scope = { me: e.me, channels: patch.channels!, conversations: patch.conversations!, notifyPrefs: patch.notifyPrefs! };
-  patch.unread = withoutSilenced(scope, unread);
+  const active = useApp.getState().activeChannelId;
+  const counts = (byChannel: Record<string, number>) => {
+    const kept = withoutSilenced(scope, byChannel);
+    if (active) delete kept[active];
+    return kept;
+  };
+  patch.unread = counts({ ...e.conversationUnread, ...e.channelUnread });
+  patch.mentions = counts(e.channelMentions ?? {});
+  patch.reads = e.channelReads ?? {};
   // Numa reconexão, mensagens podem ter chegado enquanto estávamos fora: recarrega sob demanda.
   if (wasReady) patch.messages = {};
   return patch;
@@ -540,6 +559,19 @@ export function isSilenced(s: SilenceScope, channelId: string, authorId?: string
 
 const withoutSilenced = (s: SilenceScope, counts: Record<string, number>) =>
   Object.fromEntries(Object.entries(counts).filter(([id]) => !isSilenced(s, id)));
+
+/**
+ * Lido em outro aparelho: a sala ou conversa deixa de contar aqui.
+ * shortcut: zera tudo, mesmo o que tenha chegado depois do ponto lido; corrige na próxima conexão.
+ */
+function withoutCounts(s: Pick<AppState, "unread" | "mentions">, channelId: string): Partial<AppState> {
+  if (!s.unread[channelId] && !s.mentions[channelId]) return {};
+  const unread = { ...s.unread };
+  const mentions = { ...s.mentions };
+  delete unread[channelId];
+  delete mentions[channelId];
+  return { unread, mentions };
+}
 
 /** O aviso escolhido para a sala, senão o da roda dela; null = o das Configurações. */
 export function notifyLevel(s: Pick<AppState, "channels" | "notifyPrefs">, channelId: string): NotifyLevel | null {

@@ -160,6 +160,8 @@ export const api = {
     request<{ conversation: Conversation }>("POST", "/api/conversations", name ? { userIds, name } : { userIds }),
   markConversationRead: (id: string, messageId: number) =>
     request<void>("POST", `/api/conversations/${id}/read`, { messageId }),
+  /** Sala de roda: até onde você leu (as não lidas acompanham você nos outros aparelhos). */
+  markChannelRead: (id: string, messageId: number) => request<void>("POST", `/api/channels/${id}/read`, { messageId }),
   renameConversation: (id: string, name: string) =>
     request<{ conversation: Conversation }>("PATCH", `/api/conversations/${id}`, { name }),
   addConversationMembers: (id: string, userIds: string[]) =>

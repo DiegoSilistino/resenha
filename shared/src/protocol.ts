@@ -312,6 +312,10 @@ export interface HelloEvent {
   /** Suas conversas privadas, com quantas mensagens você ainda não leu em cada uma. */
   conversations: Conversation[];
   conversationUnread: Record<string, number>;
+  /** Salas das rodas: até onde você leu (id da mensagem), quantas chegaram depois e quantas te mencionam. */
+  channelReads?: Record<string, number>;
+  channelUnread?: Record<string, number>;
+  channelMentions?: Record<string, number>;
   friends: FriendEntry[];
   /** Rodas de que você faz parte (os canais delas vêm em `channels`). */
   rodas: Roda[];
@@ -487,6 +491,8 @@ export type ServerEvent =
   | { type: "conversation.upsert"; conversation: Conversation }
   | { type: "conversation.remove"; conversationId: string }
   | { type: "conversation.read"; conversationId: string; userId: string; messageId: number }
+  /** Só para você: leu a sala de roda até aqui (em qualquer aparelho). */
+  | { type: "channel.read"; channelId: string; messageId: number }
   /** Só para as duas pessoas envolvidas. */
   | { type: "friend.upsert"; friend: FriendEntry }
   | { type: "friend.remove"; userId: string }

@@ -19,14 +19,17 @@ export function ChatPanel({ channel }: { channel: Channel }) {
     };
   }, [channel.id]);
 
-  // Conversa privada: avisa o servidor até onde você leu (é o "Visto" dos outros e as não lidas do
-  // próximo acesso). Só com a janela em uso; ao voltar para ela, marca o que chegou.
+  // Avisa o servidor até onde você leu: são as não lidas do próximo acesso e dos seus outros aparelhos
+  // (e, na conversa privada, o "Visto" dos outros). Só com a janela em uso; ao voltar para ela, marca o que chegou.
   const lastId = useApp((s) => s.messages[channel.id]?.items.at(-1)?.id ?? 0);
-  const myRead = useApp((s) => (s.me ? (s.conversations[channel.id]?.reads[s.me.id] ?? 0) : 0));
+  const myRead = useApp((s) =>
+    channel.conversation ? (s.me ? (s.conversations[channel.id]?.reads[s.me.id] ?? 0) : 0) : (s.reads[channel.id] ?? 0),
+  );
   const awayUnread = useApp((s) => s.awayUnread);
   useEffect(() => {
-    if (!channel.conversation || lastId <= myRead || !windowFocused()) return;
-    api.markConversationRead(channel.id, lastId).catch(() => undefined);
+    if (lastId <= myRead || !windowFocused()) return;
+    const mark = channel.conversation ? api.markConversationRead : api.markChannelRead;
+    mark(channel.id, lastId).catch(() => undefined);
   }, [channel.id, channel.conversation, lastId, myRead, awayUnread]);
 
   const canSend = useChannelPerm(channel.id, "enviar");

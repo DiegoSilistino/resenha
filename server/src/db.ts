@@ -350,6 +350,19 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX push_tokens_user ON push_tokens (user_id);
   `,
+  // 19: até onde cada pessoa leu cada sala de roda (as conversas usam channel_members.last_read). Quem já
+  // está nas rodas começa com tudo lido: antes as não lidas ficavam só no navegador.
+  `
+  CREATE TABLE channel_reads (
+    channel_id TEXT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    last_read  INTEGER NOT NULL,
+    PRIMARY KEY (channel_id, user_id)
+  ) WITHOUT ROWID;
+  INSERT INTO channel_reads (channel_id, user_id, last_read)
+    SELECT c.id, rm.user_id, (SELECT COALESCE(MAX(m.id), 0) FROM messages m WHERE m.channel_id = c.id)
+    FROM roda_members rm JOIN channels c ON c.roda_id = rm.roda_id AND c.conversation IS NULL;
+  `,
 ];
 
 /**

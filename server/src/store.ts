@@ -5,7 +5,9 @@ import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import {
   COINS,
   DEFAULT_LOOK,
+  EVERYONE,
   LIMITS,
+  mentionsUser,
   lookSchema,
   PERMISSIONS,
   RODA_TEMPLATES,
@@ -1169,6 +1171,75 @@ export class Store {
       )
       .run(messageId, channelId, userId, messageId, messageId, channelId);
     return Number(res.changes) > 0;
+  }
+
+  /** Sala de roda: marca como lido até a mensagem (nunca volta atrás). Devolve se mudou algo. */
+  markChannelRead(channelId: string, userId: string, messageId: number): boolean {
+    const res = this.db
+      .prepare(
+        `INSERT INTO channel_reads (channel_id, user_id, last_read)
+         SELECT ?, ?, ? WHERE ? <= (SELECT COALESCE(MAX(id), 0) FROM messages WHERE channel_id = ?)
+         ON CONFLICT (channel_id, user_id) DO UPDATE SET last_read = excluded.last_read
+           WHERE excluded.last_read > channel_reads.last_read`,
+      )
+      .run(channelId, userId, messageId, messageId, channelId);
+    return Number(res.changes) > 0;
+  }
+
+  /**
+   * Salas das rodas (só as de `channelIds`, que a pessoa vê): até onde ela leu, quantas mensagens dos
+   * outros chegaram depois (desde que ela entrou na roda) e quantas dessas a mencionam.
+   */
+  channelReadState(
+    user: Pick<UserRecord, "id" | "username">,
+    channelIds: string[],
+  ): { reads: Record<string, number>; unread: Record<string, number>; mentions: Record<string, number> } {
+    const visible = new Set(channelIds);
+    const rows = this.db
+      .prepare(
+        `SELECT c.id, COALESCE(cr.last_read, 0) AS last_read, rm.joined_at FROM roda_members rm
+         JOIN channels c ON c.roda_id = rm.roda_id AND c.conversation IS NULL
+         LEFT JOIN channel_reads cr ON cr.channel_id = c.id AND cr.user_id = rm.user_id
+         WHERE rm.user_id = ?`,
+      )
+      .all(user.id) as { id: string; last_read: number; joined_at: number }[];
+    const after = "channel_id = ? AND m.id > ? AND m.created_at > ? AND m.author_id <> ?";
+    const count = this.db.prepare(`SELECT COUNT(*) AS n FROM messages m WHERE m.${after}`);
+    // shortcut: menções só entre as 500 não lidas mais recentes; acima disso o número de não lidas já chama atenção
+    const recent = this.db.prepare(
+      `SELECT m.author_id, m.content, r.author_id AS reply_author FROM messages m
+       LEFT JOIN messages r ON r.id = m.reply_to WHERE m.${after} ORDER BY m.id DESC LIMIT 500`,
+    );
+    const canMentionAll = new Map<string, boolean>();
+    const mentionsAll = (authorId: string, channelId: string) => {
+      const key = `${channelId}:${authorId}`;
+      if (!canMentionAll.has(key)) {
+        const author = this.userById(authorId);
+        canMentionAll.set(key, !!author && this.channelPerms(author, channelId).has("todos"));
+      }
+      return canMentionAll.get(key)!;
+    };
+
+    const reads: Record<string, number> = {};
+    const unread: Record<string, number> = {};
+    const mentions: Record<string, number> = {};
+    for (const r of rows) {
+      if (!visible.has(r.id)) continue;
+      const lastRead = Number(r.last_read);
+      if (lastRead) reads[r.id] = lastRead;
+      const args = [r.id, lastRead, Number(r.joined_at), user.id] as const;
+      const n = Number((count.get(...args) as { n: number }).n);
+      if (!n) continue;
+      unread[r.id] = n;
+      const pings = (recent.all(...args) as { author_id: string; content: string; reply_author: string | null }[]).filter(
+        (m) =>
+          mentionsUser(m.content, user.username) ||
+          m.reply_author === user.id ||
+          (mentionsUser(m.content, EVERYONE) && mentionsAll(m.author_id, r.id)),
+      ).length;
+      if (pings) mentions[r.id] = pings;
+    }
+    return { reads, unread, mentions };
   }
 
   /**

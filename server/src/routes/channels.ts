@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { createChannelBody, updateChannelBody } from "@resenha/shared";
+import { createChannelBody, readConversationBody, updateChannelBody } from "@resenha/shared";
 import { requireAdmin, requireUser, type AppContext } from "../app.ts";
 import { badRequest, currentUser, forbidden, notFound, parse } from "../http.ts";
 
@@ -22,6 +22,18 @@ export function registerChannelRoutes(app: FastifyInstance, ctx: AppContext) {
     if (!store.permsOf(user, channel.rodaId).has("salas")) throw forbidden("Seu cargo não pode mexer nas salas");
     return channel;
   };
+
+  // Sala de roda: até onde você leu. Seus outros aparelhos apagam as não lidas dela na hora.
+  app.post<{ Params: { id: string } }>("/api/channels/:id/read", { preHandler: requireUser }, async (req, reply) => {
+    const me = currentUser(req);
+    const channel = store.channelById(req.params.id);
+    if (!channel || channel.conversation || !store.canAccess(me.id, channel.id)) throw notFound("Canal não encontrado");
+    const { messageId } = parse(readConversationBody, req.body);
+    if (store.markChannelRead(channel.id, me.id, messageId)) {
+      hub.sendToUser(me.id, { type: "channel.read", channelId: channel.id, messageId });
+    }
+    return reply.status(204).send();
+  });
 
   app.patch<{ Params: { id: string } }>("/api/channels/:id", { preHandler: requireUser }, async (req) => {
     const body = parse(updateChannelBody, req.body);
