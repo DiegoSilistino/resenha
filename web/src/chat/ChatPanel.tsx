@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import type { Channel } from "@resenha/shared";
 import { api } from "../lib/api.ts";
-import { useApp, useChannelPerm, windowFocused } from "../state/app.ts";
+import { readPositionOf, useApp, useChannelPerm, windowFocused } from "../state/app.ts";
 import { Composer, type ComposerHandle } from "./Composer.tsx";
 import { MessageList } from "./MessageList.tsx";
 import { TypingIndicator } from "./TypingIndicator.tsx";
@@ -22,9 +22,7 @@ export function ChatPanel({ channel }: { channel: Channel }) {
   // Avisa o servidor até onde você leu: são as não lidas do próximo acesso e dos seus outros aparelhos
   // (e, na conversa privada, o "Visto" dos outros). Só com a janela em uso; ao voltar para ela, marca o que chegou.
   const lastId = useApp((s) => s.messages[channel.id]?.items.at(-1)?.id ?? 0);
-  const myRead = useApp((s) =>
-    channel.conversation ? (s.me ? (s.conversations[channel.id]?.reads[s.me.id] ?? 0) : 0) : (s.reads[channel.id] ?? 0),
-  );
+  const myRead = useApp((s) => readPositionOf(s, channel));
   const awayUnread = useApp((s) => s.awayUnread);
   useEffect(() => {
     if (lastId <= myRead || !windowFocused()) return;
@@ -55,7 +53,8 @@ export function ChatPanel({ channel }: { channel: Channel }) {
         composer.current?.addFiles([...e.dataTransfer.files]);
       }}
     >
-      <MessageList channel={channel} />
+      {/* nova lista por conversa: a linha "Novas" e a rolagem começam de novo ao trocar */}
+      <MessageList key={channel.id} channel={channel} />
       <div className="chat-bottom">
         {canSend ? (
           <Composer ref={composer} channel={channel} canAttach={canAttach} />

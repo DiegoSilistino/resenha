@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown } from "lucide-react";
 import type { Channel, Message } from "@resenha/shared";
 import { api } from "../lib/api.ts";
 import { formatDay, sameDay } from "../lib/format.ts";
-import { displayNameOf, useApp } from "../state/app.ts";
+import { displayNameOf, readPositionOf, useApp } from "../state/app.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 import { MessageItem } from "./MessageItem.tsx";
@@ -23,6 +23,17 @@ export function MessageList({ channel }: { channel: Channel }) {
 
   const items = state?.items ?? [];
   const lastId = items.at(-1)?.id;
+
+  // Linha "Novas", como no Discord: marca onde você tinha parado de ler ao abrir e fica até sair da sala.
+  // Só aparece se havia novas dos outros ao carregar (as que chegam com a sala aberta você já está vendo).
+  const [readAtOpen] = useState(() => readPositionOf(useApp.getState(), channel));
+  const hadNew = useMemo(
+    () => !!state?.loaded && readAtOpen > 0 && firstUnreadId(items, readAtOpen, meId, false) !== null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state?.loaded],
+  );
+  const firstNewId = hadNew ? firstUnreadId(items, readAtOpen, meId, !!state?.hasMore) : null;
+  const newLine = useRef<HTMLDivElement>(null);
 
   // Primeira carga do canal.
   useEffect(() => {
@@ -121,6 +132,16 @@ export function MessageList({ channel }: { channel: Channel }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastId, items.length]);
 
+  // Abriu com novas acima da tela: começa na linha "Novas" em vez do fim (o botão desce até o fim).
+  useLayoutEffect(() => {
+    const line = newLine.current;
+    const el = scroller.current;
+    if (!hadNew || !line || !el || line.getBoundingClientRect().top >= el.getBoundingClientRect().top) return;
+    line.scrollIntoView({ block: "start" });
+    atBottom.current = false;
+    setShowJump(true);
+  }, [hadNew]);
+
   // Imagens que terminam de carregar mudam a altura: se estava no fim, continua no fim.
   useEffect(() => {
     const el = content.current;
@@ -179,6 +200,11 @@ export function MessageList({ channel }: { channel: Channel }) {
                     <span>{formatDay(m.createdAt)}</span>
                   </div>
                 )}
+                {m.id === firstNewId && (
+                  <div className="new-divider" role="separator" ref={newLine}>
+                    <span>Novas</span>
+                  </div>
+                )}
                 <MessageItem message={m} grouped={!newDay && isGrouped(prev, m)} />
               </div>
             );
@@ -210,6 +236,15 @@ function ReadReceipt({ channelId, last }: { channelId: string; last: Message | u
         ? "Visto por todos"
         : `Visto por ${seen.map((id) => displayNameOf(users, id)).join(", ")}`;
   return <p className="read-receipt">{text}</p>;
+}
+
+/**
+ * A primeira mensagem dos outros depois de `read`. Se é a primeira carregada e há antigas por vir, a primeira
+ * nova de verdade pode ser uma delas: null até rolar para cima.
+ */
+export function firstUnreadId(items: Message[], read: number, meId: string | null, hasMore: boolean): number | null {
+  const first = items.find((m) => m.id > read && m.authorId !== meId);
+  return first && !(first === items[0] && hasMore) ? first.id : null;
 }
 
 function isGrouped(prev: Message | undefined, m: Message): boolean {

@@ -1793,6 +1793,21 @@ img.roda-badge {
   flex: 1;
   border-top: 1px solid var(--line);
 }
+/* Onde você parou de ler (como o "NOVO" do Discord): linha vermelha com o rótulo na ponta. */
+.new-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 16px 6px 20px;
+  color: var(--danger);
+  font: 700 11px var(--font-mono);
+  text-transform: uppercase;
+}
+.new-divider::before {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--danger);
+}
 
 /* Balões: dos outros à esquerda (avatar no começo da sequência), os seus à direita em lima. */
 .message {

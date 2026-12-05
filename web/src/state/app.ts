@@ -516,6 +516,10 @@ export function displayNameOf(users: Record<string, PublicUser>, id: string): st
   return users[id]?.displayName ?? "Alguém";
 }
 
+/** Até onde você leu a sala ou conversa (id da mensagem; 0 = nada registrado). */
+export const readPositionOf = (s: Pick<AppState, "me" | "conversations" | "reads">, channel: Channel) =>
+  channel.conversation ? (s.me ? (s.conversations[channel.id]?.reads[s.me.id] ?? 0) : 0) : (s.reads[channel.id] ?? 0);
+
 /**
  * Total para o título da aba: "(3) #geral". Chat de canal de voz só entra quando te
  * mencionam (é conversa de quem está na call).
