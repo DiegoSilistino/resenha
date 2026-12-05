@@ -54,7 +54,7 @@ export function MemberList({ rodaId }: { rodaId: string }) {
                     {banner && <img className="member-banner" src={banner} alt="" style={bannerImageStyle(look)} />}
                     <Avatar user={u} size={32} online={!!online[u.id]} />
                     <span className="member-names">
-                      <Nick user={u} className="member-name" />
+                      <Nick user={u} className="member-name" rodaId={rodaId} />
                       {sub && <span className="member-activity">{sub}</span>}
                     </span>
                     {inVoice.has(u.id) && <Volume2 size={14} className="member-voice" aria-label="em uma chamada" />}

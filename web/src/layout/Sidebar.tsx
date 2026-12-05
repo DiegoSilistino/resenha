@@ -55,8 +55,11 @@ export function Sidebar({ rodaId }: { rodaId: string }) {
   const muteMenu = useMuteContextMenu(rodaId, roda?.name ?? "");
   if (!roda) return null;
   const canRooms = rodaPerms(roda, me).has("salas");
-  const text = channels.filter((c) => c.kind === "text");
-  const voice = channels.filter((c) => c.kind === "voice");
+  // salas sem categoria nos grupos de texto e voz; cada categoria vira um grupo com o nome dela
+  const categories = roda.categories ?? [];
+  const loose = channels.filter((c) => !c.categoryId || !categories.some((k) => k.id === c.categoryId));
+  const text = loose.filter((c) => c.kind === "text");
+  const voice = loose.filter((c) => c.kind === "voice");
 
   return (
     <nav className="sidebar" aria-label={`Salas de ${roda.name}`}>
@@ -128,6 +131,27 @@ export function Sidebar({ rodaId }: { rodaId: string }) {
             ))}
           </ul>
         </section>
+        {categories.map((cat) => {
+          const rooms = channels.filter((c) => c.categoryId === cat.id);
+          if (rooms.length === 0) return null;
+          return (
+            <section key={cat.id}>
+              <GroupTitle title={cat.name} add={null} />
+              <ul className="channel-list">
+                {rooms
+                  .filter((c) => c.kind === "text")
+                  .map((c) => (
+                    <TextChannelItem key={c.id} channel={c} canEdit={canRooms} drag={canRooms ? roomDrag(c) : undefined} />
+                  ))}
+                {rooms
+                  .filter((c) => c.kind === "voice")
+                  .map((c) => (
+                    <VoiceChannelItem key={c.id} channel={c} canEdit={canRooms} drag={canRooms ? roomDrag(c) : undefined} />
+                  ))}
+              </ul>
+            </section>
+          );
+        })}
       </div>
     </nav>
   );

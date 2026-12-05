@@ -145,6 +145,7 @@ interface ChannelRow {
   roda_id: string | null;
   /** Sala só para alguns cargos: JSON com os ids; null = todos que veem a roda. */
   role_ids?: string | null;
+  category_id?: string | null;
 }
 
 /**
@@ -312,6 +313,7 @@ const toChannel = (r: ChannelRow): Channel => ({
   ...(r.conversation ? { conversation: r.conversation } : {}),
   ...(r.roda_id ? { rodaId: r.roda_id } : {}),
   ...(r.role_ids ? { roleIds: JSON.parse(r.role_ids) as string[] } : {}),
+  ...(r.category_id ? { categoryId: r.category_id } : {}),
 });
 
 export const attachmentUrl = (id: string, filename: string) =>
@@ -709,7 +711,7 @@ export class Store {
 
   /** Salas das rodas (as conversas privadas ficam de fora); com `rodaId`, só as daquela roda. */
   listChannels(rodaId?: string): Channel[] {
-    const cols = "id, name, kind, position, conversation, roda_id, role_ids";
+    const cols = "id, name, kind, position, conversation, roda_id, role_ids, category_id";
     const rows = rodaId
       ? this.db
           .prepare(`SELECT ${cols} FROM channels WHERE roda_id = ? ORDER BY position, created_at`)
@@ -733,7 +735,7 @@ export class Store {
   /** Sala de roda ou conversa privada (confira o acesso com canAccess antes de mostrar). */
   channelById(id: string): Channel | null {
     const r = this.db
-      .prepare("SELECT id, name, kind, position, conversation, roda_id, role_ids FROM channels WHERE id = ?")
+      .prepare("SELECT id, name, kind, position, conversation, roda_id, role_ids, category_id FROM channels WHERE id = ?")
       .get(id) as ChannelRow | undefined;
     return r ? toChannel(r) : null;
   }
@@ -828,8 +830,8 @@ export class Store {
       | undefined;
     if (!r) return null;
     const members = this.db
-      .prepare("SELECT user_id, role_id, timeout_until FROM roda_members WHERE roda_id = ? ORDER BY joined_at")
-      .all(id) as { user_id: string; role_id: string; timeout_until: number | null }[];
+      .prepare("SELECT user_id, role_id, timeout_until, nickname FROM roda_members WHERE roda_id = ? ORDER BY joined_at")
+      .all(id) as { user_id: string; role_id: string; timeout_until: number | null; nickname: string | null }[];
     const now = Date.now();
     const requests = this.db
       .prepare("SELECT user_id FROM roda_requests WHERE roda_id = ? ORDER BY created_at")
@@ -851,9 +853,41 @@ export class Store {
       timeouts: Object.fromEntries(
         members.filter((m) => (m.timeout_until ?? 0) > now).map((m) => [m.user_id, Number(m.timeout_until)]),
       ),
+      nicknames: Object.fromEntries(members.filter((m) => m.nickname).map((m) => [m.user_id, m.nickname!])),
+      categories: this.db
+        .prepare("SELECT id, name, position FROM channel_categories WHERE roda_id = ? ORDER BY position, name")
+        .all(id) as unknown as RodaCategory[],
       requests: requests.map((x) => x.user_id),
       createdAt: r.created_at,
     };
+  }
+
+  // ---------- apelido e categorias de salas ----------
+
+  /** Apelido nesta roda (null volta a mostrar o nome de sempre). */
+  setNickname(rodaId: string, userId: string, nickname: string | null): void {
+    this.db.prepare("UPDATE roda_members SET nickname = ? WHERE roda_id = ? AND user_id = ?").run(nickname, rodaId, userId);
+  }
+
+  createCategory(rodaId: string, name: string): string {
+    const id = randomUUID();
+    const r = this.db.prepare("SELECT COALESCE(MAX(position), -1) + 1 AS p FROM channel_categories WHERE roda_id = ?").get(rodaId) as {
+      p: number;
+    };
+    this.db.prepare("INSERT INTO channel_categories (id, roda_id, name, position) VALUES (?, ?, ?, ?)").run(id, rodaId, name, Number(r.p));
+    return id;
+  }
+
+  renameCategory(rodaId: string, id: string, name: string): boolean {
+    return Number(this.db.prepare("UPDATE channel_categories SET name = ? WHERE id = ? AND roda_id = ?").run(name, id, rodaId).changes) > 0;
+  }
+
+  /** Apaga a categoria; as salas dela ficam soltas (não somem). */
+  deleteCategory(rodaId: string, id: string): boolean {
+    return transaction(this.db, () => {
+      this.db.prepare("UPDATE channels SET category_id = NULL WHERE category_id = ? AND roda_id = ?").run(id, rodaId);
+      return Number(this.db.prepare("DELETE FROM channel_categories WHERE id = ? AND roda_id = ?").run(id, rodaId).changes) > 0;
+    });
   }
 
   /** Para o terminal: a roda pelo id ou pelo nome (sem diferenciar maiúsculas). */
@@ -1442,7 +1476,11 @@ export class Store {
     return this.channelById(id)!;
   }
 
-  updateChannel(id: string, p: { name?: string; position?: number; roleIds?: string[] | null }): Channel | null {
+  updateChannel(
+    id: string,
+    p: { name?: string; position?: number; roleIds?: string[] | null; categoryId?: string | null },
+  ): Channel | null {
+    if (p.categoryId !== undefined) this.db.prepare("UPDATE channels SET category_id = ? WHERE id = ?").run(p.categoryId, id);
     this.db
       .prepare("UPDATE channels SET name = COALESCE(?, name), position = COALESCE(?, position) WHERE id = ?")
       .run(p.name ?? null, p.position ?? null, id);

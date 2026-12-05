@@ -198,8 +198,19 @@ export const updateChannelBody = z
     position: z.number().int().min(0).max(10_000).optional(),
     /** Quem vê a sala: cargos da roda; null ou vazio = todos. */
     roleIds: z.array(id).max(50).nullable().optional(),
+    /** Categoria da sala (null tira da categoria). */
+    categoryId: id.nullable().optional(),
   })
-  .refine((b) => b.name !== undefined || b.position !== undefined || b.roleIds !== undefined, "Nada para alterar");
+  .refine(
+    (b) => b.name !== undefined || b.position !== undefined || b.roleIds !== undefined || b.categoryId !== undefined,
+    "Nada para alterar",
+  );
+
+/** Nome da categoria de salas. */
+export const categoryBody = z.object({ name: z.string().trim().min(1, "Dê um nome à categoria").max(LIMITS.channelNameMax) });
+
+/** Seu apelido nesta roda (vazio volta ao nome de sempre). */
+export const nicknameBody = z.object({ nickname: z.string().trim().max(LIMITS.displayNameMax) });
 
 /** Nova ordem das salas da roda: todas elas, na ordem desejada. */
 export const reorderChannelsBody = z.object({

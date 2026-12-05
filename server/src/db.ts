@@ -417,6 +417,17 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE roda_members ADD COLUMN timeout_until INTEGER;
   ALTER TABLE channels ADD COLUMN role_ids TEXT;
   `,
+  // 25: apelido de cada um na roda e categorias que agrupam as salas (apagar a categoria solta as salas).
+  `
+  ALTER TABLE roda_members ADD COLUMN nickname TEXT;
+  CREATE TABLE channel_categories (
+    id       TEXT PRIMARY KEY,
+    roda_id  TEXT NOT NULL REFERENCES rodas(id) ON DELETE CASCADE,
+    name     TEXT NOT NULL,
+    position INTEGER NOT NULL
+  );
+  ALTER TABLE channels ADD COLUMN category_id TEXT REFERENCES channel_categories(id) ON DELETE SET NULL;
+  `,
 ];
 
 /**

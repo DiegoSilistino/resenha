@@ -236,7 +236,12 @@ export const api = {
     request<{ status: "joined" | "requested" | "already"; rodaId: string }>("POST", `/api/invites/${encodeURIComponent(code)}/join`),
 
   createChannel: (name: string, kind: ChannelKind) => request<{ channel: Channel }>("POST", "/api/channels", { name, kind }),
-  updateChannel: (id: string, b: { name?: string; position?: number; roleIds?: string[] | null }) =>
+  setNickname: (rodaId: string, nickname: string) => request<void>("PUT", `/api/rodas/${rodaId}/members/me/nickname`, { nickname }),
+  createCategory: (rodaId: string, name: string) => request<{ roda: Roda }>("POST", `/api/rodas/${rodaId}/categories`, { name }),
+  renameCategory: (rodaId: string, categoryId: string, name: string) =>
+    request<{ roda: Roda }>("PATCH", `/api/rodas/${rodaId}/categories/${categoryId}`, { name }),
+  deleteCategory: (rodaId: string, categoryId: string) => request<void>("DELETE", `/api/rodas/${rodaId}/categories/${categoryId}`),
+  updateChannel: (id: string, b: { name?: string; position?: number; roleIds?: string[] | null; categoryId?: string | null }) =>
     request<{ channel: Channel }>("PATCH", `/api/channels/${id}`, b),
   deleteChannel: (id: string) => request<void>("DELETE", `/api/channels/${id}`),
 

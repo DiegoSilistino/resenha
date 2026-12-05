@@ -1,16 +1,20 @@
 import type { PublicUser } from "@resenha/shared";
 import { lookOf, lookVars, type LookUser } from "../lib/look.ts";
+import { useApp } from "../state/app.ts";
 
-/** Nome de exibição com o estilo escolhido no perfil (cor, degradê e fonte). */
+/** Nome de exibição com o estilo escolhido no perfil (cor, degradê e fonte). Com `rodaId`, o apelido da pessoa na roda. */
 export function Nick({
   user,
   className = "",
   fallback = "…",
+  rodaId,
 }: {
-  user: (LookUser & Pick<PublicUser, "displayName">) | undefined;
+  user: (LookUser & Pick<PublicUser, "displayName"> & { id?: string }) | undefined;
   className?: string;
   fallback?: string;
+  rodaId?: string;
 }) {
+  const nickname = useApp((s) => (rodaId && user?.id ? s.rodas[rodaId]?.nicknames?.[user.id] : undefined));
   return (
     <span
       className={`nick ${className}`}
@@ -19,7 +23,7 @@ export function Nick({
       data-fx={(user && lookOf(user).nickFx) || undefined}
       style={lookVars(user)}
     >
-      {user?.displayName ?? fallback}
+      {nickname ?? user?.displayName ?? fallback}
     </span>
   );
 }

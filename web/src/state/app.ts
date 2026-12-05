@@ -632,6 +632,12 @@ export const isRodaOwner = (roda: Roda | undefined, me: Me | null | false) =>
   !!roda && !!me && (me.role === "admin" || !!roleOf(roda, me.id)?.owner);
 
 /** Você pode isto neste canal? Na conversa, o básico (sem moderar); na sala, o que seu cargo permite. */
+/** Apelido da pessoa na roda da sala (conversas não têm). */
+export const nicknameIn = (s: Pick<AppState, "channels" | "rodas">, channelId: string | null | undefined, userId: string) => {
+  const rodaId = channelId ? s.channels.find((c) => c.id === channelId)?.rodaId : undefined;
+  return rodaId ? s.rodas[rodaId]?.nicknames?.[userId] : undefined;
+};
+
 /** Pode fixar mensagens aqui: na conversa, quem participa; na roda, quem modera (expulsar) ou cuida das salas. */
 export function useCanPin(channelId: string): boolean {
   return useApp((s) => {

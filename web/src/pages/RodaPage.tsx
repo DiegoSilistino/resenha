@@ -32,9 +32,22 @@ export function RodaPage() {
 
   const perms = rodaPerms(roda, me);
   const owner = isRodaOwner(roda, me);
-  const text = channels.filter((c) => c.kind === "text");
-  const voice = channels.filter((c) => c.kind === "voice");
+  const categories = roda.categories ?? [];
+  const loose = channels.filter((c) => !c.categoryId || !categories.some((k) => k.id === c.categoryId));
+  const text = loose.filter((c) => c.kind === "text");
+  const voice = loose.filter((c) => c.kind === "voice");
   const members = Object.keys(roda.members).filter((id) => users[id] && !users[id].removed);
+
+  async function nickname() {
+    const current = me ? (roda!.nicknames?.[me.id] ?? "") : "";
+    const next = prompt(`Seu apelido em ${roda!.name} (vazio volta ao seu nome):`, current);
+    if (next === null || next.trim() === current) return;
+    try {
+      await api.setNickname(roda!.id, next);
+    } catch (err) {
+      toast.fromError(err);
+    }
+  }
 
   async function leave() {
     if (!confirm(`Sair de ${roda!.name}? Para voltar, vai precisar de um convite.`)) return;
@@ -74,6 +87,9 @@ export function RodaPage() {
             </span>
             <span className="roda-actions">
               <MuteButton id={roda.id} name={roda.name} levels className="btn btn-on-banner" size={16} />
+              <button type="button" className="btn btn-on-banner" onClick={() => void nickname()} title="Como você aparece nesta roda">
+                Apelido
+              </button>
               {!owner && (
                 <button type="button" className="btn btn-on-banner" onClick={() => void leave()}>
                   Sair
@@ -133,6 +149,35 @@ export function RodaPage() {
                 <p className="empty-card">Nenhuma sala de voz.</p>
               )}
             </section>
+
+            {categories.map((cat) => {
+              const rooms = channels.filter((c) => c.categoryId === cat.id);
+              if (rooms.length === 0) return null;
+              const catText = rooms.filter((c) => c.kind === "text");
+              const catVoice = rooms.filter((c) => c.kind === "voice");
+              return (
+                <section key={cat.id} className="page-section" aria-label={cat.name}>
+                  <div className="section-head">
+                    <h2 className="section-title">{cat.name}</h2>
+                    <span className="mono-label">{rooms.length}</span>
+                  </div>
+                  {catText.length > 0 && (
+                    <ul className="room-list card">
+                      {catText.map((c) => (
+                        <TextRoomRow key={c.id} channel={c} />
+                      ))}
+                    </ul>
+                  )}
+                  {catVoice.length > 0 && (
+                    <div className="voice-cards">
+                      {catVoice.map((c) => (
+                        <VoiceRoomCard key={c.id} channel={c} canTalk={perms.has("voz")} />
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
           </div>
           <MemberList rodaId={roda.id} />
         </div>

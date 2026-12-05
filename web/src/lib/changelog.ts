@@ -20,6 +20,8 @@ export const CHANGELOG: Release[] = [
       "Banir da roda: a pessoa sai e não volta nem por convite, até alguém desbanir (Ajustes da roda > Membros).",
       "Castigo: por 5 minutos até 1 semana a pessoa só lê a roda, sem escrever nem entrar na chamada.",
       "Sala só para alguns cargos: em Ajustes da roda > Salas, escolha quem vê cada sala (aparece um cadeado nela).",
+      "Apelido por roda: no botão Apelido da página da roda, escolha como você aparece nela (nas mensagens, na lista e na chamada).",
+      "Categorias de salas: em Ajustes da roda > Salas, crie categorias e escolha a de cada sala; a lateral agrupa as salas por elas.",
     ],
   },
   {

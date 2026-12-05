@@ -1,10 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import {
   bannerGifBody,
+  categoryBody,
   createChannelBody,
   createRodaBody,
   LIMITS,
   memberRoleBody,
+  nicknameBody,
   reorderChannelsBody,
   rodaEmojiQuery,
   roleBody,
@@ -233,6 +235,56 @@ export function registerRodaRoutes(app: FastifyInstance, ctx: AppContext) {
       if (target === user.id) throw badRequest("Para sair, use Sair da roda");
       if (store.memberRole(roda.id, target)?.owner) throw forbidden("O dono não pode ser tirado da roda");
       await leave(roda.id, target);
+      return reply.status(204).send();
+    },
+  );
+
+  // ---------- apelido e categorias de salas ----------
+
+  // Seu apelido nesta roda (vazio volta ao nome de sempre).
+  app.put<{ Params: { id: string } }>("/api/rodas/:id/members/me/nickname", { preHandler: requireUser }, async (req, reply) => {
+    const user = currentUser(req);
+    const roda = rodaFor(req.params.id, user);
+    const { nickname } = parse(nicknameBody, req.body);
+    store.setNickname(roda.id, user.id, nickname || null);
+    publishRoda(ctx, roda.id);
+    return reply.status(204).send();
+  });
+
+  app.post<{ Params: { id: string } }>("/api/rodas/:id/categories", { preHandler: requireUser }, async (req, reply) => {
+    const user = currentUser(req);
+    const roda = rodaFor(req.params.id, user);
+    need(user, roda.id, "salas", "Seu cargo não pode mexer nas salas");
+    if (roda.categories.length >= 30) throw badRequest("Uma roda tem no máximo 30 categorias");
+    store.createCategory(roda.id, parse(categoryBody, req.body).name);
+    publishRoda(ctx, roda.id);
+    return reply.status(201).send({ roda: store.rodaById(roda.id) });
+  });
+
+  app.patch<{ Params: { id: string; categoryId: string } }>(
+    "/api/rodas/:id/categories/:categoryId",
+    { preHandler: requireUser },
+    async (req) => {
+      const user = currentUser(req);
+      const roda = rodaFor(req.params.id, user);
+      need(user, roda.id, "salas", "Seu cargo não pode mexer nas salas");
+      if (!store.renameCategory(roda.id, req.params.categoryId, parse(categoryBody, req.body).name)) throw notFound("Categoria não encontrada");
+      publishRoda(ctx, roda.id);
+      return { roda: store.rodaById(roda.id) };
+    },
+  );
+
+  // Apagar a categoria não apaga as salas: elas voltam para os grupos de texto e voz.
+  app.delete<{ Params: { id: string; categoryId: string } }>(
+    "/api/rodas/:id/categories/:categoryId",
+    { preHandler: requireUser },
+    async (req, reply) => {
+      const user = currentUser(req);
+      const roda = rodaFor(req.params.id, user);
+      need(user, roda.id, "salas", "Seu cargo não pode mexer nas salas");
+      if (!store.deleteCategory(roda.id, req.params.categoryId)) throw notFound("Categoria não encontrada");
+      publishRoda(ctx, roda.id);
+      resync(ctx, store.rodaMemberIds(roda.id)); // as salas dela mudaram de grupo
       return reply.status(204).send();
     },
   );

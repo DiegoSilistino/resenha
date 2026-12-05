@@ -27,6 +27,7 @@ import { stickerFromMessage, toggleStickerFavorite, type Sticker } from "./stick
 
 export const MessageItem = memo(function MessageItem({ message, grouped }: { message: Message; grouped: boolean }) {
   const author = useApp((s) => s.users[message.authorId]);
+  const rodaId = useApp((s) => s.channels.find((c) => c.id === message.channelId)?.rodaId);
   const me = useApp((s) => s.me);
   const users = useApp((s) => s.users);
   const voiceChannelId = useVoice((s) => (s.status === "connected" ? s.channelId : null));
@@ -121,7 +122,7 @@ export const MessageItem = memo(function MessageItem({ message, grouped }: { mes
         {!grouped && (
           <header className="message-header">
             <button type="button" className="message-author" onClick={openAuthor}>
-              <Nick user={author} fallback="Conta removida" />
+              <Nick user={author} fallback="Conta removida" rodaId={rodaId} />
             </button>
             <time dateTime={new Date(message.createdAt).toISOString()} title={formatFull(message.createdAt)}>
               {formatTime(message.createdAt)}

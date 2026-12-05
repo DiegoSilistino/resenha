@@ -4919,6 +4919,17 @@ a.roda-card:hover {
   margin: 0;
   font-size: 12px;
 }
+/* Categorias das salas nos ajustes da roda. */
+.room-categories {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 8px;
+}
+.room-categories .admin-list {
+  align-self: stretch;
+}
 /* Título "Banidos" no fim da lista de membros da roda. */
 .admin-list-heading {
   padding: 14px 4px 2px;

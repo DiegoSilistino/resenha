@@ -43,6 +43,9 @@ export function registerChannelRoutes(app: FastifyInstance, ctx: AppContext) {
       const valid = new Set(store.rodaById(room.rodaId!)?.roles.map((r) => r.id));
       if (body.roleIds.some((id) => !valid.has(id))) throw badRequest("Cargo inválido");
     }
+    if (body.categoryId && !store.rodaById(room.rodaId!)?.categories.some((c) => c.id === body.categoryId)) {
+      throw badRequest("Categoria inválida");
+    }
     const before = store.channelAudience(room.id) ?? [];
     const channel = store.updateChannel(req.params.id, body);
     if (!channel) throw notFound("Canal não encontrado");

@@ -16,7 +16,7 @@ import {
 import { Track, type Participant, type VideoTrack } from "livekit-client";
 import { placePopover } from "../chat/popover.ts";
 import { Avatar } from "../components/Avatar.tsx";
-import { useApp } from "../state/app.ts";
+import { nicknameIn, useApp } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
 import { setFocused, setWatching, toggleStreamMuted, useVoice } from "./controller.ts";
 import { SignalIcon } from "./SignalIcon.tsx";
@@ -116,7 +116,8 @@ export function ParticipantTile({ participant, channelId }: { participant: Parti
   const camTrack = cam && !cam.isMuted ? (cam.track as VideoTrack | undefined) : undefined;
   const mic = participant.getTrackPublication(Track.Source.Microphone);
   const micOff = !mic || mic.isMuted;
-  const name = user?.displayName ?? participant.name ?? "…";
+  const nickname = useApp((s) => nicknameIn(s, channelId, userId));
+  const name = nickname ?? user?.displayName ?? participant.name ?? "…";
 
   return (
     <div

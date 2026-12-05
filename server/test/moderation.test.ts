@@ -65,6 +65,28 @@ describe("sala só para alguns cargos", () => {
   });
 });
 
+describe("apelido e categorias", () => {
+  it("cada um escolhe o próprio apelido na roda; vazio volta ao nome de sempre", async () => {
+    expect((await req(carol, "PUT", `/api/rodas/${rodaId}/members/me/nickname`, { nickname: " Carolzinha " })).statusCode).toBe(204);
+    expect(t.ctx.store.rodaById(rodaId)!.nicknames).toEqual({ [carol.id]: "Carolzinha" });
+    await req(carol, "PUT", `/api/rodas/${rodaId}/members/me/nickname`, { nickname: "" });
+    expect(t.ctx.store.rodaById(rodaId)!.nicknames).toEqual({});
+  });
+
+  it("quem cuida das salas cria a categoria, põe sala nela e renomeia; apagar solta as salas", async () => {
+    expect((await req(carol, "POST", `/api/rodas/${rodaId}/categories`, { name: "Jogos" })).statusCode).toBe(403);
+    const cat = (await req(bob, "POST", `/api/rodas/${rodaId}/categories`, { name: "Jogos" })).json().roda.categories[0];
+    expect(cat.name).toBe("Jogos");
+    expect((await req(bob, "PATCH", `/api/channels/${sala()}`, { categoryId: cat.id })).json().channel.categoryId).toBe(cat.id);
+    expect((await req(bob, "PATCH", `/api/channels/${sala()}`, { categoryId: "nao-existe" })).statusCode).toBe(400);
+    expect((await req(bob, "PATCH", `/api/rodas/${rodaId}/categories/${cat.id}`, { name: "Ranked" })).json().roda.categories[0].name).toBe("Ranked");
+
+    expect((await req(bob, "DELETE", `/api/rodas/${rodaId}/categories/${cat.id}`)).statusCode).toBe(204);
+    expect(t.ctx.store.rodaById(rodaId)!.categories).toEqual([]);
+    expect(t.ctx.store.channelById(sala())!.categoryId).toBeUndefined();
+  });
+});
+
 describe("castigo", () => {
   it("por um tempo só lê: não escreve; tirar o castigo devolve tudo", async () => {
     expect((await req(carol, "PUT", `/api/rodas/${rodaId}/members/${bob.id}/timeout`, { minutes: 5 })).statusCode).toBe(403);

@@ -101,6 +101,8 @@ export interface Channel {
   rodaId?: string;
   /** Sala só para estes cargos (o dono e quem cuida das salas sempre veem); sem o campo, todos da roda. */
   roleIds?: string[];
+  /** Categoria da sala na roda (sem o campo, fica solta). */
+  categoryId?: string;
 }
 
 /** O que cada cargo pode fazer numa roda. */
@@ -120,6 +122,13 @@ export interface RodaRole {
   owner: boolean;
   /** Cargo de quem entra. */
   isDefault: boolean;
+}
+
+/** Grupo de salas com nome, como as categorias do Discord. */
+export interface RodaCategory {
+  id: string;
+  name: string;
+  position: number;
 }
 
 export interface RodaEmoji {
@@ -152,6 +161,10 @@ export interface Roda {
   members: Record<string, string>;
   /** Quem está de castigo agora: pessoa -> até quando (ms). Vê a roda, mas não escreve nem entra na chamada. */
   timeouts: Record<string, number>;
+  /** Apelido de cada um nesta roda (quem não escolheu aparece com o nome de sempre). */
+  nicknames: Record<string, string>;
+  /** Categorias das salas, na ordem (salas sem categoria ficam nos grupos de texto e voz). */
+  categories: RodaCategory[];
   /** Pedidos de entrada esperando aprovação (convite com aprovação). */
   requests: string[];
   createdAt: number;

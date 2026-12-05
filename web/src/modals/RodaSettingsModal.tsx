@@ -617,6 +617,20 @@ function RoomsTab({ roda }: { roda: Roda }) {
               </span>
               <RoomName id={c.id} name={c.name} />
               <RoomAccess channel={c} roda={roda} />
+              {(roda.categories?.length ?? 0) > 0 && (
+                <select
+                  value={c.categoryId ?? ""}
+                  aria-label={`Categoria de ${c.name}`}
+                  onChange={(e) => void run(() => api.updateChannel(c.id, { categoryId: e.target.value || null }))}
+                >
+                  <option value="">Sem categoria</option>
+                  {roda.categories.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.name}
+                    </option>
+                  ))}
+                </select>
+              )}
               <button
                 type="button"
                 className="icon-btn"
@@ -651,6 +665,7 @@ function RoomsTab({ roda }: { roda: Roda }) {
           );
         })}
       </ul>
+      <Categories roda={roda} />
       <div className="row-actions">
         <button type="button" className="btn btn-outline" onClick={() => useUi.getState().setNewRoom({ rodaId: roda.id, kind: "text" })}>
           + Sala de texto
@@ -660,6 +675,62 @@ function RoomsTab({ roda }: { roda: Roda }) {
         </button>
       </div>
     </div>
+  );
+}
+
+/** Categorias das salas (como no Discord): criar, renomear e apagar; apagar não apaga as salas. */
+function Categories({ roda }: { roda: Roda }) {
+  const categories = roda.categories ?? [];
+  const add = () => {
+    const name = prompt("Nome da categoria (ex.: Jogos, Estudos):");
+    if (name?.trim()) void run(() => api.createCategory(roda.id, name.trim()));
+  };
+  return (
+    <section className="room-categories">
+      <h3 className="mono-label">Categorias</h3>
+      {categories.length === 0 && <p className="muted">Agrupe as salas com um nome, como no Discord. A sala escolhe a dela na lista acima.</p>}
+      <ul className="admin-list">
+        {categories.map((k) => (
+          <li key={k.id} className="admin-row">
+            <CategoryName rodaId={roda.id} id={k.id} name={k.name} />
+            <button
+              type="button"
+              className="icon-btn"
+              data-danger
+              aria-label={`Apagar a categoria ${k.name}`}
+              title="Apagar a categoria (as salas ficam)"
+              onClick={() => confirm(`Apagar a categoria ${k.name}? As salas dela não somem.`) && void run(() => api.deleteCategory(roda.id, k.id))}
+            >
+              <Trash2 size={16} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="btn btn-small btn-outline" onClick={add}>
+        + Categoria
+      </button>
+    </section>
+  );
+}
+
+/** Nome da categoria editável no lugar: salva ao sair do campo ou com Enter. */
+function CategoryName({ rodaId, id, name }: { rodaId: string; id: string; name: string }) {
+  const [value, setValue] = useState(name);
+  const save = () => {
+    const next = value.trim();
+    if (next && next !== name) void run(() => api.renameCategory(rodaId, id, next));
+    else setValue(name);
+  };
+  return (
+    <input
+      className="room-name-input"
+      value={value}
+      maxLength={LIMITS.channelNameMax}
+      aria-label={`Nome da categoria ${name}`}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+    />
   );
 }
 
