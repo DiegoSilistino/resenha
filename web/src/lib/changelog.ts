@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 8, // 2026-12-09
+    melhorias: [
+      "Testar o microfone também durante a chamada: em Configurações > Áudio, marque “Me ouvir” para escutar a sua voz como os amigos escutam. Enquanto estiver marcado, a chamada fica muda: você não ouve ninguém e ninguém ouve você.",
+    ],
+  },
+  {
     id: 7, // 2026-12-09
     novidades: [
       "Clique direito no quadradinho de alguém na chamada (no celular, toque longo) abre o menu da pessoa, como no Discord: perfil, silenciar e volume, cargo, mover de sala e, para quem modera, desligar o microfone, tirar o som ou desconectar.",

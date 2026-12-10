@@ -113,12 +113,12 @@ export async function onSoundboardPlayed(e: PlayedEvent): Promise<void> {
   useVoice.setState((s) => ({ soundPlays: { ...s.soundPlays, [e.userId]: { sound, at: Date.now() } } }));
 
   const settings = useSettings.getState();
-  if (!settings.soundboardEnabled || v.deafened) return;
+  if (!settings.soundboardEnabled || v.deafened || v.micTest) return;
   try {
     const buffer = await load(sound);
     // pode ter ensurdecido ou saído enquanto o som baixava
     const now = useVoice.getState();
-    if (now.deafened || now.channelId !== e.channelId) return;
+    if (now.deafened || now.micTest || now.channelId !== e.channelId) return;
     playBuffer(buffer);
   } catch (err) {
     console.warn("[mesa de sons] não deu para tocar", sound.name, err);
@@ -144,9 +144,10 @@ realtime.onEvent((e) => {
   if (e.type === "soundboard.played") void onSoundboardPlayed(e);
 });
 
-// Ensurdeceu ou saiu da chamada: corta o que estiver tocando.
+// Ensurdeceu, foi testar o microfone ou saiu da chamada: corta o que estiver tocando.
 useVoice.subscribe((s, prev) => {
-  if ((s.deafened && !prev.deafened) || (s.status === "idle" && prev.status !== "idle")) stopAllSounds();
+  const silent = (x: typeof s) => x.deafened || x.micTest;
+  if ((silent(s) && !silent(prev)) || (s.status === "idle" && prev.status !== "idle")) stopAllSounds();
   if (s.status === "idle" && prev.status !== "idle" && Object.keys(s.soundPlays).length) useVoice.setState({ soundPlays: {} });
 });
 useSettings.subscribe((s, prev) => {

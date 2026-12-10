@@ -112,6 +112,11 @@ export function toggleDeafen() {
   engine?.afterLocalAudioChange();
 }
 
+/** Teste "me ouvir" na chamada (Configurações → Áudio): você se ouve e a chamada fica muda nos dois sentidos. */
+export function setMicTest(on: boolean) {
+  engine?.setMicTest(on);
+}
+
 /** Silencia ou volta o som da tela de uma pessoa, sem perder o volume escolhido. */
 export function toggleStreamMuted(userId: string) {
   useVoice.setState((s) => {

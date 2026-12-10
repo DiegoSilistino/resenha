@@ -67,6 +67,7 @@ class MicChain {
     private readonly gate: AudioWorkletNode,
     private readonly ai: GtcrnWorkletNode | null,
     private readonly monitorGain: GainNode,
+    private readonly sendGain: GainNode,
     readonly output: MediaStreamTrack,
     /** false se a IA foi pedida mas não carregou (a cadeia segue sem ela). */
     readonly aiActive: boolean,
@@ -111,15 +112,17 @@ class MicChain {
       // (Também garante que o grafo seja processado mesmo sem ninguém ouvindo.)
       const monitorGain = ctx.createGain();
       monitorGain.gain.value = 0;
+      // O que vai para a chamada; o teste "me ouvir" na chamada zera (os amigos não ouvem o teste).
+      const sendGain = ctx.createGain();
 
       if (ai) source.connect(ai).connect(gate);
       else source.connect(gate);
-      gate.connect(destination);
+      gate.connect(sendGain).connect(destination);
       gate.connect(monitorGain).connect(ctx.destination);
 
       const output = destination.stream.getAudioTracks()[0]!;
-      const nodes = [source, ...(ai ? [ai] : []), gate, destination, monitorGain];
-      return new MicChain(ctx, nodes, gate, ai, monitorGain, output, !config.ai || !!ai);
+      const nodes = [source, ...(ai ? [ai] : []), gate, sendGain, destination, monitorGain];
+      return new MicChain(ctx, nodes, gate, ai, monitorGain, sendGain, output, !config.ai || !!ai);
     } catch (err) {
       void ctx.close();
       throw err;
@@ -132,6 +135,10 @@ class MicChain {
 
   setMonitor(on: boolean): void {
     this.monitorGain.gain.value = on ? 1 : 0;
+  }
+
+  setSend(on: boolean): void {
+    this.sendGain.gain.value = on ? 1 : 0;
   }
 
   close(): void {
@@ -149,6 +156,7 @@ export class MicProcessor implements TrackProcessor<Track.Kind.Audio, AudioProce
   readonly name = "resenha-mic";
   processedTrack?: MediaStreamTrack;
   private chain: MicChain | null = null;
+  private testing = false;
 
   constructor(
     private readonly config: () => MicChainConfig,
@@ -173,8 +181,16 @@ export class MicProcessor implements TrackProcessor<Track.Kind.Audio, AudioProce
     this.chain?.reconfigureGate(this.config().gate);
   }
 
+  /** Teste "me ouvir" na chamada: você se ouve e nada vai para os amigos. Vale também depois de trocar de microfone. */
+  setTesting(on: boolean): void {
+    this.testing = on;
+    this.chain?.setMonitor(on);
+    this.chain?.setSend(!on);
+  }
+
   private async build(track: MediaStreamTrack): Promise<void> {
     this.chain = await MicChain.create(track, this.config());
+    this.setTesting(this.testing);
     if (!this.chain.aiActive) this.onAiUnavailable?.();
     this.processedTrack = this.chain.output;
   }

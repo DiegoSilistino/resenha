@@ -19,6 +19,8 @@ export interface VoiceState {
   /** Preferências de mute/ensurdecer valem mesmo fora de uma chamada. */
   muted: boolean;
   deafened: boolean;
+  /** Teste "me ouvir" na chamada: você ouve o seu microfone e a chamada fica muda nos dois sentidos. */
+  micTest: boolean;
   screenSharing: boolean;
   cameraOn: boolean;
   pttActive: boolean;
@@ -49,6 +51,7 @@ export const useVoice = create<VoiceState>()(() => ({
   channelId: null,
   muted: false,
   deafened: false,
+  micTest: false,
   screenSharing: false,
   cameraOn: false,
   pttActive: false,

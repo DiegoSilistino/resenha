@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
-import { gateConfig, micChainConfig, micOptions, useVoice } from "../voice/controller.ts";
+import { gateConfig, micChainConfig, micOptions, setMicTest, useVoice } from "../voice/controller.ts";
 import { currentMicLevel, startMicTest } from "../voice/gate/processor.ts";
 
 /** Faixa do medidor, em dBFS. */
@@ -26,7 +26,13 @@ function Meter() {
         fill.current.style.width = lvl ? pct(lvl.level) : "0%";
         fill.current.dataset.open = lvl?.open ? "true" : "false";
         mark.current.style.left = pct(lvl ? lvl.threshold : useSettings.getState().micGateDb);
-        label.current.textContent = !lvl ? "Sem leitura do microfone" : lvl.open ? "Transmitindo" : "Silêncio (cortado)";
+        label.current.textContent = !lvl
+          ? "Sem leitura do microfone"
+          : !lvl.open
+            ? "Silêncio (cortado)"
+            : useVoice.getState().micTest
+              ? "Passando (só você ouve)"
+              : "Transmitindo";
       }
       raf = requestAnimationFrame(tick);
     };
@@ -50,7 +56,20 @@ export function MicSensitivity() {
   const inCall = useVoice((v) => v.status === "connected");
   const [testing, setTesting] = useState(false);
   const [monitor, setMonitor] = useState(false);
+  const [callTest, setCallTest] = useState(false);
   const test = useRef<Awaited<ReturnType<typeof startMicTest>> | null>(null);
+
+  // Na chamada: enquanto marcado, você se ouve e a chamada fica muda. Fechar as configurações ou sair
+  // da chamada encerra (e voltar para uma chamada não religa o teste sozinho).
+  useEffect(() => {
+    if (!inCall) {
+      setCallTest(false);
+      return;
+    }
+    if (!callTest) return;
+    setMicTest(true);
+    return () => setMicTest(false);
+  }, [inCall, callTest]);
 
   // Encerra o teste ao fechar as configurações ou ao entrar numa chamada (aí o medidor usa a chamada).
   // Trocar microfone ou redução de ruído recomeça o teste com a cadeia nova.
@@ -136,7 +155,16 @@ export function MicSensitivity() {
         {inCall ? (
           <>
             <Meter />
-            <small>Na chamada, o medidor mostra o que está indo para os amigos.</small>
+            <label className="check">
+              <input type="checkbox" checked={callTest} onChange={(e) => setCallTest(e.target.checked)} />
+              <span>
+                Me ouvir (a chamada fica muda enquanto isso)
+                <small>
+                  Até desmarcar, você não ouve os amigos e eles não ouvem você. Use fone, senão o som volta para o microfone.
+                </small>
+              </span>
+            </label>
+            {!callTest && <small>Na chamada, o medidor mostra o que está indo para os amigos.</small>}
           </>
         ) : testing ? (
           <>

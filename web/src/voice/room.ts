@@ -194,6 +194,7 @@ function resetCallState() {
   setV((s) => ({
     status: "idle",
     channelId: null,
+    micTest: false,
     screenSharing: false,
     cameraOn: false,
     pttActive: false,
@@ -489,11 +490,11 @@ function clearAudioSink() {
 export function applyVolumes() {
   const r = room;
   if (!r) return;
-  const { deafened, streamMuted, watching } = useVoice.getState();
+  const { deafened, micTest, streamMuted, watching } = useVoice.getState();
   const { userVolumes, streamVolumes } = useSettings.getState();
   for (const p of r.remoteParticipants.values()) {
     const v = participantVolumes({
-      deafened,
+      deafened: deafened || micTest,
       voice: userVolumes[p.identity],
       stream: streamVolumes[p.identity],
       // Tela que você não abriu fica muda. O vídeo dela nem chega: sem <video> ligado, o adaptiveStream pausa a faixa.
@@ -565,6 +566,7 @@ async function attachGate(track: LocalAudioTrack) {
   try {
     await track.setProcessor(g);
     gate = g;
+    g.setTesting(useVoice.getState().micTest); // o teste pode ter começado com o microfone ainda fechado
   } catch (err) {
     // sem a cadeia a chamada funciona igual, só sem IA e sem cortar o ruído entre as falas
     console.warn("[voz] não foi possível ligar a redução de ruído e a sensibilidade", err);
@@ -577,6 +579,8 @@ async function attachGate(track: LocalAudioTrack) {
 function micShouldBeLive(): boolean {
   const v = useVoice.getState();
   const s = useSettings.getState();
+  // no teste o microfone abre mesmo mutado (nada vai para a chamada); travado pela moderação, não
+  if (v.micTest) return !forced.serverMuted && !forced.serverDeafened;
   return !v.muted && !v.deafened && (!s.pttEnabled || v.pttActive);
 }
 
@@ -611,6 +615,22 @@ function deviceErrorMessage(err: unknown): string {
   if (name === "NotFoundError") return "Nenhum microfone ou câmera encontrado.";
   if (name === "NotReadableError") return "O dispositivo está sendo usado por outro programa.";
   return "Não foi possível acessar o dispositivo de áudio/vídeo.";
+}
+
+/**
+ * Teste "me ouvir" na chamada: você ouve o seu microfone (com a redução de ruído) e a chamada fica muda
+ * nos dois sentidos. Ligando, corta o envio antes de abrir o microfone; desligando, só volta a enviar
+ * depois que o microfone voltou ao que era (mutado continua mutado).
+ */
+export function setMicTest(on: boolean) {
+  if (useVoice.getState().micTest === on) return;
+  setV({ micTest: on });
+  if (on) gate?.setTesting(true);
+  applyVolumes();
+  syncFlags();
+  void applyMic().then(() => {
+    if (!useVoice.getState().micTest) gate?.setTesting(false);
+  });
 }
 
 /** Mute/ensurdecer mudaram na fachada: aplica na sala. */
@@ -740,8 +760,9 @@ function syncFlags() {
   if (v.status === "idle") return;
   realtime.send({
     type: "voice.flags",
-    muted: v.muted || v.deafened,
-    deafened: v.deafened,
+    // no teste do microfone os outros veem você sem som (não ouve nem fala)
+    muted: v.muted || v.deafened || v.micTest,
+    deafened: v.deafened || v.micTest,
     streaming: v.screenSharing,
     video: v.cameraOn,
   });
@@ -844,7 +865,8 @@ const captioner = new SpeechCaptioner(
 /** Só transcreve com consentimento E com o microfone realmente aberto (nunca quando mutado). */
 function updateCaptioner() {
   const s = useSettings.getState();
-  const active = !!room && useVoice.getState().status !== "idle" && s.transcribe && micShouldBeLive();
+  // no teste do microfone a fala não vira legenda para os outros
+  const active = !!room && useVoice.getState().status !== "idle" && !useVoice.getState().micTest && s.transcribe && micShouldBeLive();
   captioner.setActive(active, s.captionsLang);
 }
 
