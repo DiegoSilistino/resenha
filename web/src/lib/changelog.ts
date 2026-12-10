@@ -13,6 +13,13 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 9, // 2026-12-09
+    melhorias: [
+      "“Me ouvir” funciona a qualquer hora, dentro ou fora da chamada: em Configurações > Áudio, marque para escutar a sua voz com a redução de ruído e o corte de barulho que você escolheu.",
+    ],
+    correcoes: ["Trocar a redução de ruído durante a chamada não derruba mais o microfone (antes era preciso sair e entrar de novo)."],
+  },
+  {
     id: 8, // 2026-12-09
     melhorias: [
       "Testar o microfone também durante a chamada: em Configurações > Áudio, marque “Me ouvir” para escutar a sua voz como os amigos escutam. Enquanto estiver marcado, a chamada fica muda: você não ouve ninguém e ninguém ouve você.",

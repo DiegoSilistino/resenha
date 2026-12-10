@@ -54,27 +54,27 @@ function Meter() {
 export function MicSensitivity() {
   const s = useSettings();
   const inCall = useVoice((v) => v.status === "connected");
-  const [testing, setTesting] = useState(false);
-  const [monitor, setMonitor] = useState(false);
-  const [callTest, setCallTest] = useState(false);
+  const where = inCall ? "call" : "idle";
+  // "Me ouvir" vale onde foi marcado: entrar ou sair da chamada desmarca (a chamada não fica muda de surpresa)
+  const [hearIn, setHearIn] = useState<"call" | "idle" | null>(null);
+  const hear = hearIn === where;
+  const [meter, setMeter] = useState(false);
+  // Fora da chamada, o teste abre o microfone à parte: o medidor e, com "Me ouvir", o som.
+  const testing = !inCall && (meter || hear);
   const test = useRef<Awaited<ReturnType<typeof startMicTest>> | null>(null);
+  const monitorRef = useRef(false);
 
-  // Na chamada: enquanto marcado, você se ouve e a chamada fica muda. Fechar as configurações ou sair
-  // da chamada encerra (e voltar para uma chamada não religa o teste sozinho).
+  // Na chamada: enquanto marcado, você se ouve e a chamada fica muda. Fechar as configurações ou sair encerra.
   useEffect(() => {
-    if (!inCall) {
-      setCallTest(false);
-      return;
-    }
-    if (!callTest) return;
+    if (!inCall || !hear) return;
     setMicTest(true);
     return () => setMicTest(false);
-  }, [inCall, callTest]);
+  }, [inCall, hear]);
 
   // Encerra o teste ao fechar as configurações ou ao entrar numa chamada (aí o medidor usa a chamada).
   // Trocar microfone ou redução de ruído recomeça o teste com a cadeia nova.
   useEffect(() => {
-    if (!testing || inCall) return;
+    if (!testing) return;
     let cancelled = false;
     const { deviceId, echoCancellation, noiseSuppression, autoGainControl } = micOptions() as MediaTrackConstraints;
     startMicTest({ deviceId, echoCancellation, noiseSuppression, autoGainControl }, micChainConfig())
@@ -85,7 +85,8 @@ export function MicSensitivity() {
         if (!t.aiActive) toast.error("A redução de ruído com IA não carregou neste navegador.");
       })
       .catch(() => {
-        setTesting(false);
+        setMeter(false);
+        setHearIn(null);
         toast.error("Não consegui abrir o microfone. Libere o acesso no cadeado ao lado do endereço do site.");
       });
     return () => {
@@ -93,13 +94,12 @@ export function MicSensitivity() {
       test.current?.stop();
       test.current = null;
     };
-  }, [testing, inCall, s.micDeviceId, s.noiseMode, s.echoCancellation, s.autoGainControl]);
+  }, [testing, s.micDeviceId, s.noiseMode, s.echoCancellation, s.autoGainControl]);
 
-  const monitorRef = useRef(monitor);
   useEffect(() => {
-    monitorRef.current = monitor;
-    test.current?.setMonitor(monitor);
-  }, [monitor]);
+    monitorRef.current = hear && !inCall;
+    test.current?.setMonitor(monitorRef.current);
+  }, [hear, inCall]);
 
   useEffect(() => {
     test.current?.reconfigure(gateConfig());
@@ -152,50 +152,28 @@ export function MicSensitivity() {
 
       <fieldset className="field sensitivity">
         <legend>Testar o microfone</legend>
-        {inCall ? (
-          <>
-            <Meter />
-            <label className="check">
-              <input type="checkbox" checked={callTest} onChange={(e) => setCallTest(e.target.checked)} />
-              <span>
-                Me ouvir (a chamada fica muda enquanto isso)
-                <small>
-                  Até desmarcar, você não ouve os amigos e eles não ouvem você. Use fone, senão o som volta para o microfone.
-                </small>
-              </span>
-            </label>
-            {!callTest && <small>Na chamada, o medidor mostra o que está indo para os amigos.</small>}
-          </>
-        ) : testing ? (
-          <>
-            <Meter />
-            <label className="check">
-              <input type="checkbox" checked={monitor} onChange={(e) => setMonitor(e.target.checked)} />
-              <span>
-                Me ouvir como os amigos me ouvem
-                <small>Use fone, senão o som volta para o microfone. Digite enquanto fala para ver a redução de ruído agindo.</small>
-              </span>
-            </label>
-            <div>
-              <button
-                type="button"
-                className="btn btn-small btn-ghost"
-                onClick={() => {
-                  setTesting(false);
-                  setMonitor(false);
-                }}
-              >
-                Parar teste
-              </button>
-            </div>
-          </>
-        ) : (
-          <div>
-            <button type="button" className="btn btn-small" onClick={() => setTesting(true)}>
-              Testar microfone
-            </button>
-          </div>
-        )}
+        {(inCall || testing) && <Meter />}
+        <label className="check">
+          <input type="checkbox" checked={hear} onChange={(e) => setHearIn(e.target.checked ? where : null)} />
+          <span>
+            Me ouvir
+            <small>
+              {inCall
+                ? "Você escuta a sua voz como os amigos escutam, e a chamada fica muda enquanto estiver marcado: você não ouve ninguém e ninguém ouve você. "
+                : "Você escuta a sua voz como os amigos vão escutar. Digite enquanto fala para ver a redução de ruído agindo. "}
+              Use fone, senão o som volta para o microfone.
+            </small>
+          </span>
+        </label>
+        {inCall
+          ? !hear && <small>Na chamada, o medidor mostra o que está indo para os amigos.</small>
+          : !hear && (
+              <div>
+                <button type="button" className={meter ? "btn btn-small btn-ghost" : "btn btn-small"} onClick={() => setMeter(!meter)}>
+                  {meter ? "Parar o medidor" : "Só ver o medidor"}
+                </button>
+              </div>
+            )}
       </fieldset>
     </>
   );

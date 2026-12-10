@@ -49,48 +49,48 @@ function gtcrnWasm(): Promise<ArrayBuffer> {
   return wasm;
 }
 
-/** Contexto parado (o navegador exige um clique): volta a tocar no próximo clique. */
-function resumeOnGesture(ctx: AudioContext) {
-  if (ctx.state !== "suspended") return;
-  void ctx.resume().catch(() => undefined);
-  const resume = () => {
-    if (ctx.state === "suspended") void ctx.resume().catch(() => undefined);
-    document.removeEventListener("pointerdown", resume, true);
+/**
+ * Contexto do microfone parado = nada sai para a chamada. O navegador para no começo (exige um clique)
+ * e o aparelho pode parar no meio (fone Bluetooth trocando de modo, tela apagada no celular): religa
+ * sozinho quando der e, se o navegador exigir um gesto, no próximo clique.
+ */
+function keepRunning(ctx: AudioContext) {
+  const wake = () => {
+    if (ctx.state === "closed") {
+      ctx.removeEventListener("statechange", wake);
+      document.removeEventListener("visibilitychange", wake);
+      document.removeEventListener("pointerdown", wake, true);
+    } else if (ctx.state !== "running") {
+      void ctx.resume().catch(() => undefined);
+    }
   };
-  document.addEventListener("pointerdown", resume, true);
+  ctx.addEventListener("statechange", wake);
+  document.addEventListener("visibilitychange", wake);
+  document.addEventListener("pointerdown", wake, true);
+  wake();
 }
 
 class MicChain {
+  private source: MediaStreamAudioSourceNode | null = null;
+  private ai: GtcrnWorkletNode | null = null;
+  private aiModule: Promise<void> | null = null;
+  /** false se a IA foi pedida mas não carregou (a cadeia segue sem ela). */
+  aiActive = true;
+
   private constructor(
     private readonly ctx: AudioContext,
-    private readonly nodes: AudioNode[],
     private readonly gate: AudioWorkletNode,
-    private readonly ai: GtcrnWorkletNode | null,
-    private readonly monitorGain: GainNode,
     private readonly sendGain: GainNode,
+    private readonly destination: MediaStreamAudioDestinationNode,
+    private readonly monitorGain: GainNode,
     readonly output: MediaStreamTrack,
-    /** false se a IA foi pedida mas não carregou (a cadeia segue sem ela). */
-    readonly aiActive: boolean,
   ) {}
 
   static async create(track: MediaStreamTrack, config: MicChainConfig): Promise<MicChain> {
     const ctx = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: "interactive" });
     try {
-      resumeOnGesture(ctx);
+      keepRunning(ctx);
       await ctx.audioWorklet.addModule(gateWorkletUrl);
-      const source = ctx.createMediaStreamSource(new MediaStream([track]));
-
-      let ai: GtcrnWorkletNode | null = null;
-      if (config.ai) {
-        try {
-          const [binary] = await Promise.all([gtcrnWasm(), ctx.audioWorklet.addModule(gtcrnWorkletUrl)]);
-          ai = new GtcrnWorkletNode(ctx, { maxChannels: 1, wasmBinary: binary });
-          ai.channelCount = 1;
-          ai.channelCountMode = "explicit";
-        } catch (err) {
-          console.warn("[voz] supressão de ruído com IA indisponível", err);
-        }
-      }
 
       const gate = new AudioWorkletNode(ctx, "resenha-gate", {
         numberOfInputs: 1,
@@ -115,17 +115,50 @@ class MicChain {
       // O que vai para a chamada; o teste "me ouvir" na chamada zera (os amigos não ouvem o teste).
       const sendGain = ctx.createGain();
 
-      if (ai) source.connect(ai).connect(gate);
-      else source.connect(gate);
       gate.connect(sendGain).connect(destination);
       gate.connect(monitorGain).connect(ctx.destination);
 
-      const output = destination.stream.getAudioTracks()[0]!;
-      const nodes = [source, ...(ai ? [ai] : []), gate, sendGain, destination, monitorGain];
-      return new MicChain(ctx, nodes, gate, ai, monitorGain, sendGain, output, !config.ai || !!ai);
+      const chain = new MicChain(ctx, gate, sendGain, destination, monitorGain, destination.stream.getAudioTracks()[0]!);
+      await chain.setInput(track, config);
+      return chain;
     } catch (err) {
       void ctx.close();
       throw err;
+    }
+  }
+
+  /**
+   * Liga ou troca a entrada: microfone novo, captura refeita (outra redução de ruído) ou IA ligada e
+   * desligada. O contexto e a saída continuam os mesmos: o que vai para a chamada não é trocado no meio.
+   * Antes, cada troca recriava tudo, e o contexto novo podia nascer parado: o microfone ficava mudo.
+   */
+  async setInput(track: MediaStreamTrack, config: MicChainConfig): Promise<void> {
+    const ai = config.ai ? (this.ai ?? (await this.loadAi())) : null;
+    const source = this.ctx.createMediaStreamSource(new MediaStream([track]));
+    // daqui para baixo sem await: a troca acontece de uma vez
+    this.source?.disconnect();
+    this.ai?.disconnect();
+    if (this.ai && this.ai !== ai) this.ai.destroy(); // libera a memória do modelo dentro do worklet
+    this.source = source;
+    this.ai = ai;
+    if (ai) source.connect(ai).connect(this.gate);
+    else source.connect(this.gate);
+    this.gate.port.postMessage({ type: "config", ...config.gate });
+    this.aiActive = !config.ai || !!ai;
+  }
+
+  private async loadAi(): Promise<GtcrnWorkletNode | null> {
+    try {
+      this.aiModule ??= this.ctx.audioWorklet.addModule(gtcrnWorkletUrl);
+      const [binary] = await Promise.all([gtcrnWasm(), this.aiModule]);
+      const ai = new GtcrnWorkletNode(this.ctx, { maxChannels: 1, wasmBinary: binary });
+      ai.channelCount = 1;
+      ai.channelCountMode = "explicit";
+      return ai;
+    } catch (err) {
+      this.aiModule = null; // tenta de novo na próxima troca
+      console.warn("[voz] supressão de ruído com IA indisponível", err);
+      return null;
     }
   }
 
@@ -142,7 +175,7 @@ class MicChain {
   }
 
   close(): void {
-    for (const n of this.nodes) n.disconnect();
+    for (const n of [this.source, this.ai, this.gate, this.sendGain, this.destination, this.monitorGain]) n?.disconnect();
     this.ai?.destroy(); // libera a memória do modelo dentro do worklet
     this.gate.port.close();
     this.output.stop();
@@ -168,8 +201,11 @@ export class MicProcessor implements TrackProcessor<Track.Kind.Audio, AudioProce
   }
 
   async restart({ track }: AudioProcessorOptions): Promise<void> {
-    this.teardown();
-    await this.build(track);
+    const chain = this.chain;
+    if (!chain) return this.build(track);
+    // mesma cadeia: só a entrada muda, e a faixa que vai para a chamada (processedTrack) continua a mesma
+    await chain.setInput(track, this.config());
+    if (!chain.aiActive) this.onAiUnavailable?.();
   }
 
   async destroy(): Promise<void> {
