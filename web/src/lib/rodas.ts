@@ -1,6 +1,19 @@
+import type { Roda } from "@resenha/shared";
 import { useApp } from "../state/app.ts";
 import { toast } from "../state/toasts.ts";
 import { api } from "./api.ts";
+
+/** Pergunta e salva o seu apelido na roda (vazio volta ao seu nome). */
+export async function editNickname(roda: Roda, meId: string) {
+  const current = roda.nicknames?.[meId] ?? "";
+  const next = prompt(`Seu apelido em ${roda.name} (vazio volta ao seu nome):`, current);
+  if (next === null || next.trim() === current) return;
+  try {
+    await api.setNickname(roda.id, next);
+  } catch (err) {
+    toast.fromError(err);
+  }
+}
 
 /** Tira `id` da lista e põe logo antes (ou depois) de `targetId`. */
 export function reorderIds(ids: string[], id: string, targetId: string, after: boolean): string[] {

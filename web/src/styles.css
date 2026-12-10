@@ -2221,6 +2221,58 @@ button.pick-row {
   border-color: var(--accent);
   background: radial-gradient(var(--accent) 40%, transparent 45%);
 }
+/* menu do clique direito no quadradinho da chamada (como o do Discord) */
+.tile-menu hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.tile-menu [data-danger] {
+  color: var(--danger);
+}
+.tile-menu [role="menuitemcheckbox"]::after {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--muted);
+  border-radius: 4px;
+}
+.tile-menu [role="menuitemcheckbox"][aria-checked="true"]::after {
+  border-color: var(--accent);
+  background: var(--accent)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
+}
+.tile-menu-volume {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.tile-menu-sub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.tile-menu-flyout {
+  display: none;
+  position: absolute;
+  top: -6px;
+  left: 100%;
+  width: 200px;
+}
+.tile-menu[data-flip] .tile-menu-flyout {
+  left: auto;
+  right: 100%;
+}
+.tile-menu-sub:hover > .tile-menu-flyout,
+.tile-menu-sub:focus-within > .tile-menu-flyout {
+  display: flex;
+}
 
 .emoji-picker {
   position: fixed;
@@ -4940,7 +4992,7 @@ a.roda-card:hover {
 /* ajustes da roda */
 .roles-layout {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: 250px minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
@@ -4972,6 +5024,15 @@ a.roda-card:hover {
 .role-item:hover,
 .role-item[aria-pressed="true"] {
   background: var(--panel-2);
+}
+/* cargo com as setas de subir e descer na hierarquia */
+.role-row {
+  display: flex;
+  align-items: center;
+}
+.role-row .icon-btn {
+  width: 28px;
+  height: 28px;
 }
 .role-item-name {
   flex: 1;

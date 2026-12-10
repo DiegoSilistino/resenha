@@ -3,7 +3,10 @@ import { useNavigate } from "react-router";
 import { ChevronDown, ChevronUp, Copy, Eye, Lock, Trash2 } from "lucide-react";
 import {
   LIMITS,
+  outranks,
   PERMISSIONS,
+  roleBelow,
+  roleRank,
   TIMEOUT_MINUTES,
   type Channel,
   type Invite,
@@ -20,7 +23,7 @@ import { EmojisTab } from "./RodaEmojisTab.tsx";
 import { Modal } from "../components/Modal.tsx";
 import { Nick } from "../components/Nick.tsx";
 import { api } from "../lib/api.ts";
-import { moveRoom } from "../lib/rodas.ts";
+import { moveRoom, reorderIds } from "../lib/rodas.ts";
 import { isRodaOwner, rodaColor, rodaPerms, roleOf, useApp } from "../state/app.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi, type RodaSettingsTab } from "../state/ui.ts";
@@ -35,6 +38,7 @@ const PERM_LABELS: Record<Permission, string> = {
   convidar: "Convidar e aprovar pedidos",
   salas: "Criar e editar salas",
   expulsar: "Tirar pessoas e apagar mensagens dos outros",
+  cargos: "Criar, ordenar e dar cargos (só os abaixo do seu)",
 };
 
 const HUES = [40, 85, 125, 160, 215, 260, 305, 350];
@@ -63,8 +67,8 @@ export function RodaSettingsModal() {
   const perms = rodaPerms(roda, me);
   const tabs: { id: RodaSettingsTab; label: string; show: boolean; badge?: number }[] = [
     { id: "geral", label: "Geral", show: owner },
-    { id: "cargos", label: "Cargos", show: owner },
-    { id: "membros", label: "Membros", show: owner || perms.has("expulsar") },
+    { id: "cargos", label: "Cargos", show: perms.has("cargos") },
+    { id: "membros", label: "Membros", show: perms.has("cargos") || perms.has("expulsar") },
     { id: "convites", label: "Convites", show: perms.has("convidar"), badge: roda.requests.length },
     { id: "salas", label: "Salas", show: perms.has("salas") },
     { id: "emojis", label: "Emojis", show: perms.has("salas") },
@@ -85,7 +89,7 @@ export function RodaSettingsModal() {
       <div role="tabpanel" className="tab-panel">
         {current === "geral" && <GeneralTab roda={roda} onDeleted={close} />}
         {current === "cargos" && <RolesTab roda={roda} />}
-        {current === "membros" && <MembersTab roda={roda} canSetRole={owner} canKick={perms.has("expulsar")} />}
+        {current === "membros" && <MembersTab roda={roda} owner={owner} canSetRole={perms.has("cargos")} canKick={perms.has("expulsar")} />}
         {current === "convites" && <InvitesTab roda={roda} />}
         {current === "salas" && <RoomsTab roda={roda} />}
         {current === "emojis" && <EmojisTab roda={roda} />}
@@ -247,21 +251,60 @@ function GeneralTab({ roda, onDeleted }: { roda: Roda; onDeleted(): void }) {
 }
 
 function RolesTab({ roda }: { roda: Roda }) {
+  const me = useApp((s) => s.me);
   const [editing, setEditing] = useState<string | "new">(roda.roles[0]?.id ?? "new");
   const role = roda.roles.find((r) => r.id === editing);
   const count = (id: string) => Object.values(roda.members).filter((r) => r === id).length;
+  const below = (r: RodaRole) => !!me && roleBelow(roda, me.id, r, me.role === "admin");
+  // só os do meio mudam de lugar: o dono fica no topo e o de quem entra, embaixo
+  const middle = roda.roles.filter((r) => !r.owner && !r.isDefault);
+  const move = (r: RodaRole, target: RodaRole, after: boolean) =>
+    void run(() => api.reorderRoles(roda.id, reorderIds(middle.map((x) => x.id), r.id, target.id, after)));
   return (
+    <>
+    <p className="muted">
+      Quem está mais acima na lista manda em quem está abaixo: só tira, castiga e troca o cargo de quem tem um cargo abaixo do seu.
+    </p>
     <div className="roles-layout">
       <ul className="roles-list">
-        {roda.roles.map((r) => (
-          <li key={r.id}>
-            <button type="button" className="role-item" aria-pressed={editing === r.id} onClick={() => setEditing(r.id)}>
-              <span className="status-dot" style={{ background: r.color }} aria-hidden="true" />
-              <span className="role-item-name">{r.name}</span>
-              <span className="mono-label">{count(r.id)}</span>
-            </button>
-          </li>
-        ))}
+        {roda.roles.map((r) => {
+          const i = middle.indexOf(r);
+          const prev = middle[i - 1];
+          const next = middle[i + 1];
+          return (
+            <li key={r.id} className="role-row">
+              <button type="button" className="role-item" aria-pressed={editing === r.id} onClick={() => setEditing(r.id)}>
+                <span className="status-dot" style={{ background: r.color }} aria-hidden="true" />
+                <span className="role-item-name">{r.name}</span>
+                <span className="mono-label">{count(r.id)}</span>
+              </button>
+              {i >= 0 && below(r) && (
+                <>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    disabled={!prev || !below(prev)}
+                    aria-label={`Subir ${r.name}`}
+                    title="Subir"
+                    onClick={() => prev && move(r, prev, false)}
+                  >
+                    <ChevronUp size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    disabled={!next}
+                    aria-label={`Descer ${r.name}`}
+                    title="Descer"
+                    onClick={() => next && move(r, next, true)}
+                  >
+                    <ChevronDown size={16} />
+                  </button>
+                </>
+              )}
+            </li>
+          );
+        })}
         <li>
           <button type="button" className="role-item" aria-pressed={editing === "new"} onClick={() => setEditing("new")}>
             + Novo cargo
@@ -270,13 +313,20 @@ function RolesTab({ roda }: { roda: Roda }) {
       </ul>
       <RoleEditor key={editing} roda={roda} role={role} onCreated={(id) => setEditing(id)} />
     </div>
+    </>
   );
 }
 
 function RoleEditor({ roda, role, onCreated }: { roda: Roda; role: RodaRole | undefined; onCreated(id: string): void }) {
+  const me = useApp((s) => s.me);
+  const mine = rodaPerms(roda, me);
+  // cargo no seu nível ou acima: só dá para olhar (o nome e a cor do cargo de dono, só o dono muda)
+  const locked = !!role && (role.owner ? !isRodaOwner(roda, me) : !me || !roleBelow(roda, me.id, role, me.role === "admin"));
   const [name, setName] = useState(role?.name ?? "");
   const [color, setColor] = useState(role?.color ?? "#b4b4bc");
-  const [perms, setPerms] = useState<Permission[]>(role?.perms ?? ["ver", "enviar", "anexar", "voz", "tela"]);
+  const [perms, setPerms] = useState<Permission[]>(
+    role?.perms ?? (["ver", "enviar", "anexar", "voz", "tela"] as Permission[]).filter((p) => mine.has(p)),
+  );
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -290,13 +340,14 @@ function RoleEditor({ roda, role, onCreated }: { roda: Roda; role: RodaRole | un
       <div className="role-editor-head">
         <label className="field grow">
           <span>Nome do cargo</span>
-          <input value={name} maxLength={24} required onChange={(e) => setName(e.target.value)} />
+          <input value={name} maxLength={24} required disabled={locked} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="field">
           <span>Cor</span>
-          <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="color-input" />
+          <input type="color" value={color} disabled={locked} onChange={(e) => setColor(e.target.value)} className="color-input" />
         </label>
       </div>
+      {locked && !role?.owner && <p className="callout">Este cargo está no nível do seu ou acima: só quem está acima dele mexe aqui.</p>}
       {role?.owner ? (
         <p className="callout">O dono pode tudo na roda. Só o nome e a cor mudam.</p>
       ) : (
@@ -304,8 +355,13 @@ function RoleEditor({ roda, role, onCreated }: { roda: Roda; role: RodaRole | un
           <legend>O que este cargo pode</legend>
           <div className="perm-list">
             {PERMISSIONS.map((p) => (
-              <label key={p} className="check">
-                <input type="checkbox" checked={perms.includes(p)} onChange={(e) => setPerms(e.target.checked ? [...perms, p] : perms.filter((x) => x !== p))} />
+              <label key={p} className="check" title={!locked && !mine.has(p) ? "Só quem tem esse poder liga ou desliga ele" : undefined}>
+                <input
+                  type="checkbox"
+                  checked={perms.includes(p)}
+                  disabled={locked || !mine.has(p)}
+                  onChange={(e) => setPerms(e.target.checked ? [...perms, p] : perms.filter((x) => x !== p))}
+                />
                 <span>{PERM_LABELS[p]}</span>
               </label>
             ))}
@@ -313,6 +369,7 @@ function RoleEditor({ roda, role, onCreated }: { roda: Roda; role: RodaRole | un
           {role?.isDefault && <small>É o cargo de quem entra na roda.</small>}
         </fieldset>
       )}
+      {!locked && (
       <div className="row-actions">
         <button className="btn btn-primary">{role ? "Salvar cargo" : "Criar cargo"}</button>
         {role && !role.owner && !role.isDefault && (
@@ -325,21 +382,28 @@ function RoleEditor({ roda, role, onCreated }: { roda: Roda; role: RodaRole | un
           </button>
         )}
       </div>
+      )}
     </form>
   );
 }
 
-function MembersTab({ roda, canSetRole, canKick }: { roda: Roda; canSetRole: boolean; canKick: boolean }) {
+function MembersTab({ roda, owner, canSetRole, canKick }: { roda: Roda; owner: boolean; canSetRole: boolean; canKick: boolean }) {
   const users = useApp((s) => s.users);
-  const me = useApp((s) => (s.me ? s.me.id : null));
+  const me = useApp((s) => s.me);
   const [bansVersion, setBansVersion] = useState(0);
+  const rank = (id: string) => (roleOf(roda, id) ? roleRank(roleOf(roda, id)!) : Infinity);
   const members = Object.keys(roda.members)
     .filter((id) => users[id] && !users[id].removed)
-    .sort((a, b) => (roleOf(roda, a)?.position ?? 99) - (roleOf(roda, b)?.position ?? 99) || users[a]!.displayName.localeCompare(users[b]!.displayName, "pt-BR"));
+    .sort((a, b) => rank(a) - rank(b) || users[a]!.displayName.localeCompare(users[b]!.displayName, "pt-BR"));
+  const admin = !!me && me.role === "admin";
+  // os cargos que você pode dar: os abaixo do seu
+  const givable = me ? roda.roles.filter((r) => roleBelow(roda, me.id, r, admin)) : [];
   return (
     <ul className="admin-list">
       {members.map((id) => {
         const role = roleOf(roda, id);
+        // hierarquia: só mexe em quem está abaixo de você
+        const above = !!me && outranks(roda, me.id, id, admin);
         return (
           <li key={id} className="admin-row">
             <Avatar user={users[id]} size={32} />
@@ -350,13 +414,13 @@ function MembersTab({ roda, canSetRole, canKick }: { roda: Roda; canSetRole: boo
                 {(roda.timeouts?.[id] ?? 0) > Date.now() && ` · de castigo até ${formatFull(roda.timeouts[id]!)}`}
               </span>
             </span>
-            {canSetRole && !role?.owner ? (
+            {canSetRole && above ? (
               <select
                 value={role?.id}
                 aria-label={`Cargo de ${users[id]!.displayName}`}
                 onChange={(e) => void run(() => api.setMemberRole(roda.id, id, e.target.value))}
               >
-                {roda.roles.filter((r) => !r.owner).map((r) => (
+                {givable.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.name}
                   </option>
@@ -367,7 +431,7 @@ function MembersTab({ roda, canSetRole, canKick }: { roda: Roda; canSetRole: boo
                 {role?.name}
               </span>
             )}
-            {canSetRole && !role?.owner && (
+            {owner && !role?.owner && (
               <button
                 type="button"
                 className="btn btn-small btn-ghost"
@@ -379,7 +443,7 @@ function MembersTab({ roda, canSetRole, canKick }: { roda: Roda; canSetRole: boo
                 Passar a posse
               </button>
             )}
-            {canKick && !role?.owner && id !== me && (
+            {canKick && above && (
               <>
                 <select
                   value=""

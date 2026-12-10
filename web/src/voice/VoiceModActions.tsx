@@ -1,15 +1,15 @@
-import type { VoiceModerateBody } from "@resenha/shared";
+import { outranks, type VoiceModerateBody } from "@resenha/shared";
 import { api } from "../lib/api.ts";
-import { rodaPerms, roleOf, useApp } from "../state/app.ts";
+import { rodaPerms, useApp } from "../state/app.ts";
 import { toast } from "../state/toasts.ts";
 
-/** A pessoa na chamada, se você pode moderá-la (quem pode tirar pessoas da roda; nunca você mesmo nem o dono). */
+/** A pessoa na chamada, se você pode moderá-la (quem pode tirar pessoas da roda, e só quem tem cargo abaixo do seu). */
 export function useVoiceModTarget(channelId: string, userId: string) {
   const member = useApp((s) => s.voice[channelId]?.find((m) => m.userId === userId));
   const me = useApp((s) => s.me);
   const rodaId = useApp((s) => s.channels.find((c) => c.id === channelId)?.rodaId);
   const roda = useApp((s) => (rodaId ? s.rodas[rodaId] : undefined));
-  if (!member || !roda || !me || me.id === userId || roleOf(roda, userId)?.owner || !rodaPerms(roda, me).has("expulsar")) return null;
+  if (!member || !roda || !me || !outranks(roda, me.id, userId, me.role === "admin") || !rodaPerms(roda, me).has("expulsar")) return null;
   return { member, rodaId: roda.id };
 }
 

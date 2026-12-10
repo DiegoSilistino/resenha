@@ -233,6 +233,8 @@ export const api = {
   updateRole: (id: string, roleId: string, b: { name: string; color: string; perms: Permission[] }) =>
     request<{ roda: Roda }>("PATCH", `/api/rodas/${id}/roles/${roleId}`, b),
   deleteRole: (id: string, roleId: string) => request<void>("DELETE", `/api/rodas/${id}/roles/${roleId}`),
+  /** Cargos do meio (sem o dono e o de quem entra), do mais alto ao mais baixo. */
+  reorderRoles: (id: string, ids: string[]) => request<{ roda: Roda }>("PUT", `/api/rodas/${id}/roles/order`, { ids }),
   rodaInvites: (id: string) => request<{ invites: (Invite & { url: string })[] }>("GET", `/api/rodas/${id}/invites`),
   createRodaInvite: (id: string, b: { expiresInMinutes: number | null; maxUses: number; approval: boolean }) =>
     request<{ invite: Invite & { url: string } }>("POST", `/api/rodas/${id}/invites`, b),

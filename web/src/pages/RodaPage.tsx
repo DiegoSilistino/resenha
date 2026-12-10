@@ -9,6 +9,7 @@ import { MemberList } from "../layout/MemberList.tsx";
 import { canManageRoda, VoiceBars } from "../layout/Sidebar.tsx";
 import { api } from "../lib/api.ts";
 import { bannerImageStyle } from "../lib/look.ts";
+import { editNickname } from "../lib/rodas.ts";
 import { displayNameOf, isRodaOwner, rodaColor, rodaPerms, useApp } from "../state/app.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
@@ -38,17 +39,6 @@ export function RodaPage() {
   const text = loose.filter((c) => c.kind === "text");
   const voice = loose.filter((c) => c.kind === "voice");
   const members = Object.keys(roda.members).filter((id) => users[id] && !users[id].removed);
-
-  async function nickname() {
-    const current = me ? (roda!.nicknames?.[me.id] ?? "") : "";
-    const next = prompt(`Seu apelido em ${roda!.name} (vazio volta ao seu nome):`, current);
-    if (next === null || next.trim() === current) return;
-    try {
-      await api.setNickname(roda!.id, next);
-    } catch (err) {
-      toast.fromError(err);
-    }
-  }
 
   async function leave() {
     if (!confirm(`Sair de ${roda!.name}? Para voltar, vai precisar de um convite.`)) return;
@@ -88,7 +78,7 @@ export function RodaPage() {
             </span>
             <span className="roda-actions">
               <MuteButton id={roda.id} name={roda.name} levels className="btn btn-on-banner" size={16} />
-              <button type="button" className="btn btn-on-banner" onClick={() => void nickname()} title="Como você aparece nesta roda">
+              <button type="button" className="btn btn-on-banner" onClick={() => me && void editNickname(roda, me.id)} title="Como você aparece nesta roda">
                 Apelido
               </button>
               {!owner && (

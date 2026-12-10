@@ -1,5 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import {
+  ChevronRight,
   Eye,
   EyeOff,
   Maximize,
@@ -14,13 +16,18 @@ import {
   VolumeX,
 } from "lucide-react";
 import { Track, type Participant, type VideoTrack } from "livekit-client";
+import { outranks, roleBelow, type VoiceModerateBody } from "@resenha/shared";
 import { placePopover } from "../chat/popover.ts";
 import { Avatar } from "../components/Avatar.tsx";
-import { nicknameIn, useApp } from "../state/app.ts";
+import { api } from "../lib/api.ts";
+import { editNickname } from "../lib/rodas.ts";
+import { nicknameIn, rodaPerms, useApp } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
-import { setFocused, setWatching, toggleStreamMuted, useVoice } from "./controller.ts";
+import { toast } from "../state/toasts.ts";
+import { useUi } from "../state/ui.ts";
+import { setFocused, setWatching, toggleDeafen, toggleMute, toggleStreamMuted, useVoice } from "./controller.ts";
 import { SignalIcon } from "./SignalIcon.tsx";
-import { VoiceModActions } from "./VoiceModActions.tsx";
+import { useVoiceModTarget, VoiceModActions } from "./VoiceModActions.tsx";
 import { PLAY_MARK_MS } from "./soundboard.ts";
 
 /** Fecha o painel ao clicar fora dele ou apertar Esc. */
@@ -119,6 +126,7 @@ export function ParticipantTile({ participant, channelId }: { participant: Parti
   const micOff = !mic || mic.isMuted;
   const nickname = useApp((s) => nicknameIn(s, channelId, userId));
   const name = nickname ?? user?.displayName ?? participant.name ?? "…";
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
 
   return (
     <div
@@ -126,7 +134,12 @@ export function ParticipantTile({ participant, channelId }: { participant: Parti
       data-speaking={speaking || undefined}
       data-video={!!camTrack || undefined}
       style={user ? ({ "--tint": user.avatarColor } as React.CSSProperties) : undefined}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setMenu({ x: e.clientX, y: e.clientY });
+      }}
     >
+      {menu && <TileMenu userId={userId} name={name} channelId={channelId} self={participant.isLocal} at={menu} onClose={() => setMenu(null)} />}
       {camTrack ? (
         <VideoView track={camTrack} mirror={participant.isLocal} />
       ) : (
@@ -146,6 +159,174 @@ export function ParticipantTile({ participant, channelId }: { participant: Parti
       </div>
       <SoundMark userId={userId} />
       {!participant.isLocal && <VolumeControl userId={userId} name={name} channelId={channelId} />}
+    </div>
+  );
+}
+
+const MENU_WIDTH = 240;
+
+/**
+ * Menu do clique direito (no celular, toque longo) no quadradinho de alguém na chamada, como o do Discord:
+ * perfil, silenciar e volume, cargo e mover de sala, e a moderação de quem está abaixo de você.
+ */
+function TileMenu({
+  userId,
+  name,
+  channelId,
+  self,
+  at,
+  onClose,
+}: {
+  userId: string;
+  name: string;
+  channelId: string;
+  self: boolean;
+  at: { x: number; y: number };
+  onClose(): void;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  useDismiss(panel, true, onClose);
+  const me = useApp((s) => s.me);
+  const channels = useApp((s) => s.channels);
+  const rodaId = channels.find((c) => c.id === channelId)?.rodaId;
+  const roda = useApp((s) => (rodaId ? s.rodas[rodaId] : undefined));
+  const mod = useVoiceModTarget(channelId, userId);
+  const muted = useVoice((s) => s.muted);
+  const deafened = useVoice((s) => s.deafened);
+  const volume = useSettings((s) => s.userVolumes[userId] ?? 1);
+
+  useLayoutEffect(() => {
+    const h = panel.current?.offsetHeight ?? 0;
+    setPos({ top: Math.max(8, Math.min(at.y, innerHeight - h - 8)), left: Math.max(8, Math.min(at.x, innerWidth - MENU_WIDTH - 8)) });
+    panel.current?.querySelector("button")?.focus();
+  }, [at]);
+
+  const admin = !!me && me.role === "admin";
+  const canRole = !!roda && !!me && rodaPerms(roda, me).has("cargos") && outranks(roda, me.id, userId, admin);
+  const givable = canRole ? roda.roles.filter((r) => roleBelow(roda, me.id, r, admin)) : [];
+  const rooms = mod ? channels.filter((c) => c.rodaId === mod.rodaId && c.kind === "voice" && c.id !== channelId) : [];
+  // perto da borda direita, os submenus abrem para a esquerda
+  const flip = !!pos && pos.left + MENU_WIDTH * 2 > innerWidth;
+
+  const moderate = (body: VoiceModerateBody) => void api.moderateVoice(userId, body).catch((err) => toast.fromError(err));
+  const done = (task: () => void) => {
+    onClose();
+    task();
+  };
+  const check = (label: string, on: boolean, toggle: () => void, danger = false) => (
+    <button type="button" role="menuitemcheckbox" aria-checked={on} data-danger={danger || undefined} onClick={toggle}>
+      {label}
+    </button>
+  );
+
+  function onKeyDown(e: ReactKeyboardEvent) {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    // só os itens à vista: o submenu fechado não entra na conta
+    const items = [...panel.current!.querySelectorAll("button")].filter((b) => b.getClientRects().length > 0);
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
+  }
+
+  return createPortal(
+    <div
+      ref={panel}
+      className="mute-menu tile-menu"
+      role="menu"
+      aria-label={`Opções de ${name}`}
+      data-flip={flip || undefined}
+      style={pos ? { top: pos.top, left: pos.left, width: MENU_WIDTH } : { visibility: "hidden", width: MENU_WIDTH }}
+      onKeyDown={onKeyDown}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation(); // pelo portal, o evento subiria até o quadradinho e reabriria o menu
+      }}
+    >
+      <button type="button" role="menuitem" onClick={() => done(() => useUi.getState().openProfile(userId))}>
+        Perfil
+      </button>
+      <hr />
+      {self ? (
+        <>
+          {check("Silenciar", muted || deafened, toggleMute)}
+          {check("Desativar áudio", deafened, toggleDeafen)}
+          {roda && me && (
+            <button type="button" role="menuitem" onClick={() => done(() => void editNickname(roda, me.id))}>
+              Mudar apelido na roda
+            </button>
+          )}
+        </>
+      ) : (
+        <>
+          {/* shortcut: silenciar zera o volume e reativar volta a 100% (perde um volume diferente escolhido antes) */}
+          {check("Silenciar", volume === 0, () => useSettings.getState().setUserVolume(userId, volume === 0 ? 1 : 0))}
+          <label className="tile-menu-volume">
+            <span>Volume da voz: {Math.round(volume * 100)}%</span>
+            <input
+              type="range"
+              min={0}
+              max={200}
+              step={5}
+              value={Math.round(volume * 100)}
+              onChange={(e) => useSettings.getState().setUserVolume(userId, Number(e.target.value) / 100)}
+            />
+          </label>
+        </>
+      )}
+      {(givable.length > 0 || rooms.length > 0) && <hr />}
+      {givable.length > 0 && (
+        <Submenu label="Cargo">
+          {givable.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={roda!.members[userId] === r.id}
+              onClick={() => done(() => void api.setMemberRole(roda!.id, userId, r.id).catch((err) => toast.fromError(err)))}
+            >
+              <span>
+                <span className="status-dot" style={{ background: r.color }} aria-hidden="true" /> {r.name}
+              </span>
+            </button>
+          ))}
+        </Submenu>
+      )}
+      {rooms.length > 0 && (
+        <Submenu label="Mover para">
+          {rooms.map((c) => (
+            <button key={c.id} type="button" role="menuitem" onClick={() => done(() => moderate({ action: "move", channelId: c.id }))}>
+              {c.name}
+            </button>
+          ))}
+        </Submenu>
+      )}
+      {mod && (
+        <>
+          <hr />
+          {check("Silenciar voz no servidor", !!mod.member.serverMuted, () => moderate({ action: mod.member.serverMuted ? "unmute" : "mute" }), true)}
+          {check("Desativar áudio no servidor", !!mod.member.serverDeafened, () => moderate({ action: mod.member.serverDeafened ? "undeafen" : "deafen" }), true)}
+          <button type="button" role="menuitem" data-danger onClick={() => done(() => moderate({ action: "disconnect" }))}>
+            Desconectar da chamada
+          </button>
+        </>
+      )}
+    </div>,
+    document.body,
+  );
+}
+
+/** Item com seta que abre a lista ao lado (passando o mouse, ou no foco pelo teclado e no toque). */
+function Submenu({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="tile-menu-sub">
+      <button type="button" role="menuitem" aria-haspopup="menu">
+        {label}
+        <ChevronRight size={16} aria-hidden="true" />
+      </button>
+      <div className="mute-menu tile-menu-flyout" role="menu" aria-label={label}>
+        {children}
+      </div>
     </div>
   );
 }

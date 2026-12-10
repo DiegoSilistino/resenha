@@ -13,6 +13,15 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 7, // 2026-12-09
+    novidades: [
+      "Clique direito no quadradinho de alguém na chamada (no celular, toque longo) abre o menu da pessoa, como no Discord: perfil, silenciar e volume, cargo, mover de sala e, para quem modera, desligar o microfone, tirar o som ou desconectar.",
+      "Hierarquia de cargos: em Ajustes da roda > Cargos, as setas sobem e descem cada cargo. Quem está mais acima manda em quem está abaixo: só tira da roda, castiga, modera na chamada ou troca o cargo de quem tem um cargo abaixo do seu.",
+      "Novo poder “Criar, ordenar e dar cargos”: o dono pode deixar outro cargo cuidar dos cargos (só dos que estão abaixo dele).",
+    ],
+    correcoes: ["Início: “Amigos online” mostra só os seus amigos, e não todo mundo do site."],
+  },
+  {
     id: 6, // 2026-12-05
     melhorias: [
       "App do Windows: quando sai versão nova do app junto com a do site, ele baixa antes e um clique só atualiza os dois. Enquanto atualiza, aparece uma tela avisando, e o app abre sozinho no fim. Vale a partir da próxima versão do app.",

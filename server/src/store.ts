@@ -198,7 +198,7 @@ const RODA_TEMPLATE_CHANNELS: Record<(typeof RODA_TEMPLATES)[number], { text: st
 };
 const DEFAULT_ROLES: { name: string; color: string; perms: Permission[]; owner?: boolean; isDefault?: boolean }[] = [
   { name: "Dono", color: "#ffb27a", perms: ALL_PERMS, owner: true },
-  { name: "Moderação", color: "#7cc4ff", perms: ALL_PERMS.filter((p) => p !== "salas") },
+  { name: "Moderação", color: "#7cc4ff", perms: ALL_PERMS.filter((p) => p !== "salas" && p !== "cargos") },
   { name: "Membro", color: "#b4b4bc", perms: ["ver", "enviar", "anexar", "voz", "tela"], isDefault: true },
 ];
 
@@ -820,10 +820,21 @@ export class Store {
     return r?.id ?? null;
   }
 
+  /** Na ordem da hierarquia (roleRank): dono, os outros pela posição, o cargo de quem entra por último. */
   private rolesOf(rodaId: string): RodaRole[] {
     return (
-      this.db.prepare("SELECT * FROM roda_roles WHERE roda_id = ? ORDER BY position, id").all(rodaId) as unknown as RoleRow[]
+      this.db
+        .prepare("SELECT * FROM roda_roles WHERE roda_id = ? ORDER BY is_owner DESC, is_default, position, id")
+        .all(rodaId) as unknown as RoleRow[]
     ).map(toRole);
+  }
+
+  /** Grava a ordem dos cargos do meio (sem o dono e o de quem entra), do mais alto ao mais baixo. */
+  reorderRoles(ids: string[]): void {
+    transaction(this.db, () => {
+      const update = this.db.prepare("UPDATE roda_roles SET position = ? WHERE id = ?");
+      ids.forEach((id, i) => update.run(i + 1, id));
+    });
   }
 
   roleById(roleId: string): (RodaRole & { rodaId: string }) | null {

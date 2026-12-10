@@ -7,7 +7,9 @@ import {
   LIMITS,
   memberRoleBody,
   nicknameBody,
+  outranks,
   reorderChannelsBody,
+  roleBelow,
   rodaEmojiQuery,
   roleBody,
   rodaInviteBody,
@@ -17,6 +19,7 @@ import {
   type Invite,
   type Permission,
   type Roda,
+  type RodaRole,
 } from "@resenha/shared";
 import { rateLimited, requireUser, type AppContext } from "../app.ts";
 import { badRequest, currentUser, forbidden, notFound, parse } from "../http.ts";
@@ -87,6 +90,23 @@ export function registerRodaRoutes(app: FastifyInstance, ctx: AppContext) {
     if (!store.memberRole(rodaId, user.id)?.owner && user.role !== "admin") {
       throw forbidden("Só o dono da roda pode fazer isso");
     }
+  };
+
+  /** Hierarquia: só age sobre quem tem um cargo abaixo do seu (o dono e o admin do site, sobre todos menos o dono). */
+  const above = (user: UserRecord, roda: Roda, targetId: string) => {
+    if (!outranks(roda, user.id, targetId, user.role === "admin")) throw forbidden("Essa pessoa está no seu cargo ou acima dele");
+  };
+
+  /** Editar, apagar ou dar um cargo: precisa de "cargos" e ele tem que estar abaixo do seu. */
+  const manageRole = (user: UserRecord, roda: Roda, role: RodaRole) => {
+    need(user, roda.id, "cargos", "Seu cargo não mexe nos cargos");
+    if (!roleBelow(roda, user.id, role, user.role === "admin")) throw forbidden("Esse cargo está no nível do seu ou acima");
+  };
+
+  /** Você só liga ou desliga os poderes que você mesmo tem; os outros ficam como estavam. */
+  const grantable = (user: UserRecord, rodaId: string, wanted: Permission[], had: Permission[]) => {
+    const mine = store.permsOf(user, rodaId);
+    return [...wanted.filter((p) => mine.has(p)), ...had.filter((p) => !mine.has(p))];
   };
 
   /** Tira alguém de todas as chamadas da roda (saiu, foi expulso, a roda acabou). */
@@ -234,6 +254,7 @@ export function registerRodaRoutes(app: FastifyInstance, ctx: AppContext) {
       if (!(target in roda.members)) throw notFound("Essa pessoa não está na roda");
       if (target === user.id) throw badRequest("Para sair, use Sair da roda");
       if (store.memberRole(roda.id, target)?.owner) throw forbidden("O dono não pode ser tirado da roda");
+      above(user, roda, target);
       await leave(roda.id, target);
       return reply.status(204).send();
     },
@@ -298,6 +319,7 @@ export function registerRodaRoutes(app: FastifyInstance, ctx: AppContext) {
     const target = store.userById(targetId);
     if (!target) throw notFound("Pessoa não encontrada");
     if (store.memberRole(roda.id, targetId)?.owner) throw forbidden(`O dono não pode ser alvo disso`);
+    above(user, roda, targetId);
     return target;
   };
 
@@ -361,9 +383,13 @@ export function registerRodaRoutes(app: FastifyInstance, ctx: AppContext) {
     async (req) => {
       const user = currentUser(req);
       const roda = rodaFor(req.params.id, user);
-      ownerOnly(user, roda.id);
+      need(user, roda.id, "cargos", "Seu cargo não mexe nos cargos");
       const { roleId } = parse(memberRoleBody, req.body);
       if (store.memberRole(roda.id, req.params.userId)?.owner) throw forbidden("O cargo do dono não muda");
+      const role = store.roleById(roleId);
+      if (!role || role.rodaId !== roda.id || role.owner) throw badRequest("Cargo inválido");
+      above(user, roda, req.params.userId);
+      manageRole(user, roda, role);
       if (!store.setMemberRole(roda.id, req.params.userId, roleId)) throw badRequest("Cargo inválido");
       publishRoda(ctx, roda.id);
       resync(ctx, [req.params.userId]);
@@ -389,19 +415,42 @@ export function registerRodaRoutes(app: FastifyInstance, ctx: AppContext) {
   app.post<{ Params: { id: string } }>("/api/rodas/:id/roles", { preHandler: requireUser }, async (req, reply) => {
     const user = currentUser(req);
     rodaFor(req.params.id, user);
-    ownerOnly(user, req.params.id);
-    const role = store.createRole(req.params.id, parse(roleBody, req.body));
+    need(user, req.params.id, "cargos", "Seu cargo não mexe nos cargos");
+    // o cargo novo entra embaixo (logo acima do de quem entra), sempre abaixo do de quem criou
+    const body = parse(roleBody, req.body);
+    const role = store.createRole(req.params.id, { ...body, perms: grantable(user, req.params.id, body.perms, []) });
     publishRoda(ctx, req.params.id);
     return reply.status(201).send({ role });
+  });
+
+  // Ordem dos cargos do meio, do mais alto ao mais baixo (o dono fica no topo e o de quem entra, embaixo).
+  // Quem não é o dono só arruma os que estão abaixo do seu: do seu para cima, nada muda de lugar.
+  app.put<{ Params: { id: string } }>("/api/rodas/:id/roles/order", { preHandler: requireUser }, async (req) => {
+    const user = currentUser(req);
+    const roda = rodaFor(req.params.id, user);
+    need(user, roda.id, "cargos", "Seu cargo não mexe nos cargos");
+    const { ids } = parse(reorderChannelsBody, req.body);
+    const middle = roda.roles.filter((r) => !r.owner && !r.isDefault);
+    const current = middle.map((r) => r.id);
+    if (ids.length !== current.length || new Set(ids).size !== ids.length || !ids.every((id) => current.includes(id))) {
+      throw badRequest("Os cargos mudaram enquanto você arrumava; tente de novo");
+    }
+    const locked = middle.filter((r) => !roleBelow(roda, user.id, r, user.role === "admin"));
+    if (locked.some((r) => ids.indexOf(r.id) !== current.indexOf(r.id))) throw forbidden("Você só muda de lugar os cargos abaixo do seu");
+    store.reorderRoles(ids);
+    publishRoda(ctx, roda.id);
+    return { roda: store.rodaById(roda.id) };
   });
 
   app.patch<{ Params: { id: string; roleId: string } }>("/api/rodas/:id/roles/:roleId", { preHandler: requireUser }, async (req) => {
     const user = currentUser(req);
     const roda = rodaFor(req.params.id, user);
-    ownerOnly(user, roda.id);
     const role = store.roleById(req.params.roleId);
     if (!role || role.rodaId !== roda.id) throw notFound("Cargo não encontrado");
-    store.updateRole(role.id, parse(roleBody, req.body));
+    if (role.owner) ownerOnly(user, roda.id); // nome e cor do cargo de dono: só o dono
+    else manageRole(user, roda, role);
+    const body = parse(roleBody, req.body);
+    store.updateRole(role.id, { ...body, perms: grantable(user, roda.id, body.perms, role.perms) });
     publishRoda(ctx, roda.id);
     // os poderes mudaram: quem tem o cargo pode passar a ver (ou deixar de ver) salas
     resync(ctx, Object.entries(roda.members).filter(([, r]) => r === role.id).map(([u]) => u));
@@ -414,9 +463,10 @@ export function registerRodaRoutes(app: FastifyInstance, ctx: AppContext) {
     async (req, reply) => {
       const user = currentUser(req);
       const roda = rodaFor(req.params.id, user);
-      ownerOnly(user, roda.id);
+      need(user, roda.id, "cargos", "Seu cargo não mexe nos cargos");
       const role = store.roleById(req.params.roleId);
       if (!role || role.rodaId !== roda.id) throw notFound("Cargo não encontrado");
+      if (!role.owner) manageRole(user, roda, role);
       if (!store.deleteRole(role.id)) throw badRequest("O cargo de dono e o cargo de quem entra não podem ser apagados");
       publishRoda(ctx, roda.id);
       resync(ctx, Object.entries(roda.members).filter(([, r]) => r === role.id).map(([u]) => u));

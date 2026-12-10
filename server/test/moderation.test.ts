@@ -103,3 +103,45 @@ describe("castigo", () => {
     expect((await post(carol)).statusCode).toBe(201);
   });
 });
+
+describe("hierarquia de cargos", () => {
+  it("cada um só mexe em quem e no que está abaixo do seu cargo; só liga os poderes que tem", async () => {
+    const dave = await registerUser(t, "member", "dave");
+    const erin = await registerUser(t, "member", "erin");
+    for (const u of [dave, erin]) expect((await req(u, "POST", `/api/rodas/${rodaId}/join`)).statusCode).toBe(204);
+    const roles = () => t.ctx.store.rodaById(rodaId)!.roles;
+    const named = (name: string) => roles().find((r) => r.name === name)!;
+    const setRole = (by: TestUser, who: TestUser, roleId: string) => req(by, "PATCH", `/api/rodas/${rodaId}/members/${who.id}`, { roleId });
+
+    // Dono > Moderação > Gerente > Membro
+    const gerente = (await req(bob, "POST", `/api/rodas/${rodaId}/roles`, { name: "Gerente", color: "#888888", perms: ["ver", "enviar", "expulsar", "cargos"] })).json().role;
+    expect(roles().map((r) => r.name)).toEqual(["Dono", "Moderação", "Gerente", "Membro"]);
+    expect((await setRole(bob, carol, gerente.id)).statusCode).toBe(200);
+    expect((await setRole(bob, dave, named("Moderação").id)).statusCode).toBe(200);
+
+    // para cima e no mesmo nível, não
+    expect((await req(carol, "DELETE", `/api/rodas/${rodaId}/members/${dave.id}`)).statusCode).toBe(403);
+    expect((await req(carol, "PUT", `/api/rodas/${rodaId}/members/${dave.id}/timeout`, { minutes: 5 })).statusCode).toBe(403);
+    expect((await setRole(carol, dave, gerente.id)).statusCode).toBe(403);
+    expect((await req(carol, "PATCH", `/api/rodas/${rodaId}/roles/${gerente.id}`, { name: "Chefe", color: "#888888", perms: [] })).statusCode).toBe(403);
+    // quem modera mas não tem "cargos" não troca cargo de ninguém
+    expect((await setRole(dave, erin, gerente.id)).statusCode).toBe(403);
+    expect((await req(dave, "PUT", `/api/rodas/${rodaId}/members/${carol.id}/timeout`, { minutes: 5 })).statusCode).toBe(204);
+    expect((await req(dave, "PUT", `/api/rodas/${rodaId}/members/${carol.id}/timeout`, { minutes: 0 })).statusCode).toBe(204);
+
+    // para baixo, sim; o cargo novo só leva os poderes que ela tem (sem "salas")
+    const novato = (await req(carol, "POST", `/api/rodas/${rodaId}/roles`, { name: "Novato", color: "#888888", perms: ["ver", "enviar", "salas"] })).json().role;
+    expect(novato.perms).toEqual(["ver", "enviar"]);
+    expect((await setRole(carol, erin, novato.id)).statusCode).toBe(200);
+    expect((await setRole(carol, erin, named("Moderação").id)).statusCode).toBe(403);
+
+    // ordem: ela não sobe um cargo acima do dela; o dono sobe, e aí ela não alcança mais
+    const order = (by: TestUser, names: string[]) => req(by, "PUT", `/api/rodas/${rodaId}/roles/order`, { ids: names.map((n) => named(n).id) });
+    expect((await order(carol, ["Moderação", "Novato", "Gerente"])).statusCode).toBe(403);
+    expect((await order(bob, ["Moderação", "Gerente"])).statusCode).toBe(400);
+    expect((await order(bob, ["Moderação", "Novato", "Gerente"])).statusCode).toBe(200);
+    expect(roles().map((r) => r.name)).toEqual(["Dono", "Moderação", "Novato", "Gerente", "Membro"]);
+    expect((await req(carol, "DELETE", `/api/rodas/${rodaId}/members/${erin.id}`)).statusCode).toBe(403);
+    expect((await req(bob, "DELETE", `/api/rodas/${rodaId}/members/${erin.id}`)).statusCode).toBe(204);
+  });
+});

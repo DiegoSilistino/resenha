@@ -109,7 +109,8 @@ export interface Channel {
 
 /** O que cada cargo pode fazer numa roda. */
 /** "todos": o @todos dessa pessoa menciona todo mundo da roda (sem ela, é só texto). */
-export const PERMISSIONS = ["ver", "enviar", "anexar", "voz", "tela", "todos", "convidar", "salas", "expulsar"] as const;
+/** "cargos": cria, edita e dá cargos, só os abaixo do seu (como o "Gerenciar cargos" do Discord). */
+export const PERMISSIONS = ["ver", "enviar", "anexar", "voz", "tela", "todos", "convidar", "salas", "expulsar", "cargos"] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 /** De castigo: continua vendo a roda, mas não escreve, não manda arquivo nem entra na chamada. */
 export const TIMEOUT_BLOCKS: readonly Permission[] = ["enviar", "anexar", "voz", "tela", "todos"];
@@ -185,6 +186,31 @@ export interface Roda {
   /** Pedidos de entrada esperando aprovação (convite com aprovação). */
   requests: string[];
   createdAt: number;
+}
+
+/**
+ * Hierarquia dos cargos, como no Discord: o dono no topo, o cargo de quem entra embaixo
+ * e os outros na ordem escolhida (posição menor = mais alto).
+ */
+export const roleRank = (r: Pick<RodaRole, "owner" | "isDefault" | "position">): number =>
+  r.owner ? -Infinity : r.isDefault ? Infinity : r.position;
+
+/**
+ * O cargo está abaixo do seu (você pode editá-lo, dá-lo e tirá-lo)? O dono da roda e o
+ * admin do site estão acima de todos; o cargo de dono ninguém mexe.
+ */
+export function roleBelow(roda: Pick<Roda, "roles" | "members">, meId: string, role: RodaRole, siteAdmin = false): boolean {
+  if (role.owner) return false;
+  const mine = roda.roles.find((r) => r.id === roda.members[meId]);
+  if (!mine) return false;
+  return mine.owner || siteAdmin || roleRank(mine) < roleRank(role);
+}
+
+/** Você está acima dessa pessoa na roda (pode moderá-la ou trocar o cargo dela)? Quem não está na roda não tem cargo. */
+export function outranks(roda: Pick<Roda, "roles" | "members">, meId: string, targetId: string, siteAdmin = false): boolean {
+  if (meId === targetId) return false;
+  const role = roda.roles.find((r) => r.id === roda.members[targetId]);
+  return !role || roleBelow(roda, meId, role, siteAdmin);
 }
 
 /** Roda aberta em que você ainda não está (para encontrar e entrar). */

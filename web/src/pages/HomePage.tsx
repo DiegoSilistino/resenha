@@ -30,12 +30,13 @@ export function HomePage() {
 
   const live = channels.filter((c) => c.kind === "voice" && (voice[c.id]?.length ?? 0) > 0);
   const screens = Object.values(voice).flat().filter((m) => m.streaming).length;
+  // Só os seus amigos: o Início não é a lista de todo mundo do site.
   const onlineNow = Object.values(users)
-    .filter((u) => online[u.id] && u.id !== me?.id && !u.disabled && !u.removed)
+    .filter((u) => online[u.id] && friends[u.id]?.status === "friend" && !u.disabled && !u.removed)
     .sort((a, b) => a.displayName.localeCompare(b.displayName, "pt-BR"));
 
   const sub = [
-    onlineNow.length === 0 ? "Ninguém mais online agora" : `${onlineNow.length} ${onlineNow.length === 1 ? "pessoa online" : "pessoas online"}`,
+    onlineNow.length === 0 ? "Nenhum amigo online agora" : `${onlineNow.length} ${onlineNow.length === 1 ? "amigo online" : "amigos online"}`,
     screens > 0 ? ` e ${screens} ${screens === 1 ? "tela" : "telas"} ao vivo agora` : "",
     ".",
   ].join("");
@@ -86,7 +87,7 @@ export function HomePage() {
         <section className="page-section" aria-labelledby="online-title">
           <div className="section-head">
             <h2 id="online-title" className="section-title">
-              Online agora
+              Amigos online
             </h2>
             <span className="mono-label" data-tone="online">
               {onlineNow.length}
@@ -103,16 +104,14 @@ export function HomePage() {
                       <span className="person-sub">{statusLine(u, u.status, games[u.id])}</span>
                     </span>
                   </button>
-                  {friends[u.id]?.status === "friend" && (
-                    <button type="button" className="btn btn-small" onClick={() => void openConversationWith([u.id], navigate)}>
-                      Chamar
-                    </button>
-                  )}
+                  <button type="button" className="btn btn-small" onClick={() => void openConversationWith([u.id], navigate)}>
+                    Chamar
+                  </button>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="empty-card">Quando alguém abrir o {APP_NAME}, aparece aqui.</p>
+            <p className="empty-card">Quando um amigo abrir o {APP_NAME}, aparece aqui.</p>
           )}
         </section>
         <figure className="mascot-card">

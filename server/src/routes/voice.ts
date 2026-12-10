@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { voiceModerateBody, voiceTokenBody, type VoiceTokenResponse } from "@resenha/shared";
+import { outranks, voiceModerateBody, voiceTokenBody, type VoiceTokenResponse } from "@resenha/shared";
 import { rateLimited, requireUser, type AppContext } from "../app.ts";
 import { badRequest, currentUser, forbidden, HttpError, notFound, parse } from "../http.ts";
 import type { UserRecord } from "../store.ts";
@@ -86,6 +86,9 @@ export function registerVoiceRoutes(app: FastifyInstance, ctx: AppContext) {
       if (!store.permsOf(me, room.rodaId).has("expulsar")) throw forbidden("Seu cargo não modera as chamadas");
       if (target.id === me.id) throw badRequest("Use os seus botões de microfone e som");
       if (store.memberRole(room.rodaId, target.id)?.owner) throw forbidden("O dono não pode ser alvo disso");
+      if (!outranks(store.rodaById(room.rodaId)!, me.id, target.id, me.role === "admin")) {
+        throw forbidden("Essa pessoa está no seu cargo ou acima dele");
+      }
 
       switch (body.action) {
         case "disconnect":
