@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
-import { gateConfig, micChainConfig, micOptions, setMicTest, useVoice } from "../voice/controller.ts";
+import { gateConfig, micChainConfig, setMicTest, useVoice, withMic } from "../voice/controller.ts";
 import { currentMicLevel, startMicTest } from "../voice/gate/processor.ts";
 
 /** Faixa do medidor, em dBFS. */
@@ -76,8 +76,7 @@ export function MicSensitivity() {
   useEffect(() => {
     if (!testing) return;
     let cancelled = false;
-    const { deviceId, echoCancellation, noiseSuppression, autoGainControl } = micOptions() as MediaTrackConstraints;
-    startMicTest({ deviceId, echoCancellation, noiseSuppression, autoGainControl }, micChainConfig())
+    withMic((audio) => startMicTest(audio, micChainConfig()))
       .then((t) => {
         if (cancelled) return t.stop();
         test.current = t;

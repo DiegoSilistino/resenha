@@ -32,7 +32,7 @@ import { screenQuality, screenShareErrorAdvice, screenShareOptions, type ScreenQ
 import { useUi } from "../state/ui.ts";
 import { useApp } from "../state/app.ts";
 import { openPath } from "../lib/notify.ts";
-import { micChainConfig, micOptions } from "./controller.ts";
+import { micChainConfig, micOptions, withMic } from "./controller.ts";
 import { currentMicLevel, MicProcessor } from "./gate/processor.ts";
 import { MicSilenceWatch } from "./micSilence.ts";
 import { useVoice } from "./state.ts";
@@ -915,6 +915,7 @@ useSettings.subscribe((s, prev) => {
     s.autoGainControl !== prev.autoGainControl
   ) {
     const track = r.localParticipant.getTrackPublication(Track.Source.Microphone)?.track as LocalAudioTrack | undefined;
-    void track?.restartTrack(micOptions()).catch((e) => toast.error(deviceErrorMessage(e)));
+    // withMic: o restartTrack do LiveKit manda o aparelho como "ideal" e caía no padrão do Windows (mudo)
+    if (track) void withMic((audio) => track.restartTrack(audio)).catch((e) => toast.error(deviceErrorMessage(e)));
   }
 });

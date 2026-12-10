@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 11, // 2026-12-10
+    correcoes: [
+      "O teste do microfone (“Me ouvir”) e a troca da redução de ruído na chamada usavam o microfone padrão do Windows, e não o escolhido em Configurações > Áudio. Com dois microfones (ex.: o do headset e um de mesa), o som saía mudo. Agora usam sempre o escolhido.",
+    ],
+  },
+  {
     id: 10, // 2026-12-09
     correcoes: [
       "“Me ouvir” fora da chamada: com alguns fones a barra ficava parada e não saía som. Agora o teste toca na saída de áudio escolhida em Configurações > Áudio, a mesma da chamada.",

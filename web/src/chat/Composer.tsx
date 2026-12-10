@@ -8,7 +8,7 @@ import { formatBytes, formatDuration } from "../lib/format.ts";
 import { realtime } from "../lib/realtime.ts";
 import { displayNameOf, useApp, useChannelPerm } from "../state/app.ts";
 import { rememberEmoji } from "../state/settings.ts";
-import { micOptions } from "../voice/controller.ts";
+import { withMic } from "../voice/controller.ts";
 import { levelOf } from "./waveform.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
@@ -265,15 +265,8 @@ export function Composer({
     const meter = new AudioContext();
     let stream: MediaStream;
     try {
-      // o mesmo microfone e ajustes da chamada; o aparelho tem de ser "exact": com "ideal" o Chrome
-      // fica com o padrão do Windows (ex.: um headset desligado) e o áudio sai mudo
-      const { deviceId, ...processing } = micOptions();
-      const open = (id?: string) =>
-        navigator.mediaDevices.getUserMedia({ audio: { ...processing, ...(id ? { deviceId: { exact: id } } : {}) } });
-      // o microfone salvo pode ter sido desconectado: aí vai o padrão
-      stream = await open(deviceId).catch((err: unknown) =>
-        deviceId && (err as Error).name === "OverconstrainedError" ? open() : Promise.reject(err),
-      );
+      // o mesmo microfone e ajustes da chamada
+      stream = await withMic((audio) => navigator.mediaDevices.getUserMedia({ audio }));
     } catch {
       if (recorder.current === opening) recorder.current = null;
       void meter.close();

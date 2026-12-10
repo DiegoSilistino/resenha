@@ -46,6 +46,19 @@ export function micOptions() {
   };
 }
 
+/**
+ * Abre o microfone escolhido com os ajustes da chamada. O aparelho vai "exact", como o LiveKit faz ao entrar:
+ * com "ideal" o Chrome fica com o padrão do Windows (ex.: o microfone de um headset, mudo) e o som sai mudo.
+ * Se o microfone salvo sumiu, vai o padrão.
+ */
+export function withMic<T>(open: (audio: MediaTrackConstraints) => Promise<T>): Promise<T> {
+  const { deviceId, ...processing } = micOptions();
+  if (!deviceId) return open(processing);
+  return open({ ...processing, deviceId: { exact: deviceId } }).catch((err: unknown) =>
+    (err as Error).name === "OverconstrainedError" ? open(processing) : Promise.reject(err),
+  );
+}
+
 /** Preferência de sensibilidade em vigor. Com push-to-talk, a tecla já decide: o portão fica aberto. */
 export function gateConfig(): GateConfig {
   const s = useSettings.getState();
