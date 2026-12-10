@@ -10,6 +10,7 @@ import gtcrnWorkletUrl from "@sapphi-red/web-noise-suppressor/gtcrnWorklet.js?ur
 import gtcrnWasmUrl from "@sapphi-red/web-noise-suppressor/gtcrn.wasm?url";
 import gateWorkletUrl from "./worklet.ts?worker&url";
 import type { GateConfig } from "./engine.ts";
+import { useSettings } from "../../state/settings.ts";
 
 export interface MicChainConfig {
   /** Supressão de ruído com IA (tira teclado e barulho até durante a fala). */
@@ -74,6 +75,7 @@ class MicChain {
   private source: MediaStreamAudioSourceNode | null = null;
   private ai: GtcrnWorkletNode | null = null;
   private aiModule: Promise<void> | null = null;
+  private player: HTMLAudioElement | null = null;
   /** false se a IA foi pedida mas não carregou (a cadeia segue sem ela). */
   aiActive = true;
 
@@ -83,11 +85,15 @@ class MicChain {
     private readonly sendGain: GainNode,
     private readonly destination: MediaStreamAudioDestinationNode,
     private readonly monitorGain: GainNode,
+    private readonly monitorOut: MediaStreamAudioDestinationNode,
     readonly output: MediaStreamTrack,
   ) {}
 
   static async create(track: MediaStreamTrack, config: MicChainConfig): Promise<MicChain> {
-    const ctx = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: "interactive" });
+    // Sem saída de som (sinkId "none"): a cadeia não depende do alto-falante. Aberto logo depois do microfone,
+    // o fone (Bluetooth, USB) pode estar trocando de modo, e a saída travada parava tudo, até o medidor.
+    // O "me ouvir" toca por um <audio> à parte. Navegador sem a opção a ignora (fica como antes).
+    const ctx = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: "interactive", sinkId: { type: "none" } } as AudioContextOptions);
     try {
       keepRunning(ctx);
       await ctx.audioWorklet.addModule(gateWorkletUrl);
@@ -108,17 +114,21 @@ class MicChain {
 
       const destination = ctx.createMediaStreamDestination();
       destination.channelCount = 1;
-      // Saída para os alto-falantes só no teste "ouvir meu microfone"; ganho 0 no resto.
-      // (Também garante que o grafo seja processado mesmo sem ninguém ouvindo.)
+      // O som do teste "me ouvir" (ganho 0 fora dele), tocado pelo <audio> de setMonitor.
       const monitorGain = ctx.createGain();
       monitorGain.gain.value = 0;
+      const monitorOut = ctx.createMediaStreamDestination();
       // O que vai para a chamada; o teste "me ouvir" na chamada zera (os amigos não ouvem o teste).
       const sendGain = ctx.createGain();
+      // Ligado ao destino, mudo: garante que o grafo seja processado em todo navegador, mesmo sem ninguém ouvindo.
+      const pull = ctx.createGain();
+      pull.gain.value = 0;
 
       gate.connect(sendGain).connect(destination);
-      gate.connect(monitorGain).connect(ctx.destination);
+      gate.connect(monitorGain).connect(monitorOut);
+      gate.connect(pull).connect(ctx.destination);
 
-      const chain = new MicChain(ctx, gate, sendGain, destination, monitorGain, destination.stream.getAudioTracks()[0]!);
+      const chain = new MicChain(ctx, gate, sendGain, destination, monitorGain, monitorOut, destination.stream.getAudioTracks()[0]!);
       await chain.setInput(track, config);
       return chain;
     } catch (err) {
@@ -166,8 +176,21 @@ class MicChain {
     this.gate.port.postMessage({ type: "config", ...gate });
   }
 
+  /** "Me ouvir": toca na saída de áudio escolhida nas configurações (a mesma da chamada). */
   setMonitor(on: boolean): void {
     this.monitorGain.gain.value = on ? 1 : 0;
+    if (!on) {
+      this.player?.pause();
+      this.player = null;
+      return;
+    }
+    if (this.player) return;
+    const player = new Audio();
+    player.srcObject = this.monitorOut.stream;
+    const sink = useSettings.getState().speakerDeviceId;
+    if (sink) void player.setSinkId(sink).catch(() => undefined);
+    void player.play().catch((err) => console.warn("[voz] não consegui tocar o teste do microfone", err));
+    this.player = player;
   }
 
   setSend(on: boolean): void {
@@ -175,7 +198,8 @@ class MicChain {
   }
 
   close(): void {
-    for (const n of [this.source, this.ai, this.gate, this.sendGain, this.destination, this.monitorGain]) n?.disconnect();
+    this.setMonitor(false);
+    for (const n of [this.source, this.ai, this.gate, this.sendGain, this.destination, this.monitorGain, this.monitorOut]) n?.disconnect();
     this.ai?.destroy(); // libera a memória do modelo dentro do worklet
     this.gate.port.close();
     this.output.stop();

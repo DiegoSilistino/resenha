@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 10, // 2026-12-09
+    correcoes: [
+      "“Me ouvir” fora da chamada: com alguns fones a barra ficava parada e não saía som. Agora o teste toca na saída de áudio escolhida em Configurações > Áudio, a mesma da chamada.",
+    ],
+  },
+  {
     id: 9, // 2026-12-09
     melhorias: [
       "“Me ouvir” funciona a qualquer hora, dentro ou fora da chamada: em Configurações > Áudio, marque para escutar a sua voz com a redução de ruído e o corte de barulho que você escolheu.",
