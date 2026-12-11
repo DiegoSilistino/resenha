@@ -23,7 +23,9 @@ export function Avatar({ user, size = 32, speaking = false, online, plain = fals
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const photo = user?.avatarUrl && user.avatarUrl !== failedUrl ? user.avatarUrl : null;
   const look = lookOf(user);
-  const frame = plain ? "nenhuma" : look.frame;
+  // rostinho pequeno (citação, busca, lista da chamada): moldura e enfeite da loja ficam maiores que a foto
+  const bare = plain || size < 24;
+  const frame = bare ? "nenhuma" : look.frame;
   const dot = online === undefined ? null : online ? (user?.status ?? "online") : "offline";
   return (
     <span
@@ -31,7 +33,7 @@ export function Avatar({ user, size = 32, speaking = false, online, plain = fals
       data-speaking={speaking || undefined}
       data-photo={photo ? true : undefined}
       data-frame={frame === "nenhuma" ? undefined : frame}
-      data-deco={(!plain && look.deco) || undefined}
+      data-deco={(!bare && look.deco) || undefined}
       style={{
         ...lookVars(user),
         width: size,

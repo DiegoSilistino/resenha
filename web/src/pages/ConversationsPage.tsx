@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { LogOut, Pencil } from "lucide-react";
 import { PROFILE_COLORS, type Conversation } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
+import { InVoice } from "../components/InVoice.tsx";
 import { MuteButton } from "../components/MuteButton.tsx";
 import { ChatPanel } from "../chat/ChatPanel.tsx";
 import { plainText } from "../chat/plain.ts";
@@ -178,7 +179,7 @@ function ConversationThread({ id }: { id: string }) {
         <ConversationAvatar conversation={conv} size={40} />
         <div className="main-titles">
           <h1 className="main-title">{channel.name}</h1>
-          <span className="main-sub">{sub}</span>
+          <span className="main-sub">{other ? <InVoice userId={other.id} link fallback={sub} /> : sub}</span>
         </div>
         <div className="header-actions">
           <MuteButton id={id} name={channel.name} />

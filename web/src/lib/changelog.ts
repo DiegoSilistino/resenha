@@ -13,6 +13,13 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 27, // 2026-12-11
+    novidades: [
+      "Quando um amigo está numa chamada de roda ou grupo seu, aparece \"Em voz\" na conversa com ele e na lista de amigos. Passe o mouse para ver onde; na conversa, clique para ir até a chamada.",
+    ],
+    correcoes: ["A foto pequena de quem você responde não fica mais torta com a moldura ou o enfeite da Loja."],
+  },
+  {
     id: 26, // 2026-12-11
     novidades: [
       "Loja nova com 8 extras: Órbita, Anel de fogo e Anel de ouro para a foto; Nick glitch, Nick em chamas e Nick dourado; Confete e Chuva no cartão.",

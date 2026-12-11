@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import type { FriendEntry, PublicUser } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
+import { InVoice } from "../components/InVoice.tsx";
 import { Nick } from "../components/Nick.tsx";
 import { api, ApiError } from "../lib/api.ts";
 import { shownStatus, statusLine } from "../lib/look.ts";
@@ -90,7 +91,9 @@ function FriendList({ onlyOnline }: { onlyOnline: boolean }) {
               <Avatar user={u} size={44} online={!!online[u.id]} />
               <span className="person-names">
                 <Nick user={u} className="person-name" />
-                <span className="person-sub">{statusLine(u, shownStatus(u, !!online[u.id], false), games[u.id])}</span>
+                <span className="person-sub">
+                  <InVoice userId={u.id} fallback={statusLine(u, shownStatus(u, !!online[u.id], false), games[u.id])} />
+                </span>
               </span>
             </button>
             <span className="person-actions">

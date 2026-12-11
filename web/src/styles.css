@@ -760,6 +760,41 @@ input[type="range"] {
   font-size: 12.5px;
   color: var(--muted);
 }
+/* "Em voz": o amigo está numa chamada que você vê; no cabeçalho da conversa, o balão diz onde e o clique leva até lá */
+.in-voice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--online);
+  font: inherit;
+}
+button.in-voice {
+  cursor: pointer;
+}
+button.in-voice:hover {
+  text-decoration: underline;
+}
+.in-voice[data-place]:hover::after,
+.in-voice[data-place]:focus-visible::after {
+  content: attr(data-place);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  padding: 6px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
 .voice-count {
   align-self: flex-end;
   padding-bottom: 5px;
