@@ -4325,6 +4325,18 @@ svg[data-forced] {
 .modal[data-settings] .tab-panel > * {
   max-width: 860px;
 }
+/* várias páginas pequenas numa aba só: cada uma com título, separadas por uma linha */
+.settings-section:not(:first-child) {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.settings-section > h3 {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+}
 /* quem rola agora é o painel, sem cabeçalho por cima: a prévia do cartão gruda no topo dele */
 .modal[data-settings] .profile-editor-preview {
   top: 0;

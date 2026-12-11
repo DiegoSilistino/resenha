@@ -20,7 +20,7 @@ import { Avatar } from "../components/Avatar.tsx";
 import { BannerEditor, BannerPicker, type BannerPos, type PendingBanner } from "../components/Banner.tsx";
 import { AvatarEditor } from "./AvatarEditor.tsx";
 import { EmojisTab } from "./RodaEmojisTab.tsx";
-import { Modal } from "../components/Modal.tsx";
+import { Modal, SettingsSection } from "../components/Modal.tsx";
 import { Nick } from "../components/Nick.tsx";
 import { api } from "../lib/api.ts";
 import { moveRoom, reorderIds } from "../lib/rodas.ts";
@@ -65,13 +65,14 @@ export function RodaSettingsModal() {
 
   const owner = isRodaOwner(roda, me);
   const perms = rodaPerms(roda, me);
+  const canMembers = perms.has("cargos") || perms.has("expulsar");
+  const canInvite = perms.has("convidar");
+  // páginas pequenas dividem uma aba só, cada uma na sua seção
   const tabs: { id: RodaSettingsTab; label: string; show: boolean; badge?: number }[] = [
     { id: "geral", label: "Geral", show: owner },
     { id: "cargos", label: "Cargos", show: perms.has("cargos") },
-    { id: "membros", label: "Membros", show: perms.has("cargos") || perms.has("expulsar") },
-    { id: "convites", label: "Convites", show: perms.has("convidar"), badge: roda.requests.length },
-    { id: "salas", label: "Salas", show: perms.has("salas") },
-    { id: "emojis", label: "Emojis", show: perms.has("salas") },
+    { id: "membros", label: "Membros e convites", show: canMembers || canInvite, badge: canInvite ? roda.requests.length : 0 },
+    { id: "salas", label: "Salas e emojis", show: perms.has("salas") },
   ];
   const visible = tabs.filter((t) => t.show);
   const current = visible.some((t) => t.id === tab) ? tab : visible[0]?.id;
@@ -89,10 +90,26 @@ export function RodaSettingsModal() {
       <div role="tabpanel" className="tab-panel">
         {current === "geral" && <GeneralTab roda={roda} onDeleted={close} />}
         {current === "cargos" && <RolesTab roda={roda} />}
-        {current === "membros" && <MembersTab roda={roda} owner={owner} canSetRole={perms.has("cargos")} canKick={perms.has("expulsar")} />}
-        {current === "convites" && <InvitesTab roda={roda} />}
-        {current === "salas" && <RoomsTab roda={roda} />}
-        {current === "emojis" && <EmojisTab roda={roda} />}
+        {current === "membros" && canInvite && (
+          <SettingsSection title="Convites">
+            <InvitesTab roda={roda} />
+          </SettingsSection>
+        )}
+        {current === "membros" && canMembers && (
+          <SettingsSection title="Membros">
+            <MembersTab roda={roda} owner={owner} canSetRole={perms.has("cargos")} canKick={perms.has("expulsar")} />
+          </SettingsSection>
+        )}
+        {current === "salas" && (
+          <>
+            <SettingsSection title="Salas">
+              <RoomsTab roda={roda} />
+            </SettingsSection>
+            <SettingsSection title="Emojis">
+              <EmojisTab roda={roda} />
+            </SettingsSection>
+          </>
+        )}
         {!current && <p className="muted">Seu cargo não mexe nos ajustes desta roda.</p>}
       </div>
     </Modal>

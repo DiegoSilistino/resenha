@@ -10,8 +10,8 @@ export interface JumpRequest {
 
 /** Abas do painel do admin (a ordem e os nomes ficam no AdminModal). */
 export type AdminTab = "invites" | "members" | "backup" | "errors" | "feedback";
-export type RodaSettingsTab = "geral" | "cargos" | "membros" | "convites" | "salas" | "emojis";
-export type SettingsTab = "profile" | "shop" | "appearance" | "audio" | "notifications" | "captions" | "account";
+export type RodaSettingsTab = "geral" | "cargos" | "membros" | "salas";
+export type SettingsTab = "profile" | "shop" | "appearance" | "audio" | "notifications" | "account";
 
 interface UiState {
   settingsOpen: boolean;

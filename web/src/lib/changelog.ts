@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 15, // 2026-12-11
+    melhorias: [
+      "Os ajustes ficaram mais juntos, com menos tela vazia: na roda, “Salas e emojis” e “Membros e convites” viraram uma página cada; nas suas configurações, “Áudio e legendas” e, no app, “Notificações e Windows”.",
+    ],
+  },
+  {
     id: 14, // 2026-12-11
     melhorias: [
       "Configurações, ajustes da roda e administração agora abrem numa tela grande, com as abas num menu à esquerda (como no Discord), em vez da janelinha apertada.",

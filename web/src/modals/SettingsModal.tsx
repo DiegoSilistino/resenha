@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AVATAR_COLORS, DEFAULT_LOOK, LIMITS, PROFILE_COLORS, type Me, type ProfileLook } from "@resenha/shared";
 import { BannerEditor, BannerPicker, type PendingBanner } from "../components/Banner.tsx";
-import { Modal } from "../components/Modal.tsx";
+import { Modal, SettingsSection } from "../components/Modal.tsx";
 import { api, ApiError } from "../lib/api.ts";
 import { ACCENTS, accentColor, BGS, WALLS } from "../lib/theme.ts";
 import { notifyPermission, requestNotifyPermission, type NotifyPermission } from "../lib/notify.ts";
@@ -33,26 +33,25 @@ import { AccountSecurity } from "./AccountSecurity.tsx";
 import { Link } from "react-router";
 import comemorando from "../assets/mascote/comemorando.webp";
 
+/** A parte do Windows só existe no app de desktop (e nas versões que sabem iniciar com o Windows). */
+const HAS_WINDOWS = !!desktop?.getOpenAtLogin;
+// páginas pequenas dividem uma aba só, cada uma na sua seção
 const TABS = [
   { id: "profile", label: "Perfil" },
   { id: "shop", label: "Loja" },
   { id: "appearance", label: "Aparência" },
-  { id: "audio", label: "Áudio" },
-  { id: "notifications", label: "Notificações" },
-  { id: "captions", label: "Legendas" },
+  { id: "audio", label: "Áudio e legendas" },
+  { id: "notifications", label: HAS_WINDOWS ? "Notificações e Windows" : "Notificações" },
   { id: "account", label: "Conta" },
-  { id: "windows", label: "Windows" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
-/** A aba Windows só existe no app de desktop (e nas versões que sabem iniciar com o Windows). */
-const VISIBLE_TABS = TABS.filter((t) => t.id !== "windows" || desktop?.getOpenAtLogin);
 
 export function SettingsModal() {
   const [tab, setTab] = useState<TabId>(() => useUi.getState().settingsTab ?? "profile");
   return (
     <Modal title="Configurações" onClose={() => useUi.getState().setSettingsOpen(false)} settings>
       <div className="tabs" role="tablist">
-        {VISIBLE_TABS.map((t) => (
+        {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -69,11 +68,23 @@ export function SettingsModal() {
         {tab === "profile" && <ProfileTab />}
         {tab === "shop" && <ShopTab />}
         {tab === "appearance" && <AppearanceTab />}
-        {tab === "audio" && <AudioTab />}
+        {tab === "audio" && (
+          <>
+            <SettingsSection title="Áudio">
+              <AudioTab />
+            </SettingsSection>
+            <SettingsSection title="Legendas">
+              <CaptionsTab />
+            </SettingsSection>
+          </>
+        )}
         {tab === "notifications" && <NotificationsTab />}
-        {tab === "captions" && <CaptionsTab />}
+        {tab === "notifications" && HAS_WINDOWS && (
+          <SettingsSection title="Windows">
+            <WindowsTab />
+          </SettingsSection>
+        )}
         {tab === "account" && <AccountTab />}
-        {tab === "windows" && <WindowsTab />}
       </div>
     </Modal>
   );

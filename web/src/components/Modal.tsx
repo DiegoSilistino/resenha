@@ -12,6 +12,16 @@ interface Props {
   bare?: boolean;
 }
 
+/** Um bloco com título numa aba de ajustes: assim coisas pequenas dividem a mesma página. */
+export function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="settings-section">
+      <h3>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
 /** Diálogo nativo (<dialog>): foco preso, Esc fecha e leitores de tela entendem. */
 export function Modal({ title, onClose, children, wide, settings, bare }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
