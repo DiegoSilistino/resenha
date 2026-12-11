@@ -90,10 +90,9 @@ class MicChain {
   ) {}
 
   static async create(track: MediaStreamTrack, config: MicChainConfig): Promise<MicChain> {
-    // Sem saída de som (sinkId "none"): a cadeia não depende do alto-falante. Aberto logo depois do microfone,
-    // o fone (Bluetooth, USB) pode estar trocando de modo, e a saída travada parava tudo, até o medidor.
-    // O "me ouvir" toca por um <audio> à parte. Navegador sem a opção a ignora (fica como antes).
-    const ctx = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: "interactive", sinkId: { type: "none" } } as AudioContextOptions);
+    // Sem sinkId "none": nele o Chrome move o grafo por um timer, fora do relógio da placa, e a voz enviada
+    // chega aos trancos (robotizada) para os outros. Se a saída parar o contexto, o keepRunning religa.
+    const ctx = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: "interactive" });
     try {
       keepRunning(ctx);
       await ctx.audioWorklet.addModule(gateWorkletUrl);

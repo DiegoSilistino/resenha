@@ -13,6 +13,10 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 12, // 2026-12-11
+    correcoes: ["Na chamada, a voz de quem estava com o site atualizado chegava robotizada para os outros, mesmo com a internet boa. Voltou ao normal."],
+  },
+  {
     id: 11, // 2026-12-10
     correcoes: [
       "O teste do microfone (“Me ouvir”) e a troca da redução de ruído na chamada usavam o microfone padrão do Windows, e não o escolhido em Configurações > Áudio. Com dois microfones (ex.: o do headset e um de mesa), o som saía mudo. Agora usam sempre o escolhido.",
