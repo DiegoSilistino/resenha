@@ -51,7 +51,11 @@ export function MemberList({ rodaId }: { rodaId: string }) {
                     data-banner={banner ? true : undefined}
                     onClick={() => useUi.getState().openProfile(u.id)}
                   >
-                    {banner && <img className="member-banner" src={banner} alt="" style={bannerImageStyle(look)} />}
+                    {banner && (
+                      <span className="member-banner">
+                        <img src={banner} alt="" style={bannerImageStyle(look)} />
+                      </span>
+                    )}
                     <Avatar user={u} size={32} online={!!online[u.id]} />
                     <span className="member-names">
                       <Nick user={u} className="member-name" rodaId={rodaId} />

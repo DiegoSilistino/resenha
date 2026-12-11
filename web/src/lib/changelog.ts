@@ -13,6 +13,13 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 18, // 2026-12-11
+    correcoes: [
+      "O anel comprado na loja agora encosta na foto (ou logo depois da moldura), sem aquele espaço vazio quando você tira a moldura.",
+      "Em “Quem está aqui”, a moldura e o anel da loja não ficam mais cortados na linha de quem tem capa.",
+    ],
+  },
+  {
     id: 17, // 2026-12-11
     correcoes: [
       "No app do Windows, o botão “Apelido” da roda (e “Mudar apelido na roda” na chamada) não fazia nada. Agora abre uma janelinha para escrever o apelido.",

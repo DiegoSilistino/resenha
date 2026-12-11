@@ -1616,8 +1616,16 @@ img.roda-badge {
   outline: 2px dashed var(--pa);
   outline-offset: 2px;
 }
+/* até onde a moldura vai para fora da foto: a decoração da loja encosta logo depois */
+.avatar[data-frame] {
+  --frame-w: 4px;
+}
+.avatar[data-frame="duplo"] {
+  --frame-w: 8px;
+}
 /* falando vence a moldura */
 .avatar[data-speaking] {
+  --frame-w: 4px;
   box-shadow:
     0 0 0 2px var(--ring-bg, var(--night)),
     0 0 0 4px var(--accent),
@@ -1712,16 +1720,21 @@ img.roda-badge {
 .member[data-offline] {
   opacity: 0.45;
 }
-/* capa do perfil no fundo da linha: escura do lado do nome, aparecendo mais à direita */
+/* capa do perfil no fundo da linha: escura do lado do nome, aparecendo mais à direita.
+   Só a capa é recortada: a moldura e a decoração do avatar podem passar da linha sem serem cortadas. */
 .member[data-banner] {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
 }
 .member-banner {
   position: absolute;
   inset: 0;
   z-index: -2;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.member-banner img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1731,6 +1744,7 @@ img.roda-badge {
   position: absolute;
   inset: 0;
   z-index: -1;
+  border-radius: inherit;
   background: linear-gradient(90deg, rgb(10 10 12 / 0.88) 0%, rgb(10 10 12 / 0.6) 55%, rgb(10 10 12 / 0.25) 100%);
 }
 .member[data-banner]:hover::before {
@@ -6678,7 +6692,7 @@ a.roda-card:hover {
 .avatar[data-deco]::before {
   content: "";
   position: absolute;
-  inset: -14%;
+  inset: calc(-5px - var(--frame-w, 0px));
   border-radius: 50%;
   pointer-events: none;
   z-index: 1;
@@ -6700,7 +6714,7 @@ a.roda-card:hover {
   animation: deco-pulse 1.6s ease-in-out infinite;
 }
 .avatar[data-deco="brilho"]::before {
-  inset: -22%;
+  inset: calc(-22% - var(--frame-w, 0px));
   background:
     radial-gradient(circle at 12% 30%, #fff 0 1.2px, transparent 2.2px),
     radial-gradient(circle at 85% 18%, #fff7c2 0 1.6px, transparent 2.6px),
