@@ -102,7 +102,7 @@ function ConversationRow({ conversation: c, active }: { conversation: Conversati
           </span>
           <span className="conv-row-bottom">
             <span className="conv-row-preview" data-typing={typing || undefined}>
-              {preview}
+              {c.type === "dm" && !typing ? <InVoice userId={otherMember(c, meId)} fallback={preview} /> : preview}
             </span>
             {unread > 0 && <span className="mention-badge">{unread > 99 ? "99+" : unread}</span>}
           </span>

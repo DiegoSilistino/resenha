@@ -13,6 +13,10 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 28, // 2026-12-11
+    melhorias: ["O \"Em voz\" também aparece na lista de conversas, no lugar da última mensagem, enquanto o amigo está na chamada."],
+  },
+  {
     id: 27, // 2026-12-11
     novidades: [
       "Quando um amigo está numa chamada de roda ou grupo seu, aparece \"Em voz\" na conversa com ele e na lista de amigos. Passe o mouse para ver onde; na conversa, clique para ir até a chamada.",
