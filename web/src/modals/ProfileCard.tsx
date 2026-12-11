@@ -1,6 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import type { PublicUser, UserStatus } from "@resenha/shared";
+import { usePopoverDismiss } from "../chat/popover.ts";
 import { Avatar } from "../components/Avatar.tsx";
 import { Modal } from "../components/Modal.tsx";
 import { MuteButton } from "../components/MuteButton.tsx";
@@ -14,62 +16,123 @@ import { useApp } from "../state/app.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 
-/** Cartão de quem foi clicado (avatar ou nome). No seu, dá para trocar o status e ir personalizar. */
+const closeProfile = () => useUi.getState().openProfile(null);
+
+/**
+ * Cartão de quem foi clicado (avatar ou nome): um balão ao lado do clique; clicar na foto abre o perfil no
+ * meio da tela, como no Discord. No seu, dá para trocar o status e ir personalizar.
+ */
 export function ProfileCard() {
   const id = useUi((s) => s.profileId);
+  const anchor = useUi((s) => s.profileAnchor);
   const user = useApp((s) => (id ? s.users[id] : undefined));
   const meId = useApp((s) => (s.me ? s.me.id : null));
   const online = useApp((s) => (id ? !!s.online[id] : false));
   const game = useApp((s) => (id ? s.games[id] : undefined));
   if (!id || !user) return null;
   const isMe = id === meId;
-  const close = () => useUi.getState().openProfile(null);
+  const title = `Perfil de ${user.displayName}`;
 
-  return (
-    <Modal title={`Perfil de ${user.displayName}`} onClose={close} bare>
-      <ProfileCardView user={user} shown={shownStatus(user, online, isMe)} game={game}>
-        {isMe && (
-          <>
-            <StatusPicker current={user.status} />
-            <div className="profile-actions profile-actions-wrap">
+  const card = (
+    <ProfileCardView
+      user={user}
+      shown={shownStatus(user, online, isMe)}
+      game={game}
+      onAvatarClick={anchor ? () => useUi.getState().openProfile(id) : undefined}
+    >
+      {isMe && (
+        <>
+          <StatusPicker current={user.status} />
+          <div className="profile-actions profile-actions-wrap">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                closeProfile();
+                useUi.getState().setSettingsOpen(true, "profile");
+              }}
+            >
+              Personalizar
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => {
+                closeProfile();
+                useUi.getState().setSettingsOpen(true, "audio");
+              }}
+            >
+              Configurações
+            </button>
+            {user.role === "admin" && (
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-outline profile-admin"
                 onClick={() => {
-                  close();
-                  useUi.getState().setSettingsOpen(true, "profile");
+                  closeProfile();
+                  useUi.getState().setAdminOpen(true);
                 }}
               >
-                Personalizar
+                Administrar o site
               </button>
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() => {
-                  close();
-                  useUi.getState().setSettingsOpen(true, "audio");
-                }}
-              >
-                Configurações
-              </button>
-              {user.role === "admin" && (
-                <button
-                  type="button"
-                  className="btn btn-outline profile-admin"
-                  onClick={() => {
-                    close();
-                    useUi.getState().setAdminOpen(true);
-                  }}
-                >
-                  Administrar o site
-                </button>
-              )}
-            </div>
-          </>
-        )}
-        {!isMe && !user.removed && <OtherActions userId={id} name={user.displayName} onDone={close} />}
-      </ProfileCardView>
+            )}
+          </div>
+        </>
+      )}
+      {!isMe && !user.removed && <OtherActions userId={id} name={user.displayName} onDone={closeProfile} />}
+    </ProfileCardView>
+  );
+
+  return anchor ? (
+    <ProfilePopover anchor={anchor} title={title}>
+      {card}
+    </ProfilePopover>
+  ) : (
+    <Modal title={title} onClose={closeProfile} bare>
+      {card}
     </Modal>
+  );
+}
+
+/**
+ * O balão: um <dialog> comum (sem escurecer a tela) ao lado de onde clicaram. Sendo <dialog>, o menu de
+ * silenciar e a janela de denúncia abrem dentro dele, então clicar neles não conta como clique fora.
+ */
+function ProfilePopover({ anchor, title, children }: { anchor: HTMLElement; title: string; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    if (!el.open) el.show();
+    const r = anchor.getBoundingClientRect();
+    const { width, height } = el.getBoundingClientRect();
+    // à direita do clique se couber; senão à esquerda (a lista de membros fica na borda direita)
+    const left = r.right + 8 + width <= innerWidth - 8 ? r.right + 8 : r.left - 8 - width;
+    setPos({
+      top: Math.max(8, Math.min(r.top, innerHeight - height - 8)),
+      left: Math.max(8, Math.min(left, innerWidth - width - 8)),
+    });
+  }, [anchor]);
+  usePopoverDismiss(ref, anchor, closeProfile);
+
+  return createPortal(
+    <dialog
+      ref={ref}
+      className="profile-popover"
+      aria-label={title}
+      // sem esconder antes de posicionar: escondido, o show() não leva o foco para dentro (e o Esc não chega)
+      style={pos ?? undefined}
+      onKeyDown={(e) => {
+        // o Esc da janela de denúncia (aberta daqui) fecha só ela
+        if (e.key !== "Escape" || (e.target as Element).closest("dialog") !== e.currentTarget) return;
+        closeProfile();
+        anchor.focus();
+      }}
+    >
+      {children}
+    </dialog>,
+    document.body,
   );
 }
 
@@ -185,22 +248,30 @@ export function ProfileCardView({
   user,
   shown,
   game,
+  onAvatarClick,
   children,
 }: {
   user: CardUser;
   shown: ShownStatus;
   game?: string;
+  /** No balão: a foto escurece ao passar o mouse e abre o perfil no meio da tela. */
+  onAvatarClick?: () => void;
   children?: ReactNode;
 }) {
   const look = lookOf(user);
   const image = look.banner === "imagem" && user.bannerUrl;
+  const avatar = <Avatar user={user} size={84} online={shown !== "offline"} />;
   return (
     <div className="profile-card" data-two={look.twoTone || undefined} data-card-fx={look.cardFx || undefined} style={lookVars(user)}>
       <div className="profile-banner">{image && <img src={image} alt="" style={bannerImageStyle(look)} />}</div>
       <div className="profile-card-body">
-        <span className="profile-avatar">
-          <Avatar user={user} size={84} online={shown !== "offline"} />
-        </span>
+        {onAvatarClick ? (
+          <button type="button" className="profile-avatar profile-avatar-open" onClick={onAvatarClick} aria-label="Ver perfil">
+            {avatar}
+          </button>
+        ) : (
+          <span className="profile-avatar">{avatar}</span>
+        )}
         <div className="profile-names">
           <span className="profile-nick-row">
             <Nick user={user} className="profile-nick" />

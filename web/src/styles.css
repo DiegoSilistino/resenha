@@ -4549,6 +4549,50 @@ svg[data-forced] {
   background: none;
   overflow: visible;
 }
+/* perfil em balão ao lado do clique (top/left vêm do componente); abaixo dos avisos (.toasts) */
+.profile-popover {
+  position: fixed;
+  inset: auto;
+  z-index: 99;
+  width: min(340px, calc(100vw - 16px));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: none;
+  color: inherit;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+}
+.profile-popover .profile-card {
+  max-height: calc(100dvh - 16px);
+}
+/* no balão, a foto escurece ao passar o mouse e abre o perfil no meio da tela */
+.profile-avatar-open {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.profile-avatar-open::after {
+  content: "Ver perfil";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.profile-avatar-open:hover::after,
+.profile-avatar-open:focus-visible::after {
+  opacity: 1;
+}
 .profile-card {
   --card-top: color-mix(in oklch, var(--pa) 12%, #111113);
   --ring-bg: var(--card-top);

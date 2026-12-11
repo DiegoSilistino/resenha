@@ -9,15 +9,17 @@ export function placePopover(anchor: HTMLElement, width: number, height: number,
   return { top, left: Math.max(8, left) };
 }
 
-/** Fecha ao clicar fora, ao rolar a conversa (o botão sairia do lugar) ou ao redimensionar. */
+/** Fecha ao clicar fora, ao rolar o que leva o botão junto (ele sairia do lugar) ou ao redimensionar. */
 export function usePopoverDismiss(panel: RefObject<HTMLElement | null>, anchor: HTMLElement, onClose: () => void) {
   useEffect(() => {
     const outside = (e: PointerEvent) => {
       const t = e.target as Node;
       if (!panel.current?.contains(t) && !anchor.contains(t)) onClose();
     };
+    // a conversa rolando com mensagem nova não fecha o que foi aberto da lista de membros ou do compositor
     const scroll = (e: Event) => {
-      if (!panel.current?.contains(e.target as Node)) onClose();
+      const t = e.target as Node;
+      if (!panel.current?.contains(t) && t.contains(anchor)) onClose();
     };
     // O teclado do celular só muda a altura: fechar aí sumia com o painel ao tocar na busca.
     const width = window.innerWidth;

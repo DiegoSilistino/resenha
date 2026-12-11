@@ -86,7 +86,7 @@ function FriendList({ onlyOnline }: { onlyOnline: boolean }) {
       <ul className="online-grid friend-grid">
         {list.map((u) => (
           <li key={u.id} className="person-card">
-            <button type="button" className="person-open" onClick={() => useUi.getState().openProfile(u.id)}>
+            <button type="button" className="person-open" onClick={(e) => useUi.getState().openProfile(u.id, e.currentTarget)}>
               <Avatar user={u} size={44} online={!!online[u.id]} />
               <span className="person-names">
                 <Nick user={u} className="person-name" />
@@ -138,7 +138,7 @@ function RequestGroup({ title, items, users }: { title: string; items: FriendEnt
       <ul className="room-list card">
         {items.map((f) => (
           <li key={f.userId} className="request-row">
-            <button type="button" className="person-open" onClick={() => useUi.getState().openProfile(f.userId)}>
+            <button type="button" className="person-open" onClick={(e) => useUi.getState().openProfile(f.userId, e.currentTarget)}>
               <Avatar user={users[f.userId]} size={40} />
               <span className="person-names">
                 <Nick user={users[f.userId]} className="person-name" />

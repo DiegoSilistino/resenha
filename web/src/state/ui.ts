@@ -22,6 +22,8 @@ interface UiState {
   settingsTab: SettingsTab | null;
   /** Cartão de perfil aberto (id da pessoa). */
   profileId: string | null;
+  /** Onde clicaram: o cartão abre como balão ao lado dele. Sem ele, abre o perfil no meio da tela. */
+  profileAnchor: HTMLElement | null;
   newGroupOpen: boolean;
   /** Ajustes de uma roda abertos (e em qual aba). */
   rodaSettings: { rodaId: string; tab: RodaSettingsTab } | null;
@@ -47,7 +49,8 @@ interface UiState {
   openThread(channelId: string | null, rootId?: number): void;
   setSettingsOpen(open: boolean, tab?: SettingsTab): void;
   setAdminOpen(open: boolean, tab?: AdminTab): void;
-  openProfile(userId: string | null): void;
+  /** Clicar de novo no mesmo lugar fecha o balão, como no Discord. */
+  openProfile(userId: string | null, anchor?: HTMLElement): void;
   setNewGroupOpen(open: boolean): void;
   openRodaSettings(rodaId: string | null, tab?: RodaSettingsTab): void;
   setNewRodaOpen(open: boolean): void;
@@ -70,6 +73,7 @@ export const useUi = create<UiState>()((set) => ({
   adminTab: null,
   settingsTab: null,
   profileId: null,
+  profileAnchor: null,
   newGroupOpen: false,
   rodaSettings: null,
   newRodaOpen: false,
@@ -85,7 +89,10 @@ export const useUi = create<UiState>()((set) => ({
   thread: null,
   setSettingsOpen: (settingsOpen, tab) => set({ settingsOpen, settingsTab: tab ?? null }),
   setAdminOpen: (adminOpen, tab) => set({ adminOpen, adminTab: tab ?? null }),
-  openProfile: (profileId) => set({ profileId }),
+  openProfile: (profileId, anchor) =>
+    set((s) =>
+      anchor && anchor === s.profileAnchor ? { profileId: null, profileAnchor: null } : { profileId, profileAnchor: anchor ?? null },
+    ),
   setNewGroupOpen: (newGroupOpen) => set({ newGroupOpen }),
   openRodaSettings: (rodaId, tab = "geral") => set({ rodaSettings: rodaId ? { rodaId, tab } : null }),
   setNewRodaOpen: (newRodaOpen) => set({ newRodaOpen }),

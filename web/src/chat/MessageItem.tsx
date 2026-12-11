@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { CornerUpLeft, Download, FileText, Flag, Forward, Image as ImageIcon, MessagesSquare, Pencil, Pin, PinOff, Reply, SmilePlus, Star, Trash2, Tv } from "lucide-react";
 import type { Attachment, GifResult, Message, MessageReference } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
@@ -69,7 +69,7 @@ export const MessageItem = memo(function MessageItem({
   const sticker = gif ? undefined : stickerFromMessage(message.content);
   const invites = gif ? [] : inviteCodes(message.content);
   const links = gif || sticker || message.poll ? [] : previewLinks(message.content);
-  const openAuthor = () => author && !author.removed && useUi.getState().openProfile(author.id);
+  const openAuthor = (e: MouseEvent<HTMLElement>) => author && !author.removed && useUi.getState().openProfile(author.id, e.currentTarget);
 
   async function togglePin() {
     try {

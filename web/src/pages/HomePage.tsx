@@ -97,7 +97,7 @@ export function HomePage() {
             <ul className="online-grid">
               {onlineNow.map((u) => (
                 <li key={u.id} className="person-card">
-                  <button type="button" className="person-open" onClick={() => useUi.getState().openProfile(u.id)}>
+                  <button type="button" className="person-open" onClick={(e) => useUi.getState().openProfile(u.id, e.currentTarget)}>
                     <Avatar user={u} size={44} online />
                     <span className="person-names">
                       <Nick user={u} className="person-name" />

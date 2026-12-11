@@ -49,7 +49,7 @@ export function MemberList({ rodaId }: { rodaId: string }) {
                     className="member"
                     data-offline={!online[u.id] || undefined}
                     data-banner={banner ? true : undefined}
-                    onClick={() => useUi.getState().openProfile(u.id)}
+                    onClick={(e) => useUi.getState().openProfile(u.id, e.currentTarget)}
                   >
                     {banner && (
                       <span className="member-banner">

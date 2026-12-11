@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 20, // 2026-12-11
+    melhorias: [
+      "Clicar em alguém (na lista de membros, numa mensagem, nos amigos) abre o cartão do perfil num balão ali do lado, como no Discord. Passe o mouse na foto e clique para abrir o perfil no meio da tela.",
+    ],
+  },
+  {
     id: 19, // 2026-12-11
     correcoes: [
       "Com o anel da loja girando no seu avatar lá no topo, uma barra de rolagem ficava aparecendo e sumindo embaixo da tela. Não aparece mais.",
