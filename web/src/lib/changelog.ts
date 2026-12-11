@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 24, // 2026-12-11
+    melhorias: [
+      "Os cartões de link (Twitch, YouTube, sites) não carregam mais de novo toda vez que você volta a uma conversa: aparecem prontos, já no tamanho certo, como no Discord.",
+    ],
+  },
+  {
     id: 23, // 2026-12-11
     correcoes: [
       "Ao abrir uma conversa sem nada novo, às vezes ela parava no meio em vez de ir até a última mensagem (quando uma foto, vídeo ou link terminava de carregar na hora). Agora vai sempre até o fim.",

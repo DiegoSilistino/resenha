@@ -5,12 +5,20 @@ import { api } from "../lib/api.ts";
 
 // Cada link é consultado uma vez por sessão. Se falhar (sem rede, limite de pedidos), tenta de novo depois.
 const cache = new Map<string, Promise<LinkPreview | null>>();
+// O que já chegou fica à mão: reabrir a conversa desenha o cartão de primeira, sem ele surgir um instante depois.
+const loaded = new Map<string, LinkPreview | null>();
+// Altura de cada imagem já desenhada: ao reabrir, o espaço dela já vem reservado e a conversa não cresce.
+const imageHeights = new Map<string, number>();
+
 function previewOf(url: string) {
   let p = cache.get(url);
   if (!p) {
     p = api
       .linkPreview(url)
-      .then((r) => r.preview)
+      .then((r) => {
+        loaded.set(url, r.preview);
+        return r.preview;
+      })
       .catch(() => {
         cache.delete(url);
         return null;
@@ -22,7 +30,7 @@ function previewOf(url: string) {
 
 /** Prévia de um link embaixo da mensagem, como no Discord. Vídeo do YouTube toca aqui mesmo. */
 export function LinkPreviewCard({ url }: { url: string }) {
-  const [preview, setPreview] = useState<LinkPreview | null | undefined>(undefined);
+  const [preview, setPreview] = useState<LinkPreview | null | undefined>(() => loaded.get(url));
   const [playing, setPlaying] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
 
@@ -57,7 +65,7 @@ export function LinkPreviewCard({ url }: { url: string }) {
           />
         ) : (
           <button type="button" className="link-card-video" onClick={() => setPlaying(true)} aria-label={`Assistir ${preview.title ?? "o vídeo"} aqui`}>
-            {image && <img src={image} alt="" loading="lazy" onError={() => setImageFailed(true)} />}
+            {image && <PreviewImage src={image} onError={() => setImageFailed(true)} />}
             <span className="link-card-play" aria-hidden="true">
               <Play size={22} fill="currentColor" />
             </span>
@@ -71,7 +79,7 @@ export function LinkPreviewCard({ url }: { url: string }) {
   if (!preview.title && !preview.description) {
     return image ? (
       <a className="link-card-only-image" href={url} target="_blank" rel="noreferrer noopener">
-        <img src={image} alt="" loading="lazy" onError={() => setImageFailed(true)} />
+        <PreviewImage src={image} onError={() => setImageFailed(true)} />
       </a>
     ) : null;
   }
@@ -83,9 +91,25 @@ export function LinkPreviewCard({ url }: { url: string }) {
       {preview.description && <p className="link-card-desc">{preview.description}</p>}
       {image && (
         <a className="link-card-image" href={url} target="_blank" rel="noreferrer noopener" tabIndex={-1}>
-          <img src={image} alt="" loading="lazy" onError={() => setImageFailed(true)} />
+          <PreviewImage src={image} onError={() => setImageFailed(true)} />
         </a>
       )}
     </div>
+  );
+}
+
+/** Imagem do cartão: anota a altura ao carregar para, da próxima vez, nascer já ocupando o espaço dela. */
+function PreviewImage({ src, onError }: { src: string; onError(): void }) {
+  return (
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      style={{ minHeight: imageHeights.get(src) }}
+      onLoad={(e) => {
+        if (e.currentTarget.offsetHeight) imageHeights.set(src, e.currentTarget.offsetHeight);
+      }}
+      onError={onError}
+    />
   );
 }
