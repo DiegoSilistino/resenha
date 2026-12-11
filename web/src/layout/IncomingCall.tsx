@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Phone, PhoneCall, PhoneOff } from "lucide-react";
 import { Avatar } from "../components/Avatar.tsx";
+import { dialogsChanged } from "../components/Toasts.tsx";
 import { desktop } from "../lib/desktop.ts";
 import { realtime } from "../lib/realtime.ts";
 import { loopSound } from "../lib/sounds.ts";
@@ -71,6 +72,7 @@ function RingDialog({
     const dialog = ref.current;
     if (!dialog) return;
     dialog.showModal();
+    dialogsChanged();
     desktop?.show(false); // app na bandeja ou minimizado: aparece sem roubar o foco do jogo
     const keep = (e: Event) => e.preventDefault();
     dialog.addEventListener("cancel", keep);
@@ -79,6 +81,7 @@ function RingDialog({
       stopRing();
       dialog.removeEventListener("cancel", keep);
       dialog.close();
+      dialogsChanged();
     };
   }, []);
 

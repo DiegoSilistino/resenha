@@ -13,6 +13,11 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 22, // 2026-12-11
+    melhorias: ["No Perfil dos ajustes, o botão “Salvar perfil” fica sempre à vista no pé da janela: não precisa mais rolar até o fim."],
+    correcoes: ["Avisos como “Perfil salvo” apareciam atrás da janela de ajustes (e de outras janelas). Agora aparecem na frente."],
+  },
+  {
     id: 21, // 2026-12-11
     melhorias: [
       "No balão do perfil, como no Discord: adicionar amigo e o “…” com as opções no canto da capa, e o campo “Conversar com @fulano” para mandar mensagem dali mesmo.",

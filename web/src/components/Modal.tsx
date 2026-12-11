@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { dialogsChanged } from "./Toasts.tsx";
 
 interface Props {
   title: string;
@@ -84,6 +85,7 @@ export function Modal({ title, onClose, children, wide, settings, bare }: Props)
     const dialog = ref.current;
     if (!dialog) return;
     dialog.showModal();
+    dialogsChanged();
     const onCancel = (e: Event) => {
       // o "cancel" de um <input type="file"> (fechar a janela de arquivos) também sobe até aqui
       if (e.target !== dialog) return;
@@ -94,6 +96,7 @@ export function Modal({ title, onClose, children, wide, settings, bare }: Props)
     return () => {
       dialog.removeEventListener("cancel", onCancel);
       dialog.close();
+      dialogsChanged();
     };
   }, []);
 

@@ -4805,6 +4805,23 @@ svg[data-forced] {
 .profile-editor-preview .profile-card {
   max-height: none;
 }
+/* "Salvar perfil" fica sempre à vista no pé da janela, sem rolar até o fim (sem a folga do painel, senão o texto passa por baixo dela) */
+.modal[data-settings] .tab-panel:has(.save-bar) {
+  padding-bottom: 0;
+}
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  padding: 12px 0 20px;
+  background: var(--panel);
+  box-shadow: 0 -12px 16px -8px var(--panel);
+}
+/* nos ajustes, o aviso fica logo acima do pé da janela em vez de cobrir o "Salvar perfil" */
+.modal[data-settings] .toasts {
+  bottom: calc((100dvh - min(920px, 100dvh - 48px)) / 2 + 96px);
+}
 .choice-row {
   display: flex;
   flex-wrap: wrap;

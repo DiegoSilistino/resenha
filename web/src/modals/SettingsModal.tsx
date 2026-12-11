@@ -243,9 +243,11 @@ function ProfileTab() {
         <Choice label="Moldura do avatar" value={look.frame} options={FRAMES} onChange={(frame) => patch({ frame })} />
         <Choice label="Estilo do nick" value={look.nickStyle} options={NICK_STYLES} onChange={(nickStyle) => patch({ nickStyle })} />
         <Choice label="Fonte do nick" value={look.font} options={FONTS} onChange={(font) => patch({ font })} />
-        <button className="btn btn-primary" disabled={busy}>
-          Salvar perfil
-        </button>
+        <div className="save-bar">
+          <button className="btn btn-primary" disabled={busy}>
+            Salvar perfil
+          </button>
+        </div>
       </div>
       <aside className="profile-editor-preview" aria-label="Prévia do seu cartão">
         <span className="mono-label">prévia</span>
