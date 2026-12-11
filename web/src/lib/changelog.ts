@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 23, // 2026-12-11
+    correcoes: [
+      "Ao abrir uma conversa sem nada novo, às vezes ela parava no meio em vez de ir até a última mensagem (quando uma foto, vídeo ou link terminava de carregar na hora). Agora vai sempre até o fim.",
+    ],
+  },
+  {
     id: 22, // 2026-12-11
     melhorias: ["No Perfil dos ajustes, o botão “Salvar perfil” fica sempre à vista no pé da janela: não precisa mais rolar até o fim."],
     correcoes: ["Avisos como “Perfil salvo” apareciam atrás da janela de ajustes (e de outras janelas). Agora aparecem na frente."],

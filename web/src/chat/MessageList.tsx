@@ -18,6 +18,7 @@ export function MessageList({ channel }: { channel: Channel }) {
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
+  const lastTop = useRef(0);
   const prependAnchor = useRef<{ height: number; top: number } | null>(null);
   const [showJump, setShowJump] = useState(false);
 
@@ -156,7 +157,11 @@ export function MessageList({ channel }: { channel: Channel }) {
   const onScroll = () => {
     const el = scroller.current;
     if (!el) return;
-    atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
+    // Só você subindo a tela solta do fim. O aviso da nossa própria descida chega um quadro depois: se uma foto
+    // terminou de carregar nesse meio tempo, a conta dava "longe do fim" e a conversa ficava parada no meio.
+    if (near || el.scrollTop < lastTop.current) atBottom.current = near;
+    lastTop.current = el.scrollTop;
     if (atBottom.current) setShowJump(false);
     if (el.scrollTop < 300) void loadOlder();
   };
