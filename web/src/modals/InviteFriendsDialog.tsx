@@ -3,6 +3,7 @@ import { Copy, Search } from "lucide-react";
 import { Avatar } from "../components/Avatar.tsx";
 import { Modal } from "../components/Modal.tsx";
 import { api } from "../lib/api.ts";
+import { sendRodaInvite } from "../lib/social.ts";
 import { useApp } from "../state/app.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
@@ -39,10 +40,7 @@ export function InviteFriendsDialog() {
   async function invite(userId: string) {
     setSent((s) => ({ ...s, [userId]: "enviando" }));
     try {
-      const inviteUrl = await link();
-      const { conversation } = await api.openConversation([userId]);
-      useApp.getState().applyEvent({ type: "conversation.upsert", conversation });
-      await api.sendMessage(conversation.id, `Bora entrar na roda ${roda!.name}? ${inviteUrl}`, []);
+      await sendRodaInvite(roda!.name, await link(), userId);
       setSent((s) => ({ ...s, [userId]: "enviado" }));
     } catch (err) {
       toast.fromError(err);

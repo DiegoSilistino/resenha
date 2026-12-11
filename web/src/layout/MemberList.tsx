@@ -1,6 +1,7 @@
 import { Volume2 } from "lucide-react";
 import { Avatar } from "../components/Avatar.tsx";
 import { Nick } from "../components/Nick.tsx";
+import { useUserMenu } from "../components/UserMenu.tsx";
 import { bannerImageStyle, gameLine, lookOf } from "../lib/look.ts";
 import { useApp } from "../state/app.ts";
 import { useUi } from "../state/ui.ts";
@@ -12,6 +13,7 @@ export function MemberList({ rodaId }: { rodaId: string }) {
   const online = useApp((s) => s.online);
   const games = useApp((s) => s.games);
   const voice = useApp((s) => s.voice);
+  const userMenu = useUserMenu();
   if (!roda) return null;
 
   const inVoice = new Set(Object.values(voice).flatMap((members) => members.map((m) => m.userId)));
@@ -50,6 +52,7 @@ export function MemberList({ rodaId }: { rodaId: string }) {
                     data-offline={!online[u.id] || undefined}
                     data-banner={banner ? true : undefined}
                     onClick={(e) => useUi.getState().openProfile(u.id, e.currentTarget)}
+                    onContextMenu={(e) => userMenu.open(e, u.id)}
                   >
                     {banner && (
                       <span className="member-banner">
@@ -69,6 +72,7 @@ export function MemberList({ rodaId }: { rodaId: string }) {
           </ul>
         </section>
       ))}
+      {userMenu.menu}
     </aside>
   );
 }

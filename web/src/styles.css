@@ -4611,11 +4611,39 @@ svg[data-forced] {
   border-color: color-mix(in oklch, var(--pa) 40%, #26262c);
 }
 .profile-banner {
+  position: relative;
   flex: none;
   height: 120px;
   border-radius: 27px 27px 0 0;
   background: var(--pa);
   overflow: hidden;
+}
+/* adicionar amigo e "…" no canto da capa, no balão (como no Discord) */
+.profile-banner-actions {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+}
+.profile-banner-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  cursor: pointer;
+}
+.profile-banner-btn:hover {
+  background: rgb(0 0 0 / 0.75);
+}
+.profile-banner-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .profile-banner img {
   display: block;

@@ -4,6 +4,7 @@ import { PartyPopper } from "lucide-react";
 import { APP_NAME, type Channel } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
 import { Nick } from "../components/Nick.tsx";
+import { useUserMenu } from "../components/UserMenu.tsx";
 import { api } from "../lib/api.ts";
 import { statusLine } from "../lib/look.ts";
 import { openConversationWith } from "../lib/social.ts";
@@ -23,6 +24,7 @@ export function HomePage() {
   const voice = useApp((s) => s.voice);
   const friends = useApp((s) => s.friends);
   const navigate = useNavigate();
+  const userMenu = useUserMenu();
 
   useEffect(() => {
     useUi.getState().setPageTitle(APP_NAME);
@@ -97,7 +99,12 @@ export function HomePage() {
             <ul className="online-grid">
               {onlineNow.map((u) => (
                 <li key={u.id} className="person-card">
-                  <button type="button" className="person-open" onClick={(e) => useUi.getState().openProfile(u.id, e.currentTarget)}>
+                  <button
+                    type="button"
+                    className="person-open"
+                    onClick={() => void openConversationWith([u.id], navigate)}
+                    onContextMenu={(e) => userMenu.open(e, u.id)}
+                  >
                     <Avatar user={u} size={44} online />
                     <span className="person-names">
                       <Nick user={u} className="person-name" />
@@ -113,6 +120,7 @@ export function HomePage() {
           ) : (
             <p className="empty-card">Quando um amigo abrir o {APP_NAME}, aparece aqui.</p>
           )}
+          {userMenu.menu}
         </section>
         <figure className="mascot-card">
           <img src={guarana} alt="" width={485} height={640} decoding="async" />

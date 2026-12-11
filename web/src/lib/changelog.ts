@@ -13,6 +13,15 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 21, // 2026-12-11
+    melhorias: [
+      "No balão do perfil, como no Discord: adicionar amigo e o “…” com as opções no canto da capa, e o campo “Conversar com @fulano” para mandar mensagem dali mesmo.",
+      "Botão direito em alguém no Início ou em “Quem está aqui” abre o menu da pessoa: perfil, mensagem, chamada, convidar para uma roda, amizade e bloquear.",
+      "No Início, clicar num amigo online abre a conversa com ele.",
+      "O balão do perfil abre do lado com mais espaço (na roda, à esquerda de “Quem está aqui”). O seu próprio perfil voltou a abrir no meio da tela.",
+    ],
+  },
+  {
     id: 20, // 2026-12-11
     melhorias: [
       "Clicar em alguém (na lista de membros, numa mensagem, nos amigos) abre o cartão do perfil num balão ali do lado, como no Discord. Passe o mouse na foto e clique para abrir o perfil no meio da tela.",

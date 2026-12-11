@@ -128,7 +128,7 @@ export function TopBar() {
       <button
         type="button"
         className="topbar-me"
-        onClick={(e) => me && useUi.getState().openProfile(me.id, e.currentTarget)}
+        onClick={() => me && useUi.getState().openProfile(me.id)}
         aria-label="Seu perfil e status"
         title="Seu perfil e status"
       >

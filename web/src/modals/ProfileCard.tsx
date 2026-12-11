@@ -1,16 +1,18 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
-import type { PublicUser, UserStatus } from "@resenha/shared";
+import { MoreHorizontal, UserPlus } from "lucide-react";
+import { LIMITS, type PublicUser, type UserStatus } from "@resenha/shared";
 import { usePopoverDismiss } from "../chat/popover.ts";
 import { Avatar } from "../components/Avatar.tsx";
 import { Modal } from "../components/Modal.tsx";
 import { MuteButton } from "../components/MuteButton.tsx";
 import { Nick } from "../components/Nick.tsx";
 import { ReportDialog } from "../components/ReportDialog.tsx";
+import { useUserMenu } from "../components/UserMenu.tsx";
 import { api } from "../lib/api.ts";
 import { bannerImageStyle, lookOf, lookVars, shownStatus, STATUS, statusLine, type ShownStatus } from "../lib/look.ts";
-import { callFriend, openConversationWith } from "../lib/social.ts";
+import { callFriend, openConversationWith, toggleBlock } from "../lib/social.ts";
 import { FriendRequestActions } from "../pages/FriendsPage.tsx";
 import { useApp } from "../state/app.ts";
 import { toast } from "../state/toasts.ts";
@@ -32,13 +34,16 @@ export function ProfileCard() {
   if (!id || !user) return null;
   const isMe = id === meId;
   const title = `Perfil de ${user.displayName}`;
+  // o seu perfil abre sempre no meio (com o status e os ajustes); o dos outros, no balão
+  const popover = isMe ? null : anchor;
 
   const card = (
     <ProfileCardView
       user={user}
       shown={shownStatus(user, online, isMe)}
       game={game}
-      onAvatarClick={anchor ? () => useUi.getState().openProfile(id) : undefined}
+      onAvatarClick={popover ? () => useUi.getState().openProfile(id) : undefined}
+      bannerActions={popover ? <BannerActions userId={id} /> : undefined}
     >
       {isMe && (
         <>
@@ -79,12 +84,18 @@ export function ProfileCard() {
           </div>
         </>
       )}
-      {!isMe && !user.removed && <OtherActions userId={id} name={user.displayName} onDone={closeProfile} />}
+      {!isMe &&
+        !user.removed &&
+        (popover ? (
+          <PopoverActions userId={id} username={user.username} />
+        ) : (
+          <OtherActions userId={id} name={user.displayName} onDone={closeProfile} />
+        ))}
     </ProfileCardView>
   );
 
-  return anchor ? (
-    <ProfilePopover anchor={anchor} title={title}>
+  return popover ? (
+    <ProfilePopover anchor={popover} title={title}>
       {card}
     </ProfilePopover>
   ) : (
@@ -107,8 +118,8 @@ function ProfilePopover({ anchor, title, children }: { anchor: HTMLElement; titl
     if (!el.open) el.show();
     const r = anchor.getBoundingClientRect();
     const { width, height } = el.getBoundingClientRect();
-    // à direita do clique se couber; senão à esquerda (a lista de membros fica na borda direita)
-    const left = r.right + 8 + width <= innerWidth - 8 ? r.right + 8 : r.left - 8 - width;
+    // do lado com mais espaço: à esquerda da lista de membros, à direita do autor da mensagem
+    const left = innerWidth - r.right >= r.left ? r.right + 8 : r.left - 8 - width;
     setPos({
       top: Math.max(8, Math.min(r.top, innerHeight - height - 8)),
       left: Math.max(8, Math.min(left, innerWidth - width - 8)),
@@ -136,34 +147,96 @@ function ProfilePopover({ anchor, title, children }: { anchor: HTMLElement; titl
   );
 }
 
+/** No balão, como no Discord: adicionar amigo (se ainda não é) e o "…" com o menu da pessoa. */
+function BannerActions({ userId }: { userId: string }) {
+  const user = useApp((s) => s.users[userId]);
+  const canAdd = useApp((s) => !s.friends[userId] && !s.blocked.includes(userId));
+  const userMenu = useUserMenu();
+  if (!user) return null;
+  const add = () =>
+    api
+      .addFriend(`@${user.username}`)
+      .then(() => toast.info(`Pedido de amizade enviado para ${user.displayName}.`))
+      .catch((err: unknown) => toast.fromError(err));
+  return (
+    <div className="profile-banner-actions">
+      {canAdd && (
+        <button type="button" className="profile-banner-btn" onClick={() => void add()} aria-label="Adicionar amigo" title="Adicionar amigo">
+          <UserPlus size={18} />
+        </button>
+      )}
+      <button
+        type="button"
+        className="profile-banner-btn"
+        onClick={(e) => userMenu.open(e, userId)}
+        aria-haspopup="menu"
+        aria-label="Mais opções"
+        title="Mais opções"
+      >
+        <MoreHorizontal size={18} />
+      </button>
+      {userMenu.menu}
+    </div>
+  );
+}
+
+/** Embaixo do balão: conversar direto (amigos), o pedido de amizade pendente ou o aviso do bloqueio. */
+function PopoverActions({ userId, username }: { userId: string; username: string }) {
+  const blocked = useApp((s) => s.blocked.includes(userId));
+  const entry = useApp((s) => s.friends[userId]);
+  if (blocked) return <p className="muted small-note">{BLOCKED_NOTE}</p>;
+  if (entry?.status === "friend") return <QuickMessage userId={userId} username={username} />;
+  return entry ? <FriendRequestActions entry={entry} /> : null;
+}
+
+/** "Conversar com @fulano": o Enter abre a conversa e já manda o que foi escrito. */
+function QuickMessage({ userId, username }: { userId: string; username: string }) {
+  const navigate = useNavigate();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function send(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const conversation = await openConversationWith([userId], navigate);
+    try {
+      if (!conversation) return;
+      if (text.trim()) await api.sendMessage(conversation.id, text.trim(), []);
+      closeProfile();
+    } catch (err) {
+      toast.fromError(err); // o texto fica no campo para tentar de novo
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={(e) => void send(e)}>
+      <input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={`Conversar com @${username}`}
+        aria-label={`Mensagem para @${username}`}
+        maxLength={LIMITS.messageMax}
+        disabled={busy}
+      />
+    </form>
+  );
+}
+
+const BLOCKED_NOTE = "Você bloqueou essa pessoa: as mensagens dela ficam escondidas e vocês não conversam no privado.";
+
 /** No cartão de outra pessoa: amizade (ou o aviso do bloqueio) e, discretos embaixo, bloquear e denunciar. */
 function OtherActions({ userId, name, onDone }: { userId: string; name: string; onDone(): void }) {
   const blocked = useApp((s) => s.blocked.includes(userId));
   const [reporting, setReporting] = useState(false);
 
-  async function toggleBlock() {
-    const ask =
-      `Bloquear ${name}?\n\nA amizade é desfeita, vocês não conversam nem se ligam no privado e as mensagens ` +
-      `de ${name} nas rodas ficam escondidas para você. Dá para desbloquear depois.`;
-    if (!blocked && !confirm(ask)) return;
-    try {
-      await (blocked ? api.unblock(userId) : api.block(userId));
-      toast.info(blocked ? `Você desbloqueou ${name}.` : `Você bloqueou ${name}.`);
-    } catch (err) {
-      toast.fromError(err);
-    }
-  }
-
   return (
     <>
-      {blocked ? (
-        <p className="muted small-note">Você bloqueou essa pessoa: as mensagens dela ficam escondidas e vocês não conversam no privado.</p>
-      ) : (
-        <FriendActions userId={userId} onDone={onDone} />
-      )}
+      {blocked ? <p className="muted small-note">{BLOCKED_NOTE}</p> : <FriendActions userId={userId} onDone={onDone} />}
       <div className="profile-safety">
         <MuteButton id={userId} name={name} className="link-btn" text />
-        <button type="button" className="link-btn" onClick={() => void toggleBlock()}>
+        <button type="button" className="link-btn" onClick={() => void toggleBlock(userId, name, blocked)}>
           {blocked ? "Desbloquear" : "Bloquear"}
         </button>
         <button type="button" className="link-btn" onClick={() => setReporting(true)}>
@@ -249,6 +322,7 @@ export function ProfileCardView({
   shown,
   game,
   onAvatarClick,
+  bannerActions,
   children,
 }: {
   user: CardUser;
@@ -256,6 +330,8 @@ export function ProfileCardView({
   game?: string;
   /** No balão: a foto escurece ao passar o mouse e abre o perfil no meio da tela. */
   onAvatarClick?: () => void;
+  /** Botões redondos no canto da capa (no balão, como no Discord). */
+  bannerActions?: ReactNode;
   children?: ReactNode;
 }) {
   const look = lookOf(user);
@@ -263,7 +339,10 @@ export function ProfileCardView({
   const avatar = <Avatar user={user} size={84} online={shown !== "offline"} />;
   return (
     <div className="profile-card" data-two={look.twoTone || undefined} data-card-fx={look.cardFx || undefined} style={lookVars(user)}>
-      <div className="profile-banner">{image && <img src={image} alt="" style={bannerImageStyle(look)} />}</div>
+      <div className="profile-banner">
+        {image && <img src={image} alt="" style={bannerImageStyle(look)} />}
+        {bannerActions}
+      </div>
       <div className="profile-card-body">
         {onAvatarClick ? (
           <button type="button" className="profile-avatar profile-avatar-open" onClick={onAvatarClick} aria-label="Ver perfil">

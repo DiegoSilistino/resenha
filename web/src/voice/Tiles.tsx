@@ -1,7 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import {
-  ChevronRight,
   Eye,
   EyeOff,
   Maximize,
@@ -20,6 +19,7 @@ import { Track, type Participant, type RemoteVideoTrack, type VideoTrack } from 
 import { outranks, roleBelow, type VoiceModerateBody } from "@resenha/shared";
 import { placePopover } from "../chat/popover.ts";
 import { Avatar } from "../components/Avatar.tsx";
+import { Submenu } from "../components/UserMenu.tsx";
 import { api } from "../lib/api.ts";
 import { desktop } from "../lib/desktop.ts";
 import { nicknameIn, rodaPerms, useApp } from "../state/app.ts";
@@ -315,21 +315,6 @@ function TileMenu({
       )}
     </div>,
     document.body,
-  );
-}
-
-/** Item com seta que abre a lista ao lado (passando o mouse, ou no foco pelo teclado e no toque). */
-function Submenu({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="tile-menu-sub">
-      <button type="button" role="menuitem" aria-haspopup="menu">
-        {label}
-        <ChevronRight size={16} aria-hidden="true" />
-      </button>
-      <div className="mute-menu tile-menu-flyout" role="menu" aria-label={label}>
-        {children}
-      </div>
-    </div>
   );
 }
 
