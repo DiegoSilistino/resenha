@@ -27,6 +27,8 @@ export interface DesktopBridge {
   setBadge?(count: number, image: string | null): void;
   /** Programas abertos e o jogo da Steam rodando (null: sem acesso). Opcional: só o app 1.5.0 em diante tem. */
   scanGames?(): Promise<GameScan | null>;
+  /** Deixa abrir a tela de alguém numa janela própria (window.open "resenha-tela:*"). Só o app 1.7.0 em diante tem. */
+  streamWindow?: boolean;
 }
 
 export interface GameScan {

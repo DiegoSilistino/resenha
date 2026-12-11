@@ -11,15 +11,17 @@ import {
   Pin,
   PinOff,
   SlidersHorizontal,
+  SquareArrowOutUpRight,
   Volume1,
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { Track, type Participant, type VideoTrack } from "livekit-client";
+import { Track, type Participant, type RemoteVideoTrack, type VideoTrack } from "livekit-client";
 import { outranks, roleBelow, type VoiceModerateBody } from "@resenha/shared";
 import { placePopover } from "../chat/popover.ts";
 import { Avatar } from "../components/Avatar.tsx";
 import { api } from "../lib/api.ts";
+import { desktop } from "../lib/desktop.ts";
 import { editNickname } from "../lib/rodas.ts";
 import { nicknameIn, rodaPerms, useApp } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
@@ -29,6 +31,7 @@ import { setFocused, setWatching, toggleDeafen, toggleMute, toggleStreamMuted, u
 import { SignalIcon } from "./SignalIcon.tsx";
 import { useVoiceModTarget, VoiceModActions } from "./VoiceModActions.tsx";
 import { PLAY_MARK_MS } from "./soundboard.ts";
+import { popOutScreen } from "./streamWindow.ts";
 
 /** Fecha o painel ao clicar fora dele ou apertar Esc. */
 function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, close: () => void) {
@@ -547,6 +550,17 @@ export function ScreenTile({ participant, focused = false }: { participant: Part
             onClick={() => setWatching(id, false)}
           >
             <EyeOff size={18} />
+          </button>
+        )}
+        {!fullscreen && !participant.isLocal && desktop?.streamWindow && (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Abrir em outra janela"
+            title="Abrir em outra janela"
+            onClick={() => popOutScreen(id, track as RemoteVideoTrack, title)}
+          >
+            <SquareArrowOutUpRight size={18} />
           </button>
         )}
         <button

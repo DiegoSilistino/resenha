@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 13, // 2026-12-11
+    novidades: [
+      "No app do Windows, a tela de alguém pode abrir numa janela só dela: na tela que você está assistindo, clique no botão de abrir em outra janela (ao lado da tela cheia). Dá para pôr em outro monitor e seguir usando o Resenha na janela principal.",
+    ],
+  },
+  {
     id: 12, // 2026-12-11
     correcoes: ["Na chamada, a voz de quem estava com o site atualizado chegava robotizada para os outros, mesmo com a internet boa. Voltou ao normal."],
   },

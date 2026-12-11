@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld("resenhaDesktop", {
   },
   getOpenAtLogin: () => ipcRenderer.invoke("login:get"),
   setOpenAtLogin: (on) => ipcRenderer.invoke("login:set", !!on),
+  streamWindow: true,
   // só a tela de primeira configuração usa
   saveUrl: (url) => ipcRenderer.invoke("setup:url", String(url)),
 });

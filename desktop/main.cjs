@@ -132,7 +132,14 @@ function createWindow() {
     win.hide();
   });
   win.on("focus", () => win.flashFrame(false));
-  win.webContents.setWindowOpenHandler(({ url: target }) => {
+  win.webContents.setWindowOpenHandler(({ url: target, frameName }) => {
+    // tela de alguém numa janela própria: página em branco do próprio site, que põe o vídeo nela
+    if (target === "about:blank" && frameName.startsWith("resenha-tela:")) {
+      return {
+        action: "allow",
+        overrideBrowserWindowOptions: { icon: iconPath(), backgroundColor: "#000000", autoHideMenuBar: true, minWidth: 320, minHeight: 180 },
+      };
+    }
     if (/^https?:/i.test(target)) void shell.openExternal(target);
     return { action: "deny" };
   });
