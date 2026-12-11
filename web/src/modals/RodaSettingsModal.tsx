@@ -763,10 +763,12 @@ function RoomsTab({ roda }: { roda: Roda }) {
 /** Categorias das salas (como no Discord): criar, renomear e apagar; apagar não apaga as salas. */
 function Categories({ roda }: { roda: Roda }) {
   const categories = roda.categories ?? [];
-  const add = () => {
-    const name = prompt("Nome da categoria (ex.: Jogos, Estudos):");
-    if (name?.trim()) void run(() => api.createCategory(roda.id, name.trim()));
-  };
+  // campo na própria tela: o prompt() do navegador não existe no app (Electron) e o botão não fazia nada
+  const [name, setName] = useState("");
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    if (name.trim() && (await run(() => api.createCategory(roda.id, name.trim())))) setName("");
+  }
   return (
     <section className="room-categories">
       <h3 className="mono-label">Categorias</h3>
@@ -788,9 +790,19 @@ function Categories({ roda }: { roda: Roda }) {
           </li>
         ))}
       </ul>
-      <button type="button" className="btn btn-small btn-outline" onClick={add}>
-        + Categoria
-      </button>
+      <form className="category-add" onSubmit={(e) => void add(e)}>
+        <input
+          className="room-name-input"
+          value={name}
+          maxLength={LIMITS.channelNameMax}
+          placeholder="Nova categoria (ex.: Jogos, Estudos)"
+          aria-label="Nome da nova categoria"
+          onChange={(e) => setName(e.target.value)}
+        />
+        <button className="btn btn-small btn-outline" disabled={!name.trim()}>
+          + Categoria
+        </button>
+      </form>
     </section>
   );
 }

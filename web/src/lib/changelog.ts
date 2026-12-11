@@ -13,6 +13,13 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 16, // 2026-12-11
+    correcoes: [
+      "No app do Windows, o botão “+ Categoria” (ajustes da roda > Salas e emojis) não fazia nada. Agora o nome da categoria vai num campo ao lado do botão.",
+      "Nos ajustes da roda, o nome das salas de voz sumia, espremido pelo campo de limite de pessoas.",
+    ],
+  },
+  {
     id: 15, // 2026-12-11
     melhorias: [
       "Os ajustes ficaram mais juntos, com menos tela vazia: na roda, “Salas e emojis” e “Membros e convites” viraram uma página cada; nas suas configurações, “Áudio e legendas” e, no app, “Notificações e Windows”.",

@@ -5288,6 +5288,13 @@ a.roda-card:hover {
 .room-categories .admin-list {
   align-self: stretch;
 }
+.category-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: stretch;
+  max-width: 440px;
+}
 /* Título "Banidos" no fim da lista de membros da roda. */
 .admin-list-heading {
   padding: 14px 4px 2px;
@@ -5542,7 +5549,9 @@ a.roda-card:hover {
   padding: 6px 10px !important;
 }
 .room-limit-input {
-  width: 58px;
+  /* flex-basis, não width: a regra geral dos inputs (width: 100%) pesa mais e esmagava o nome da sala */
+  flex: 0 0 58px;
+  min-width: 0;
   padding: 6px 8px !important;
   text-align: center;
 }
