@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 19, // 2026-12-11
+    correcoes: [
+      "Com o anel da loja girando no seu avatar lá no topo, uma barra de rolagem ficava aparecendo e sumindo embaixo da tela. Não aparece mais.",
+    ],
+  },
+  {
     id: 18, // 2026-12-11
     melhorias: [
       "Nos ajustes, a aba aberta mostra embaixo dela as partes da página (ex.: Conta > E-mail, Bloqueados), como no Discord. Clicar leva direto até a parte.",

@@ -496,6 +496,8 @@ input[type="range"] {
   gap: 14px;
   padding: 0 20px;
   min-width: 0;
+  /* a decoração da loja gira como um quadrado: o canto passa da janela e abria uma barra de rolagem que pisca */
+  overflow-x: clip;
 }
 .topbar-wordmark {
   flex: none;
