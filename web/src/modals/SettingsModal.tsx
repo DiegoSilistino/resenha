@@ -50,7 +50,7 @@ const VISIBLE_TABS = TABS.filter((t) => t.id !== "windows" || desktop?.getOpenAt
 export function SettingsModal() {
   const [tab, setTab] = useState<TabId>(() => useUi.getState().settingsTab ?? "profile");
   return (
-    <Modal title="Configurações" onClose={() => useUi.getState().setSettingsOpen(false)} wide>
+    <Modal title="Configurações" onClose={() => useUi.getState().setSettingsOpen(false)} settings>
       <div className="tabs" role="tablist">
         {VISIBLE_TABS.map((t) => (
           <button

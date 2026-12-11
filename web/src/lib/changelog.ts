@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 14, // 2026-12-11
+    melhorias: [
+      "Configurações, ajustes da roda e administração agora abrem numa tela grande, com as abas num menu à esquerda (como no Discord), em vez da janelinha apertada.",
+    ],
+  },
+  {
     id: 13, // 2026-12-11
     novidades: [
       "No app do Windows, a tela de alguém pode abrir numa janela só dela: na tela que você está assistindo, clique no botão de abrir em outra janela (ao lado da tela cheia). Dá para pôr em outro monitor e seguir usando o Resenha na janela principal.",

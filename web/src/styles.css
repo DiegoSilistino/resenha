@@ -4268,6 +4268,95 @@ svg[data-forced] {
   font-size: 16px;
 }
 
+/* ajustes (perfil, roda, admin): tela grande com as abas num menu à esquerda, como no Discord */
+.modal[data-settings] {
+  width: min(1180px, calc(100vw - 48px));
+  height: min(920px, calc(100dvh - 48px));
+  max-height: none;
+  overflow: hidden;
+}
+.modal[data-settings] .modal-body {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  padding: 0;
+}
+.modal[data-settings] .modal-header {
+  grid-area: 1 / 2;
+  padding: 22px 32px 14px;
+}
+.modal[data-settings] .tabs {
+  grid-area: 1 / 1 / 3 / 2;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 22px 12px;
+  border-bottom: 0;
+  border-right: 1px solid var(--line);
+  background: var(--night);
+  overflow-y: auto;
+}
+.modal[data-settings] .tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--r-sm);
+  text-align: left;
+}
+.modal[data-settings] .tab:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.modal[data-settings] .tab[aria-selected="true"] {
+  background: var(--line-2);
+  color: var(--text);
+}
+.modal[data-settings] .tab .tab-badge {
+  margin-left: auto;
+}
+.modal[data-settings] .tab-panel {
+  grid-area: 2 / 2;
+  overflow-y: auto;
+  padding: 4px 32px 32px;
+}
+.modal[data-settings] .tab-panel > * {
+  max-width: 860px;
+}
+/* quem rola agora é o painel, sem cabeçalho por cima: a prévia do cartão gruda no topo dele */
+.modal[data-settings] .profile-editor-preview {
+  top: 0;
+}
+@media (max-width: 760px) {
+  .modal[data-settings] {
+    width: calc(100vw - 16px);
+    height: calc(100dvh - 16px);
+  }
+  .modal[data-settings] .modal-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .modal[data-settings] .modal-header {
+    grid-area: 1 / 1;
+    padding: 14px 16px 8px;
+  }
+  .modal[data-settings] .tabs {
+    grid-area: 2 / 1;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 0 10px 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+  }
+  .modal[data-settings] .tab-panel {
+    grid-area: 3 / 1;
+    padding: 14px 16px 24px;
+  }
+}
+
 .profile-preview {
   display: flex;
   align-items: center;

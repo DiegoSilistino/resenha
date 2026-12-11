@@ -6,12 +6,14 @@ interface Props {
   onClose(): void;
   children: ReactNode;
   wide?: boolean;
+  /** Tela grande de ajustes: as abas (.tabs) viram um menu à esquerda, como no Discord. */
+  settings?: boolean;
   /** Sem cabeçalho nem moldura: o conteúdo é o próprio cartão (ex.: perfil). */
   bare?: boolean;
 }
 
 /** Diálogo nativo (<dialog>): foco preso, Esc fecha e leitores de tela entendem. */
-export function Modal({ title, onClose, children, wide, bare }: Props) {
+export function Modal({ title, onClose, children, wide, settings, bare }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   // Guardado em ref para o efeito abaixo rodar só uma vez, mesmo com onClose inline.
   const closeRef = useRef(onClose);
@@ -39,6 +41,7 @@ export function Modal({ title, onClose, children, wide, bare }: Props) {
       ref={ref}
       className="modal"
       data-wide={wide || undefined}
+      data-settings={settings || undefined}
       data-bare={bare || undefined}
       aria-label={title}
       onMouseDown={(e) => {

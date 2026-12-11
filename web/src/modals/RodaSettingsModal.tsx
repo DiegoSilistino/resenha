@@ -77,7 +77,7 @@ export function RodaSettingsModal() {
   const current = visible.some((t) => t.id === tab) ? tab : visible[0]?.id;
 
   return (
-    <Modal title={`Ajustes de ${roda.name}`} onClose={close} wide>
+    <Modal title={`Ajustes de ${roda.name}`} onClose={close} settings>
       <div className="tabs" role="tablist">
         {visible.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={current === t.id} className="tab" onClick={() => setTab(t.id)}>

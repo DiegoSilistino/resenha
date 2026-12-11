@@ -35,7 +35,7 @@ export function AdminModal() {
   );
   const tabs = TABS.filter((t) => t.id !== "feedback" || owner);
   return (
-    <Modal title="Administrar o site" onClose={() => useUi.getState().setAdminOpen(false)} wide>
+    <Modal title="Administrar o site" onClose={() => useUi.getState().setAdminOpen(false)} settings>
       <div className="tabs" role="tablist">
         {tabs.map((t) => (
           <button
