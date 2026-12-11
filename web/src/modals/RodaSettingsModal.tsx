@@ -20,7 +20,7 @@ import { Avatar } from "../components/Avatar.tsx";
 import { BannerEditor, BannerPicker, type BannerPos, type PendingBanner } from "../components/Banner.tsx";
 import { AvatarEditor } from "./AvatarEditor.tsx";
 import { EmojisTab } from "./RodaEmojisTab.tsx";
-import { Modal, SettingsSection } from "../components/Modal.tsx";
+import { Modal, SettingsNav, SettingsSection, type SettingsNavTab } from "../components/Modal.tsx";
 import { Nick } from "../components/Nick.tsx";
 import { api } from "../lib/api.ts";
 import { moveRoom, reorderIds } from "../lib/rodas.ts";
@@ -68,26 +68,25 @@ export function RodaSettingsModal() {
   const canMembers = perms.has("cargos") || perms.has("expulsar");
   const canInvite = perms.has("convidar");
   // páginas pequenas dividem uma aba só, cada uma na sua seção
-  const tabs: { id: RodaSettingsTab; label: string; show: boolean; badge?: number }[] = [
+  const tabs: (SettingsNavTab<RodaSettingsTab> & { show: boolean })[] = [
     { id: "geral", label: "Geral", show: owner },
     { id: "cargos", label: "Cargos", show: perms.has("cargos") },
-    { id: "membros", label: "Membros e convites", show: canMembers || canInvite, badge: canInvite ? roda.requests.length : 0 },
-    { id: "salas", label: "Salas e emojis", show: perms.has("salas") },
+    {
+      id: "membros",
+      label: "Membros e convites",
+      show: canMembers || canInvite,
+      badge: canInvite ? roda.requests.length : 0,
+      sections: [...(canInvite ? ["Convites"] : []), ...(canMembers ? ["Membros"] : [])],
+    },
+    { id: "salas", label: "Salas e emojis", show: perms.has("salas"), sections: ["Salas", "Emojis"] },
   ];
   const visible = tabs.filter((t) => t.show);
   const current = visible.some((t) => t.id === tab) ? tab : visible[0]?.id;
 
   return (
     <Modal title={`Ajustes de ${roda.name}`} onClose={close} settings>
-      <div className="tabs" role="tablist">
-        {visible.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={current === t.id} className="tab" onClick={() => setTab(t.id)}>
-            {t.label}
-            {!!t.badge && <span className="tab-badge">{t.badge}</span>}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" className="tab-panel">
+      <SettingsNav<RodaSettingsTab> tabs={visible} current={current} onSelect={setTab} />
+      <div className="tab-panel">
         {current === "geral" && <GeneralTab roda={roda} onDeleted={close} />}
         {current === "cargos" && <RolesTab roda={roda} />}
         {current === "membros" && canInvite && (

@@ -14,6 +14,12 @@ export interface Release {
 export const CHANGELOG: Release[] = [
   {
     id: 18, // 2026-12-11
+    melhorias: [
+      "Nos ajustes, a aba aberta mostra embaixo dela as partes da página (ex.: Conta > E-mail, Bloqueados), como no Discord. Clicar leva direto até a parte.",
+    ],
+  },
+  {
+    id: 18, // 2026-12-11
     correcoes: [
       "O anel comprado na loja agora encosta na foto (ou logo depois da moldura), sem aquele espaço vazio quando você tira a moldura.",
       "Em “Quem está aqui”, a moldura e o anel da loja não ficam mais cortados na linha de quem tem capa.",

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 interface Props {
@@ -10,6 +10,57 @@ interface Props {
   settings?: boolean;
   /** Sem cabeçalho nem moldura: o conteúdo é o próprio cartão (ex.: perfil). */
   bare?: boolean;
+}
+
+export interface SettingsNavTab<T extends string> {
+  id: T;
+  label: string;
+  badge?: number;
+  /** Títulos (h3) da página: viram subitens embaixo da aba aberta, como no Discord. */
+  sections?: readonly string[];
+}
+
+/**
+ * Menu lateral dos ajustes. É uma navegação (não um tablist) porque os subitens, botões que rolam até
+ * uma seção, não podem ficar dentro de um tablist.
+ */
+export function SettingsNav<T extends string>({
+  tabs,
+  current,
+  onSelect,
+}: {
+  tabs: readonly SettingsNavTab<T>[];
+  current: T | undefined;
+  onSelect(id: T): void;
+}) {
+  return (
+    <nav className="tabs" aria-label="Seções dos ajustes">
+      {tabs.map((t) => (
+        <Fragment key={t.id}>
+          <button type="button" className="tab" aria-current={current === t.id ? "page" : undefined} onClick={() => onSelect(t.id)}>
+            {t.label}
+            {!!t.badge && <span className="tab-badge">{t.badge}</span>}
+          </button>
+          {current === t.id && t.sections && t.sections.length > 1 && (
+            <div className="tab-subs">
+              {t.sections.map((s) => (
+                <button key={s} type="button" className="tab-sub" onClick={(e) => scrollToSection(e.currentTarget, s)}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
+        </Fragment>
+      ))}
+    </nav>
+  );
+}
+
+/** Rola o painel até o h3 com esse texto (o das seções e os que a aba Conta já tinha). */
+function scrollToSection(from: HTMLElement, title: string) {
+  const headings = Array.from(from.closest(".modal")?.querySelectorAll(".tab-panel h3") ?? []);
+  const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  headings.find((h) => h.textContent === title)?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
 }
 
 /** Um bloco com título numa aba de ajustes: assim coisas pequenas dividem a mesma página. */

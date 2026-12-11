@@ -4274,7 +4274,8 @@ svg[data-forced] {
   cursor: pointer;
   white-space: nowrap;
 }
-.tab[aria-selected="true"] {
+.tab[aria-selected="true"],
+.tab[aria-current="page"] {
   color: var(--text);
   border-bottom-color: var(--accent);
 }
@@ -4324,8 +4325,30 @@ svg[data-forced] {
   background: var(--panel-2);
   color: var(--text);
 }
-.modal[data-settings] .tab[aria-selected="true"] {
+.modal[data-settings] .tab[aria-selected="true"],
+.modal[data-settings] .tab[aria-current="page"] {
   background: var(--line-2);
+  color: var(--text);
+}
+/* subitens da aba aberta (como no Discord): cada um rola até uma seção da página */
+.tab-subs {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 6px 20px;
+  border-left: 2px solid var(--line-2);
+}
+.tab-sub {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.tab-sub:hover {
+  background: var(--panel-2);
   color: var(--text);
 }
 .modal[data-settings] .tab .tab-badge {
@@ -4376,6 +4399,10 @@ svg[data-forced] {
     border-right: 0;
     border-bottom: 1px solid var(--line);
     background: none;
+  }
+  /* no celular as abas ficam numa fileira em cima: sem espaço para subitens */
+  .modal[data-settings] .tab-subs {
+    display: none;
   }
   .modal[data-settings] .tab-panel {
     grid-area: 3 / 1;

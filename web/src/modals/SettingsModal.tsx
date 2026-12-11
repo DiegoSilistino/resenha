@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AVATAR_COLORS, DEFAULT_LOOK, LIMITS, PROFILE_COLORS, type Me, type ProfileLook } from "@resenha/shared";
 import { BannerEditor, BannerPicker, type PendingBanner } from "../components/Banner.tsx";
-import { Modal, SettingsSection } from "../components/Modal.tsx";
+import { Modal, SettingsNav, SettingsSection } from "../components/Modal.tsx";
 import { api, ApiError } from "../lib/api.ts";
 import { ACCENTS, accentColor, BGS, WALLS } from "../lib/theme.ts";
 import { notifyPermission, requestNotifyPermission, type NotifyPermission } from "../lib/notify.ts";
@@ -40,9 +40,9 @@ const TABS = [
   { id: "profile", label: "Perfil" },
   { id: "shop", label: "Loja" },
   { id: "appearance", label: "Aparência" },
-  { id: "audio", label: "Áudio e legendas" },
-  { id: "notifications", label: HAS_WINDOWS ? "Notificações e Windows" : "Notificações" },
-  { id: "account", label: "Conta" },
+  { id: "audio", label: "Áudio e legendas", sections: ["Áudio", "Legendas"] },
+  { id: "notifications", label: HAS_WINDOWS ? "Notificações e Windows" : "Notificações", sections: ["Notificações", "Windows"] },
+  { id: "account", label: "Conta", sections: ["Trocar senha", "E-mail", "Verificação em duas etapas", "Bloqueados"] },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -50,21 +50,9 @@ export function SettingsModal() {
   const [tab, setTab] = useState<TabId>(() => useUi.getState().settingsTab ?? "profile");
   return (
     <Modal title="Configurações" onClose={() => useUi.getState().setSettingsOpen(false)} settings>
-      <div className="tabs" role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            className="tab"
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" className="tab-panel">
+      {/* no site, Notificações fica sem a parte do Windows: um título só não vira subitem */}
+      <SettingsNav<TabId> tabs={HAS_WINDOWS ? TABS : TABS.map((t) => (t.id === "notifications" ? { ...t, sections: undefined } : t))} current={tab} onSelect={setTab} />
+      <div className="tab-panel">
         {tab === "profile" && <ProfileTab />}
         {tab === "shop" && <ShopTab />}
         {tab === "appearance" && <AppearanceTab />}
@@ -78,11 +66,16 @@ export function SettingsModal() {
             </SettingsSection>
           </>
         )}
-        {tab === "notifications" && <NotificationsTab />}
+        {tab === "notifications" && !HAS_WINDOWS && <NotificationsTab />}
         {tab === "notifications" && HAS_WINDOWS && (
-          <SettingsSection title="Windows">
-            <WindowsTab />
-          </SettingsSection>
+          <>
+            <SettingsSection title="Notificações">
+              <NotificationsTab />
+            </SettingsSection>
+            <SettingsSection title="Windows">
+              <WindowsTab />
+            </SettingsSection>
+          </>
         )}
         {tab === "account" && <AccountTab />}
       </div>
