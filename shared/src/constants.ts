@@ -106,11 +106,19 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
   { id: "brilho", slot: "deco", name: "Brilhinhos", price: 150 },
   { id: "neon", slot: "deco", name: "Neon pulsante", price: 200 },
   { id: "arco-iris", slot: "deco", name: "Anel arco-íris", price: 300 },
+  { id: "orbita", slot: "deco", name: "Órbita", price: 200 },
+  { id: "fogo", slot: "deco", name: "Anel de fogo", price: 250 },
+  { id: "ouro", slot: "deco", name: "Anel de ouro", price: 350 },
   { id: "nick-neon", slot: "nickFx", name: "Nick neon", price: 150 },
   { id: "nick-brilho", slot: "nickFx", name: "Nick com brilho", price: 200 },
   { id: "nick-arco-iris", slot: "nickFx", name: "Nick arco-íris", price: 250 },
+  { id: "nick-glitch", slot: "nickFx", name: "Nick glitch", price: 200 },
+  { id: "nick-fogo", slot: "nickFx", name: "Nick em chamas", price: 250 },
+  { id: "nick-ouro", slot: "nickFx", name: "Nick dourado", price: 300 },
   { id: "estrelas", slot: "cardFx", name: "Céu estrelado", price: 250 },
   { id: "aurora", slot: "cardFx", name: "Aurora", price: 300 },
+  { id: "confete", slot: "cardFx", name: "Confete", price: 200 },
+  { id: "chuva", slot: "cardFx", name: "Chuva", price: 250 },
 ];
 
 export const shopItem = (id: string): ShopItem | undefined => SHOP_ITEMS.find((i) => i.id === id);

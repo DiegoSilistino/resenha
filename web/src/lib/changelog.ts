@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 26, // 2026-12-11
+    novidades: [
+      "Loja nova com 8 extras: Órbita, Anel de fogo e Anel de ouro para a foto; Nick glitch, Nick em chamas e Nick dourado; Confete e Chuva no cartão.",
+    ],
+  },
+  {
     id: 25, // 2026-12-11
     melhorias: [
       "O que você compra na Loja agora aparece no Perfil dos ajustes, junto com moldura e fonte: dá para trocar ou tirar ali mesmo, vendo na prévia do cartão.",

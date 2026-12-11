@@ -6818,11 +6818,27 @@ a.roda-card:hover {
 .avatar[data-deco] .presence-dot {
   z-index: 2;
 }
-.avatar[data-deco="arco-iris"]::before {
+.avatar[data-deco="arco-iris"]::before,
+.avatar[data-deco="fogo"]::before,
+.avatar[data-deco="ouro"]::before {
   background: conic-gradient(#ff5f6d, #ffc371, #f9f871, #7cf29c, #5ec8ff, #b388ff, #ff5f6d);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
   animation: deco-spin 3s linear infinite;
+}
+.avatar[data-deco="fogo"]::before {
+  background: conic-gradient(#ff1744, #ff9100, #ffd54f, #ff6d00, #ff1744, #ffab00, #ffe57f, #ff1744);
+  animation-duration: 1.2s;
+}
+/* um brilho só, girando devagar: parece luz batendo no metal */
+.avatar[data-deco="ouro"]::before {
+  background: conic-gradient(#7a5c12, #c9a227, #fff8d6, #c9a227, #7a5c12, #b8901f, #7a5c12);
+  animation-duration: 5s;
+}
+.avatar[data-deco="orbita"]::before {
+  border: 1px solid color-mix(in oklch, var(--pa) 45%, transparent);
+  background: radial-gradient(circle at 50% 3px, #fff 0 1.5px, var(--pa) 2px 3px, transparent 3.5px);
+  animation: deco-spin 2.4s linear infinite;
 }
 .avatar[data-deco="neon"]::before {
   border: 2px solid var(--pa);
@@ -6866,7 +6882,9 @@ a.roda-card:hover {
   animation: nick-glow 2s ease-in-out infinite;
 }
 .nick[data-fx="nick-brilho"],
-.nick[data-fx="nick-arco-iris"] {
+.nick[data-fx="nick-arco-iris"],
+.nick[data-fx="nick-ouro"],
+.nick[data-fx="nick-fogo"] {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -6879,6 +6897,41 @@ a.roda-card:hover {
 .nick[data-fx="nick-arco-iris"] {
   background-image: linear-gradient(90deg, #ff5f6d, #ffc371, #f9f871, #7cf29c, #5ec8ff, #b388ff, #ff5f6d);
   background-size: 200% 100%;
+}
+.nick[data-fx="nick-ouro"] {
+  background-image: linear-gradient(110deg, #b8901f 0 35%, #fff6c8 50%, #e9c75b 65%, #b8901f 100%);
+  background-size: 250% 100%;
+}
+/* as cores sobem pelas letras, como chama */
+.nick[data-fx="nick-fogo"] {
+  background-image: linear-gradient(0deg, #ff1744, #ff9100, #ffd54f, #ff9100, #ff1744);
+  background-size: 100% 200%;
+  filter: drop-shadow(0 -1px 3px rgb(255 109 0 / 0.55));
+  animation: nick-rise 1.4s linear infinite;
+}
+/* filter (e não text-shadow) para funcionar também por cima do nick em degradê */
+.nick[data-fx="nick-glitch"] {
+  filter: drop-shadow(1px 0 0 #ff2d55) drop-shadow(-1px 0 0 #00e5ff);
+  animation: nick-glitch 2.6s steps(1) infinite;
+}
+@keyframes nick-rise {
+  to {
+    background-position: 0 200%;
+  }
+}
+@keyframes nick-glitch {
+  8%,
+  60% {
+    filter: drop-shadow(-2px 1px 0 #ff2d55) drop-shadow(2px -1px 0 #00e5ff);
+  }
+  10%,
+  63% {
+    filter: drop-shadow(3px 0 0 #ff2d55) drop-shadow(-3px 0 0 #00e5ff);
+  }
+  12%,
+  65% {
+    filter: drop-shadow(1px 0 0 #ff2d55) drop-shadow(-1px 0 0 #00e5ff);
+  }
 }
 @keyframes nick-glow {
   50% {
@@ -6932,6 +6985,64 @@ a.roda-card:hover {
     radial-gradient(50% 40% at 40% 90%, oklch(0.7 0.16 300 / 0.4), transparent 70%);
   background-size: 160% 160%;
   animation: aurora 9s ease-in-out infinite alternate;
+}
+/* cada camada desce um número inteiro de vezes a própria altura: o laço fecha sem pulo, e cada uma cai num ritmo */
+[data-card-fx="confete"]::before {
+  z-index: -1;
+  background-image:
+    radial-gradient(circle, #ff5f6d 0 2px, transparent 2.5px),
+    radial-gradient(circle, #ffc371 0 1.5px, transparent 2px),
+    radial-gradient(circle, #7cf29c 0 2px, transparent 2.5px),
+    radial-gradient(circle, #5ec8ff 0 1.5px, transparent 2px),
+    radial-gradient(circle, #b388ff 0 2px, transparent 2.5px);
+  background-size:
+    71px 83px,
+    53px 67px,
+    97px 101px,
+    61px 59px,
+    89px 113px;
+  background-position:
+    0 0,
+    17px 29px,
+    41px 7px,
+    29px 53px,
+    63px 37px;
+  opacity: 0.85;
+  animation: confete 7s linear infinite;
+}
+@keyframes confete {
+  to {
+    background-position:
+      0 83px,
+      17px 163px,
+      41px 108px,
+      29px 171px,
+      63px 150px;
+  }
+}
+[data-card-fx="chuva"]::before {
+  z-index: -1;
+  background-image:
+    radial-gradient(1.2px 9px, rgb(255 255 255 / 0.55), transparent),
+    radial-gradient(1.2px 7px, color-mix(in oklch, var(--pa) 70%, #fff), transparent),
+    radial-gradient(1.2px 11px, rgb(255 255 255 / 0.4), transparent);
+  background-size:
+    37px 53px,
+    23px 41px,
+    59px 67px;
+  background-position:
+    0 0,
+    11px 19px,
+    29px 7px;
+  animation: chuva 1s linear infinite;
+}
+@keyframes chuva {
+  to {
+    background-position:
+      0 212px,
+      11px 183px,
+      29px 275px;
+  }
 }
 @keyframes aurora {
   from {
