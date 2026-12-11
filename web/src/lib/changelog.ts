@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 17, // 2026-12-11
+    correcoes: [
+      "No app do Windows, o botão “Apelido” da roda (e “Mudar apelido na roda” na chamada) não fazia nada. Agora abre uma janelinha para escrever o apelido.",
+    ],
+  },
+  {
     id: 16, // 2026-12-11
     correcoes: [
       "No app do Windows, o botão “+ Categoria” (ajustes da roda > Salas e emojis) não fazia nada. Agora o nome da categoria vai num campo ao lado do botão.",

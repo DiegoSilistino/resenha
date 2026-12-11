@@ -36,6 +36,7 @@ const RodaSettingsModal = lazyChunk(() => import("../modals/RodaSettingsModal.ts
 const InviteFriendsDialog = lazyChunk(() => import("../modals/InviteFriendsDialog.tsx").then((m) => m.InviteFriendsDialog));
 const NewRodaModal = lazyChunk(() => import("../modals/RodaModals.tsx").then((m) => m.NewRodaModal));
 const NewRoomModal = lazyChunk(() => import("../modals/RodaModals.tsx").then((m) => m.NewRoomModal));
+const NicknameModal = lazyChunk(() => import("../modals/RodaModals.tsx").then((m) => m.NicknameModal));
 const NewGroupModal = lazyChunk(() => import("../modals/NewGroupModal.tsx").then((m) => m.NewGroupModal));
 const ShareDialog = lazyChunk(() => import("../modals/ShareDialog.tsx").then((m) => m.ShareDialog));
 const loadSearch = () => import("../search/SearchPanel.tsx");
@@ -69,6 +70,7 @@ export function Shell() {
   const newRodaOpen = useUi((s) => s.newRodaOpen);
   const newRoom = useUi((s) => s.newRoom);
   const inviteRodaId = useUi((s) => s.inviteRodaId);
+  const nicknameRodaId = useUi((s) => s.nicknameRodaId);
   const navigate = useNavigate();
   useDocumentTitle();
   useTaskbarBadge();
@@ -129,6 +131,7 @@ export function Shell() {
         {newRodaOpen && <NewRodaModal />}
         {newRoom && <NewRoomModal key={newRoom.rodaId + newRoom.kind} />}
         {inviteRodaId && <InviteFriendsDialog key={inviteRodaId} />}
+        {nicknameRodaId && <NicknameModal key={nicknameRodaId} />}
       </Suspense>
     </div>
   );

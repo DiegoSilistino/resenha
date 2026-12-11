@@ -135,3 +135,43 @@ export function NewRoomModal() {
     </Modal>
   );
 }
+
+/** Seu apelido na roda (vazio volta ao seu nome). Campo na tela: o prompt() do navegador não existe no app (Electron). */
+export function NicknameModal() {
+  const rodaId = useUi((s) => s.nicknameRodaId)!;
+  const roda = useApp((s) => s.rodas[rodaId]);
+  const me = useApp((s) => s.me);
+  const current = (me ? roda?.nicknames?.[me.id] : undefined) ?? "";
+  const [value, setValue] = useState(current);
+  const [busy, setBusy] = useState(false);
+  const close = () => useUi.getState().setNicknameRoda(null);
+  if (!roda || !me) return null;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (value.trim() === current) return close();
+    setBusy(true);
+    try {
+      await api.setNickname(rodaId, value);
+      close();
+    } catch (err) {
+      toast.fromError(err);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal title={`Seu apelido em ${roda.name}`} onClose={close}>
+      <form className="form" onSubmit={submit}>
+        <label className="field">
+          <span>Apelido</span>
+          <input autoFocus value={value} maxLength={LIMITS.displayNameMax} placeholder={me.displayName} onChange={(e) => setValue(e.target.value)} />
+          <small>Só vale nesta roda. Vazio volta ao seu nome.</small>
+        </label>
+        <button className="btn btn-primary" disabled={busy}>
+          Salvar apelido
+        </button>
+      </form>
+    </Modal>
+  );
+}

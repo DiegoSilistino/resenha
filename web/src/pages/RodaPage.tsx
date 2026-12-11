@@ -9,7 +9,6 @@ import { MemberList } from "../layout/MemberList.tsx";
 import { canManageRoda, VoiceBars } from "../layout/Sidebar.tsx";
 import { api } from "../lib/api.ts";
 import { bannerImageStyle } from "../lib/look.ts";
-import { editNickname } from "../lib/rodas.ts";
 import { displayNameOf, isRodaOwner, rodaColor, rodaPerms, useApp } from "../state/app.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
@@ -78,7 +77,7 @@ export function RodaPage() {
             </span>
             <span className="roda-actions">
               <MuteButton id={roda.id} name={roda.name} levels className="btn btn-on-banner" size={16} />
-              <button type="button" className="btn btn-on-banner" onClick={() => me && void editNickname(roda, me.id)} title="Como você aparece nesta roda">
+              <button type="button" className="btn btn-on-banner" onClick={() => useUi.getState().setNicknameRoda(roda.id)} title="Como você aparece nesta roda">
                 Apelido
               </button>
               {!owner && (

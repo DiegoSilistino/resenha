@@ -30,6 +30,8 @@ interface UiState {
   newRoom: { rodaId: string; kind: "text" | "voice" } | null;
   /** Janela "Convidar para a roda" (mandar o link no privado de um amigo) aberta para esta roda. */
   inviteRodaId: string | null;
+  /** Trocando o seu apelido nesta roda. */
+  nicknameRodaId: string | null;
   shareDialogOpen: boolean;
   /** Painel de busca de mensagens aberto. */
   searchOpen: boolean;
@@ -51,6 +53,7 @@ interface UiState {
   setNewRodaOpen(open: boolean): void;
   setNewRoom(room: { rodaId: string; kind: "text" | "voice" } | null): void;
   setInviteRoda(rodaId: string | null): void;
+  setNicknameRoda(rodaId: string | null): void;
   setShareDialogOpen(open: boolean): void;
   setSearchOpen(open: boolean): void;
   setPageTitle(title: string): void;
@@ -72,6 +75,7 @@ export const useUi = create<UiState>()((set) => ({
   newRodaOpen: false,
   newRoom: null,
   inviteRodaId: null,
+  nicknameRodaId: null,
   shareDialogOpen: false,
   searchOpen: false,
   pageTitle: "Resenha",
@@ -87,6 +91,7 @@ export const useUi = create<UiState>()((set) => ({
   setNewRodaOpen: (newRodaOpen) => set({ newRodaOpen }),
   setNewRoom: (newRoom) => set({ newRoom }),
   setInviteRoda: (inviteRodaId) => set({ inviteRodaId }),
+  setNicknameRoda: (nicknameRodaId) => set({ nicknameRodaId }),
   setShareDialogOpen: (shareDialogOpen) => set({ shareDialogOpen }),
   setSearchOpen: (searchOpen) => set({ searchOpen }),
   setPageTitle: (pageTitle) => set({ pageTitle }),

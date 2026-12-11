@@ -22,7 +22,6 @@ import { placePopover } from "../chat/popover.ts";
 import { Avatar } from "../components/Avatar.tsx";
 import { api } from "../lib/api.ts";
 import { desktop } from "../lib/desktop.ts";
-import { editNickname } from "../lib/rodas.ts";
 import { nicknameIn, rodaPerms, useApp } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
@@ -255,7 +254,7 @@ function TileMenu({
           {check("Silenciar", muted || deafened, toggleMute)}
           {check("Desativar áudio", deafened, toggleDeafen)}
           {roda && me && (
-            <button type="button" role="menuitem" onClick={() => done(() => void editNickname(roda, me.id))}>
+            <button type="button" role="menuitem" onClick={() => done(() => useUi.getState().setNicknameRoda(roda.id))}>
               Mudar apelido na roda
             </button>
           )}
