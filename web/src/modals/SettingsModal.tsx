@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { AVATAR_COLORS, DEFAULT_LOOK, LIMITS, PROFILE_COLORS, type Me, type ProfileLook } from "@resenha/shared";
+import { AVATAR_COLORS, DEFAULT_LOOK, LIMITS, PROFILE_COLORS, SHOP_ITEMS, type Me, type ProfileLook } from "@resenha/shared";
 import { BannerEditor, BannerPicker, type PendingBanner } from "../components/Banner.tsx";
 import { Modal, SettingsNav, SettingsSection } from "../components/Modal.tsx";
 import { api, ApiError } from "../lib/api.ts";
@@ -27,7 +27,7 @@ import { speechSupported } from "../voice/speech.ts";
 import { AvatarEditor } from "./AvatarEditor.tsx";
 import { MicSensitivity } from "./MicSensitivity.tsx";
 import { ProfileCardView } from "./ProfileCard.tsx";
-import { ShopTab } from "./ShopTab.tsx";
+import { SECTIONS, ShopTab } from "./ShopTab.tsx";
 import { reopenWhatsNew } from "./WhatsNew.tsx";
 import { AccountSecurity } from "./AccountSecurity.tsx";
 import { Link } from "react-router";
@@ -105,6 +105,7 @@ const FONTS: { id: ProfileLook["font"]; label: string }[] = [
 
 function ProfileTab() {
   const me = useApp((s) => s.me);
+  const items = useApp((s) => s.wallet.items);
   const [name, setName] = useState(me ? me.displayName : "");
   const [color, setColor] = useState(me ? me.avatarColor : AVATAR_COLORS[0]);
   const [activity, setActivity] = useState(me ? me.activity : "");
@@ -151,7 +152,7 @@ function ProfileTab() {
           <img src={comemorando} alt="" width={480} height={437} decoding="async" />
           <p>
             <strong>Tudo liberado.</strong> Foto e capa com GIF, molduras, nick em degradê e fontes: tudo de graça, para todo mundo.
-            Os extras animados ficam na aba Loja, comprados com moedas.
+            Os extras animados se compram com moedas na aba Loja e aparecem aqui embaixo para usar.
           </p>
         </div>
         <fieldset className="field">
@@ -243,6 +244,19 @@ function ProfileTab() {
         <Choice label="Moldura do avatar" value={look.frame} options={FRAMES} onChange={(frame) => patch({ frame })} />
         <Choice label="Estilo do nick" value={look.nickStyle} options={NICK_STYLES} onChange={(nickStyle) => patch({ nickStyle })} />
         <Choice label="Fonte do nick" value={look.font} options={FONTS} onChange={(font) => patch({ font })} />
+        {SECTIONS.map(({ slot, title }) => {
+          const owned = SHOP_ITEMS.filter((i) => i.slot === slot && items.includes(i.id));
+          // "" = nenhum: o Choice só lida com texto
+          return owned.length > 0 && (
+            <Choice
+              key={slot}
+              label={title}
+              value={look[slot] ?? ""}
+              options={[{ id: "", label: "Nenhum" }, ...owned.map((i) => ({ id: i.id, label: i.name }))]}
+              onChange={(id) => patch({ [slot]: id || null })}
+            />
+          );
+        })}
         <div className="save-bar">
           <button className="btn btn-primary" disabled={busy}>
             Salvar perfil

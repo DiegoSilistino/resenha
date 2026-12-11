@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 25, // 2026-12-11
+    melhorias: [
+      "O que você compra na Loja agora aparece no Perfil dos ajustes, junto com moldura e fonte: dá para trocar ou tirar ali mesmo, vendo na prévia do cartão.",
+    ],
+  },
+  {
     id: 24, // 2026-12-11
     melhorias: [
       "Os cartões de link (Twitch, YouTube, sites) não carregam mais de novo toda vez que você volta a uma conversa: aparecem prontos, já no tamanho certo, como no Discord.",

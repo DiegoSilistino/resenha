@@ -7,7 +7,7 @@ import { api } from "../lib/api.ts";
 import { useApp } from "../state/app.ts";
 import { toast } from "../state/toasts.ts";
 
-const SECTIONS: { slot: ShopSlot; title: string; hint: string }[] = [
+export const SECTIONS: { slot: ShopSlot; title: string; hint: string }[] = [
   { slot: "deco", title: "Decoração do avatar", hint: "Um efeito animado em volta da sua foto, em todo lugar." },
   { slot: "nickFx", title: "Efeito no nick", hint: "Seu nome brilha nas mensagens e nas listas." },
   { slot: "cardFx", title: "Efeito no cartão", hint: "Um fundo animado no seu cartão de perfil." },
