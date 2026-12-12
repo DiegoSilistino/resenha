@@ -16,7 +16,8 @@ interface Props {
 export interface SettingsNavTab<T extends string> {
   id: T;
   label: string;
-  badge?: number;
+  /** Selo vermelho ao lado do nome: um número (pendências) ou um texto curto ("Novo"). */
+  badge?: number | string;
   /** Títulos (h3) da página: viram subitens embaixo da aba aberta, como no Discord. */
   sections?: readonly string[];
 }

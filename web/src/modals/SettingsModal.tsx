@@ -14,6 +14,7 @@ import { useApp } from "../state/app.ts";
 import {
   keyLabel,
   useSettings,
+  useShopNews,
   type ChatWall,
   type NoiseMode,
   type NotifyMode,
@@ -48,10 +49,14 @@ type TabId = (typeof TABS)[number]["id"];
 
 export function SettingsModal() {
   const [tab, setTab] = useState<TabId>(() => useUi.getState().settingsTab ?? "profile");
+  const shopNews = useShopNews();
+  // no site, Notificações fica sem a parte do Windows (um título só não vira subitem); a Loja ganha "Novo" até ser aberta
+  const tabs = TABS.map((t) =>
+    t.id === "notifications" && !HAS_WINDOWS ? { ...t, sections: undefined } : t.id === "shop" && shopNews ? { ...t, badge: "Novo" } : t,
+  );
   return (
     <Modal title="Configurações" onClose={() => useUi.getState().setSettingsOpen(false)} settings>
-      {/* no site, Notificações fica sem a parte do Windows: um título só não vira subitem */}
-      <SettingsNav<TabId> tabs={HAS_WINDOWS ? TABS : TABS.map((t) => (t.id === "notifications" ? { ...t, sections: undefined } : t))} current={tab} onSelect={setTab} />
+      <SettingsNav<TabId> tabs={tabs} current={tab} onSelect={setTab} />
       <div className="tab-panel">
         {tab === "profile" && <ProfileTab />}
         {tab === "shop" && <ShopTab />}

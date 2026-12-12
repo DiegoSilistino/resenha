@@ -13,6 +13,10 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 32, // 2026-12-12
+    melhorias: ["Quando chega item novo na Loja, aparece um \"Novo\" nas suas moedas e na aba Loja das Configurações, até você dar uma olhada."],
+  },
+  {
     id: 31, // 2026-12-12
     correcoes: [
       "Os efeitos novos de nick não passam mais da borda: nome comprido quebra a linha na Loja e no cartão, como os outros, e é cortado com reticências nas listas.",

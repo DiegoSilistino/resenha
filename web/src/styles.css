@@ -8411,6 +8411,16 @@ a.roda-card:hover {
 .topbar-coins svg {
   color: #f5c542;
 }
+/* "Novo" no canto das moedas (como o número das mensagens): tem item na Loja que você ainda não viu */
+.topbar-coins:has(.topbar-coins-new) {
+  position: relative;
+}
+.topbar-coins-new {
+  position: absolute;
+  top: -7px;
+  right: -8px;
+  font-family: var(--font-ui);
+}
 .topbar-coins:hover {
   border-color: var(--accent);
 }

@@ -1,4 +1,4 @@
-import { createElement, useState, type CSSProperties } from "react";
+import { createElement, useEffect, useState, type CSSProperties } from "react";
 import { Coins } from "lucide-react";
 import {
   BUNDLE_DISCOUNT,
@@ -17,6 +17,7 @@ import { CARD_SCENES } from "../components/cards/index.ts";
 import { Nick } from "../components/Nick.tsx";
 import { api } from "../lib/api.ts";
 import { useApp } from "../state/app.ts";
+import { useSettings } from "../state/settings.ts";
 import { toast } from "../state/toasts.ts";
 
 export const SECTIONS: { slot: ShopSlot; title: string; hint: string }[] = [
@@ -38,6 +39,8 @@ export function ShopTab() {
   const me = useApp((s) => s.me);
   const wallet = useApp((s) => s.wallet);
   const [busy, setBusy] = useState<string | null>(null);
+  // abriu a Loja: some o "Novo" das moedas e da aba (volta quando entrar item novo no catálogo)
+  useEffect(() => useSettings.getState().set({ shopSeen: SHOP_ITEMS.length }), []);
   if (!me) return null;
 
   async function buy(item: ShopItem) {

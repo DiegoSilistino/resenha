@@ -6,6 +6,7 @@ import { APP_NAME } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
 import { Modal } from "../components/Modal.tsx";
 import { unreadConversations, useApp } from "../state/app.ts";
+import { useShopNews } from "../state/settings.ts";
 import { useUi } from "../state/ui.ts";
 import { CallPill } from "./CallPill.tsx";
 
@@ -58,6 +59,7 @@ function Tabs({ className }: { className: string }) {
 export function TopBar() {
   const me = useApp((s) => s.me);
   const coins = useApp((s) => s.wallet.coins);
+  const shopNews = useShopNews();
   const [installHelp, setInstallHelp] = useState(false);
   return (
     <header className="topbar">
@@ -120,10 +122,15 @@ export function TopBar() {
         type="button"
         className="topbar-coins"
         onClick={() => useUi.getState().setSettingsOpen(true, "shop")}
-        aria-label={`${coins} moedas: abrir a Loja`}
-        title="Suas moedas: abrir a Loja"
+        aria-label={`${coins} moedas: abrir a Loja${shopNews ? " (tem novidade)" : ""}`}
+        title={shopNews ? "Tem novidade na Loja!" : "Suas moedas: abrir a Loja"}
       >
         <Coins size={16} aria-hidden="true" /> {coins}
+        {shopNews && (
+          <span className="tab-badge topbar-coins-new" aria-hidden="true">
+            Novo
+          </span>
+        )}
       </button>
       <button
         type="button"

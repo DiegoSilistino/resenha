@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { GifResult } from "@resenha/shared";
+import { SHOP_ITEMS, type GifResult } from "@resenha/shared";
 import { LATEST_RELEASE } from "../lib/changelog.ts";
 import { DEFAULT_SCREEN_QUALITY, type ScreenQualityId } from "../voice/screenQuality.ts";
 
@@ -72,6 +72,8 @@ export interface Settings {
   feedbackSeenId: number;
   /** Última atualização cuja tela "O que mudou" já foi fechada neste aparelho. */
   changelogSeenId: number;
+  /** Quantos itens a Loja tinha na última vez que foi aberta neste aparelho (veja useShopNews). */
+  shopSeen: number;
   /** Aparência (só para você, neste aparelho): cor de destaque, fundo e fundo do chat. */
   themeAccent: ThemeAccent;
   themeBg: ThemeBg;
@@ -142,6 +144,7 @@ export const useSettings = create<Settings>()(
       feedbackSeenId: 0,
       // aparelho sem registro (conta nova ou antes desta tela): vê só a última, não o histórico todo
       changelogSeenId: LATEST_RELEASE - 1,
+      shopSeen: 0,
       themeAccent: "lima",
       themeBg: "carvao",
       chatWall: "nenhum",
@@ -160,6 +163,12 @@ export const useSettings = create<Settings>()(
     },
   ),
 );
+
+/**
+ * A Loja tem item que você ainda não viu neste aparelho: "Novo" nas moedas e na aba Loja, até abrir a Loja.
+ * shortcut: compara o tamanho do catálogo; se um dia sair item da Loja junto com a entrada de outro, guardar os ids.
+ */
+export const useShopNews = () => useSettings((s) => s.shopSeen < SHOP_ITEMS.length);
 
 /** Nome legível de uma tecla a partir do KeyboardEvent.code. */
 export function keyLabel(code: string): string {
