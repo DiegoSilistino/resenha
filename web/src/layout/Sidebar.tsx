@@ -1,12 +1,27 @@
-import { useState, type DragEvent } from "react";
+import { useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import { Link, NavLink, useNavigate } from "react-router";
-import { Ellipsis, Lock, MessageSquare, MicOff, HeadphoneOff, Plus, Settings2, ShieldAlert, UserPlus, Video } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronDown,
+  Ellipsis,
+  HeadphoneOff,
+  LayoutGrid,
+  Lock,
+  MessageSquare,
+  MicOff,
+  Plus,
+  Settings2,
+  ShieldAlert,
+  Video,
+} from "lucide-react";
 import type { Channel, ChannelKind, Me, Roda, VoiceMember } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
 import { MuteButton, useMuteContextMenu } from "../components/MuteButton.tsx";
-import { initials } from "../lib/format.ts";
+import { placePopover, usePopoverDismiss } from "../chat/popover.ts";
+import { eventWhen, initials } from "../lib/format.ts";
 import { bannerImageStyle } from "../lib/look.ts";
-import { moveRoom } from "../lib/rodas.ts";
+import { leaveRoda, moveRoom } from "../lib/rodas.ts";
 import { isRodaOwner, rodaColor, rodaPerms, useApp } from "../state/app.ts";
 import { useSettings } from "../state/settings.ts";
 import { useUi } from "../state/ui.ts";
@@ -46,7 +61,7 @@ export function canManageRoda(roda: Roda | undefined, me: Me | null | false): bo
   return isRodaOwner(roda, me) || perms.has("convidar") || perms.has("expulsar") || perms.has("salas");
 }
 
-/** Painel das salas da roda, ao lado da conversa ou da chamada (no celular, a página da roda faz esse papel). */
+/** Painel das salas da roda, na coluna lateral (no celular, a página da roda faz esse papel). */
 export function Sidebar({ rodaId }: { rodaId: string }) {
   const roda = useApp((s) => s.rodas[rodaId]);
   const me = useApp((s) => s.me);
@@ -61,46 +76,19 @@ export function Sidebar({ rodaId }: { rodaId: string }) {
   const loose = channels.filter((c) => !c.categoryId || !categories.some((k) => k.id === c.categoryId));
   const text = loose.filter((c) => c.kind === "text");
   const voice = loose.filter((c) => c.kind === "voice");
+  const next = nextEvent(roda);
 
   return (
-    <nav className="sidebar" aria-label={`Salas de ${roda.name}`}>
+    <nav className="side-roda" aria-label={`Salas de ${roda.name}`}>
       {roda.bannerUrl && (
         <div className="sidebar-banner">
           <img src={roda.bannerUrl} alt="" style={bannerImageStyle(roda)} />
         </div>
       )}
-      <header className="sidebar-header">
-        <Link to={`/r/${roda.id}`} className="roda-link" onContextMenu={muteMenu.onContextMenu}>
-          <RodaBadge roda={roda} />
-          <span className="roda-link-names">
-            <span className="roda-link-name">{roda.name}</span>
-            <span className="mono-label">ver a roda</span>
-          </span>
-        </Link>
+      <header className="sidebar-header" onContextMenu={muteMenu.onContextMenu}>
+        <RodaMenu roda={roda} />
         {muteMenu.menu}
         <MuteButton id={roda.id} name={roda.name} levels className="icon-btn" size={18} />
-        {rodaPerms(roda, me).has("convidar") && (
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => useUi.getState().setInviteRoda(roda.id)}
-            aria-label={`Convidar amigos para ${roda.name}`}
-            title="Convidar amigos"
-          >
-            <UserPlus size={18} />
-          </button>
-        )}
-        {canManageRoda(roda, me) && (
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => useUi.getState().openRodaSettings(roda.id)}
-            aria-label={`Ajustes de ${roda.name}`}
-            title="Ajustes da roda"
-          >
-            <Settings2 size={18} />
-          </button>
-        )}
         {isAdmin && newErrors && (
           <button
             type="button"
@@ -116,6 +104,28 @@ export function Sidebar({ rodaId }: { rodaId: string }) {
       </header>
 
       <div className="channel-groups">
+        <ul className="channel-list">
+          <li className="channel-item">
+            <NavLink to={`/r/${roda.id}`} end className="channel-link">
+              <LayoutGrid size={15} className="channel-icon" aria-hidden="true" />
+              <span className="channel-name">Visão geral</span>
+              {roda.requests.length > 0 && rodaPerms(roda, me).has("convidar") && (
+                <span className="tab-badge" aria-label={`${roda.requests.length} pedidos para entrar`}>
+                  {roda.requests.length}
+                </span>
+              )}
+            </NavLink>
+          </li>
+          {next && (
+            <li className="channel-item">
+              <Link to={`/r/${roda.id}`} className="channel-link channel-event" title={`${next.title}: ver na Visão geral`}>
+                <CalendarDays size={15} className="channel-icon" aria-hidden="true" />
+                <span className="channel-name">{next.title}</span>
+                <span className="mono-label">{eventWhen(next.startsAt)}</span>
+              </Link>
+            </li>
+          )}
+        </ul>
         <section>
           <GroupTitle title="texto" add={canRooms ? { rodaId: roda.id, kind: "text" } : null} />
           <ul className="channel-list">
@@ -155,6 +165,104 @@ export function Sidebar({ rodaId }: { rodaId: string }) {
         })}
       </div>
     </nav>
+  );
+}
+
+/** O próximo evento da roda (ou o que começou há pouco), para lembrar na lista de salas. */
+function nextEvent(roda: Roda) {
+  return [...(roda.events ?? [])].sort((a, b) => a.startsAt - b.startsAt)[0];
+}
+
+const MENU_WIDTH = 248;
+
+/** O nome da roda no topo da lista abre o menu dela: Visão geral, convidar, apelido, ajustes e sair. */
+function RodaMenu({ roda }: { roda: Roda }) {
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className="roda-menu-btn"
+        aria-haspopup="menu"
+        aria-expanded={!!anchor}
+        onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
+      >
+        <span className="roda-menu-name">{roda.name}</span>
+        <ChevronDown size={18} className="roda-menu-chevron" aria-hidden="true" />
+      </button>
+      {anchor && <RodaMenuPanel roda={roda} anchor={anchor} onClose={() => setAnchor(null)} />}
+    </>
+  );
+}
+
+function RodaMenuPanel({ roda, anchor, onClose }: { roda: Roda; anchor: HTMLElement; onClose(): void }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const me = useApp((s) => s.me);
+  const navigate = useNavigate();
+  usePopoverDismiss(panel, anchor, onClose);
+  const perms = rodaPerms(roda, me);
+  const owner = isRodaOwner(roda, me);
+
+  useLayoutEffect(() => {
+    const r = anchor.getBoundingClientRect();
+    const place = placePopover(anchor, MENU_WIDTH, panel.current?.offsetHeight ?? 0);
+    setPos({ top: place.top, left: Math.max(8, Math.min(r.left, innerWidth - MENU_WIDTH - 8)) });
+    panel.current?.querySelector("button")?.focus();
+  }, [anchor]);
+
+  const done = (task: () => unknown) => {
+    onClose();
+    void task();
+  };
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      onClose();
+      anchor.focus();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const items = [...panel.current!.querySelectorAll("button")];
+      const i = items.indexOf(document.activeElement as HTMLButtonElement);
+      items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
+    }
+  }
+
+  return createPortal(
+    <div
+      ref={panel}
+      className="mute-menu tile-menu roda-menu"
+      role="menu"
+      aria-label={`Opções de ${roda.name}`}
+      style={{ ...(pos ?? { top: anchor.getBoundingClientRect().bottom + 6, left: anchor.getBoundingClientRect().left }), width: MENU_WIDTH }}
+      onKeyDown={onKeyDown}
+    >
+      <button type="button" role="menuitem" onClick={() => done(() => navigate(`/r/${roda.id}`))}>
+        Visão geral
+      </button>
+      {perms.has("convidar") && (
+        <button type="button" role="menuitem" onClick={() => done(() => useUi.getState().setInviteRoda(roda.id))}>
+          Convidar amigos
+        </button>
+      )}
+      <button type="button" role="menuitem" onClick={() => done(() => useUi.getState().setNicknameRoda(roda.id))}>
+        Seu apelido nesta roda
+      </button>
+      {canManageRoda(roda, me) && (
+        <button type="button" role="menuitem" onClick={() => done(() => useUi.getState().openRodaSettings(roda.id))}>
+          Ajustes da roda
+        </button>
+      )}
+      {!owner && (
+        <>
+          <hr />
+          <button type="button" role="menuitem" data-danger onClick={() => done(() => leaveRoda(roda, navigate))}>
+            Sair da roda
+          </button>
+        </>
+      )}
+    </div>,
+    document.body,
   );
 }
 

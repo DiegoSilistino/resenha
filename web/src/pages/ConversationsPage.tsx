@@ -28,7 +28,7 @@ import { joinVoice, preloadVoice, toggleScreenShare, useVoice } from "../voice/c
 
 const VoiceView = lazyChunk(() => import("../voice/VoiceView.tsx").then((m) => m.VoiceView));
 
-const lastAt = (c: Conversation) => c.lastMessage?.createdAt ?? c.createdAt;
+export const lastAt = (c: Conversation) => c.lastMessage?.createdAt ?? c.createdAt;
 
 /** Conversas: a lista à esquerda e a conversa aberta (ou a chamada dela) à direita. */
 export function ConversationsPage() {
@@ -80,7 +80,8 @@ function ConversationList({ activeId }: { activeId: string | undefined }) {
   );
 }
 
-function ConversationRow({ conversation: c, active }: { conversation: Conversation; active: boolean }) {
+/** Uma conversa na lista: nome, última mensagem (ou "digitando…", ou "Em voz") e as não lidas. */
+export function ConversationRow({ conversation: c, active, avatarSize = 46 }: { conversation: Conversation; active: boolean; avatarSize?: number }) {
   const meId = useApp((s) => (s.me ? s.me.id : undefined));
   const users = useApp((s) => s.users);
   const unread = useApp((s) => s.unread[c.id] ?? 0);
@@ -94,7 +95,7 @@ function ConversationRow({ conversation: c, active }: { conversation: Conversati
   return (
     <li>
       <Link to={`/conversas/${c.id}`} className="conv-row" aria-current={active ? "page" : undefined} data-unread={unread > 0 || undefined}>
-        <ConversationAvatar conversation={c} size={46} />
+        <ConversationAvatar conversation={c} size={avatarSize} />
         <span className="conv-row-text">
           <span className="conv-row-top">
             <span className="conv-row-name">{conversationTitle(c, users, meId)}</span>

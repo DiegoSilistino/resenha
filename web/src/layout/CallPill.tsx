@@ -4,20 +4,15 @@ import { keyLabel, useSettings } from "../state/settings.ts";
 import { currentRoom, leaveVoice, toggleMute, toggleScreenShare, unlockAudio, useVoice } from "../voice/controller.ts";
 import { SignalIcon } from "../voice/SignalIcon.tsx";
 
-const STATUS_TEXT = {
+export const CALL_STATUS_TEXT = {
   connecting: "Conectando…",
   reconnecting: "Reconectando…",
 } as const;
 
-/** Pílula branca da chamada em andamento, visível em qualquer página (no topo; no celular, acima do menu). */
-export function CallPill({ place }: { place: "top" | "bottom" }) {
+/** Onde é a chamada em andamento: nome da sala (ou da conversa), a roda e o link para voltar. null = sem chamada. */
+export function useCallPlace() {
   const status = useVoice((s) => s.status);
   const channelId = useVoice((s) => s.channelId);
-  const sharing = useVoice((s) => s.screenSharing);
-  const muted = useVoice((s) => s.muted || s.deafened);
-  const audioBlocked = useVoice((s) => s.audioBlocked);
-  const ptt = useSettings((s) => s.pttEnabled);
-  const pttKey = useSettings((s) => s.pttKey);
   const channel = useApp((s) => s.channels.find((c) => c.id === channelId));
   // chamada numa conversa privada: o nome da pessoa ou do grupo
   const convName = useApp((s) => {
@@ -28,16 +23,40 @@ export function CallPill({ place }: { place: "top" | "bottom" }) {
   useVoice((s) => s.version); // a qualidade muda junto com a sala
   const ping = useVoice((s) => s.pings[currentRoom()?.localParticipant.identity ?? ""]);
   if (status === "idle" || !channelId) return null;
-  const quality = currentRoom()?.localParticipant.connectionQuality;
-  const connected = status === "connected";
-  const name = convName ?? channel?.name ?? "Canal de voz";
-  const href = convName ? `/conversas/${channelId}` : `/c/${channelId}`;
+  return {
+    status,
+    connected: status === "connected",
+    name: convName ?? channel?.name ?? "Canal de voz",
+    inConversation: !!convName,
+    rodaName,
+    href: convName ? `/conversas/${channelId}` : `/c/${channelId}`,
+    quality: currentRoom()?.localParticipant.connectionQuality,
+    ping,
+  };
+}
+
+/** Pílula branca da chamada em andamento, no celular (acima do menu de baixo). No computador, o painel da voz faz esse papel. */
+export function CallPill() {
+  const place = useCallPlace();
+  const sharing = useVoice((s) => s.screenSharing);
+  const muted = useVoice((s) => s.muted || s.deafened);
+  const audioBlocked = useVoice((s) => s.audioBlocked);
+  const ptt = useSettings((s) => s.pttEnabled);
+  const pttKey = useSettings((s) => s.pttKey);
+  if (!place) return null;
+  const { connected, name } = place;
 
   return (
-    <div className="call-pill" data-place={place} data-status={status} role="region" aria-label="Chamada em andamento">
-      {connected ? <SignalIcon quality={quality} ping={ping} /> : <span className="call-pill-dot" aria-hidden="true" />}
-      <Link to={href} className="call-pill-label" title={`Voltar para ${name}`}>
-        {connected ? (convName ? `call com ${name}` : rodaName ? `${name} · ${rodaName}` : name) : STATUS_TEXT[status]}
+    <div className="call-pill" data-status={place.status} role="region" aria-label="Chamada em andamento">
+      {connected ? <SignalIcon quality={place.quality} ping={place.ping} /> : <span className="call-pill-dot" aria-hidden="true" />}
+      <Link to={place.href} className="call-pill-label" title={`Voltar para ${name}`}>
+        {connected
+          ? place.inConversation
+            ? `call com ${name}`
+            : place.rodaName
+              ? `${name} · ${place.rodaName}`
+              : name
+          : CALL_STATUS_TEXT[place.status as keyof typeof CALL_STATUS_TEXT]}
       </Link>
       {audioBlocked && (
         <button type="button" className="call-pill-btn" data-on onClick={() => void unlockAudio()}>

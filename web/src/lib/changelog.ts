@@ -13,6 +13,15 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 34, // 2026-12-12
+    novidades: [
+      "No computador, as suas rodas ficam numa coluna à esquerda, a um clique de qualquer tela, com aviso de mensagem nova, menções e de quem está em call. Arraste uma roda para mudar a ordem.",
+      "Cada roda abre direto na última sala que você viu. A página da roda virou a Visão geral, no topo da lista de salas, e o nome da roda abre o menu dela (convidar, apelido, ajustes e sair).",
+      "Você fica sempre embaixo da lista: microfone, fone e Configurações a um clique, até antes de entrar numa chamada. Durante a call, o painel da voz aparece ali, com câmera, tela e sair.",
+    ],
+    melhorias: ["No computador, as conversas ficam na coluna do Início, junto com Amigos e a Loja."],
+  },
+  {
     id: 33, // 2026-12-12
     melhorias: [
       "Na conversa com um amigo, clicar na foto dele lá em cima abre o perfil.",

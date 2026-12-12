@@ -481,17 +481,34 @@ input[type="range"] {
 
 /* ------------------------------------------------------------ estrutura */
 
-/* Topo fixo (marca, abas, chamada, você), faixas de aviso, o conteúdo e, no celular, o menu de baixo. */
+/*
+ * Computador: trilho das rodas, coluna lateral (salas ou conversas, a chamada e você) e o conteúdo.
+ * Celular: topo enxuto, o conteúdo e o menu de baixo.
+ */
 .shell {
   height: 100%;
   display: flex;
   flex-direction: column;
 }
+.shell-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--gap);
+  padding: 12px 12px 12px 0;
+}
+.shell-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
 
+/* só no celular (no computador o trilho e o painel do usuário fazem esse papel) */
 .topbar {
   flex: none;
   height: 72px;
-  display: flex;
+  display: none;
   align-items: center;
   gap: 14px;
   padding: 0 20px;
@@ -519,16 +536,6 @@ input[type="range"] {
   border-color: var(--backdrop);
 }
 
-.tabs-top {
-  flex: none;
-  display: flex;
-  gap: 2px;
-  margin-left: 10px;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--night);
-  border: 1px solid var(--line);
-}
 .tab-pill {
   display: flex;
   align-items: center;
@@ -545,10 +552,6 @@ input[type="range"] {
 .tab-pill:hover {
   color: var(--text);
 }
-.tabs-top .tab-pill.active {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
 .tab-badge {
   min-width: 18px;
   height: 18px;
@@ -561,16 +564,12 @@ input[type="range"] {
   line-height: 18px;
   text-align: center;
 }
-.tabs-top .tab-pill.active .tab-badge {
-  background: var(--accent-ink);
-  color: var(--accent);
-}
 
-/* pílula branca da chamada em andamento */
+/* pílula branca da chamada em andamento (só no celular, acima do menu de baixo) */
 .call-pill {
   flex: 0 1 auto;
   min-width: 0;
-  display: flex;
+  display: none;
   align-items: center;
   gap: 4px;
   height: 42px;
@@ -645,20 +644,18 @@ input[type="range"] {
   background: #0b0b0d;
   color: #ff8a80;
 }
-.call-pill[data-place="bottom"],
 .dock {
   display: none;
 }
 
-/* Faixas no topo (sem conexão, ativar notificações) */
+/* Faixas no topo do conteúdo (sem conexão, atualização, ativar notificações) */
 .banners {
   flex: none;
-  margin: 0 12px;
   border-radius: var(--r-md);
   overflow: hidden;
 }
 .banners:not(:empty) {
-  margin-bottom: 4px;
+  margin-bottom: var(--gap);
 }
 
 .connection-banner {
@@ -688,13 +685,12 @@ input[type="range"] {
   border-radius: var(--r-lg);
 }
 
-/* sala aberta: painel das salas + conversa (ou chamada) */
+/* sala aberta: a conversa (ou a chamada); a lista de salas fica na coluna lateral */
 .room-layout {
   flex: 1;
   min-height: 0;
   display: flex;
   gap: var(--gap);
-  padding: 0 12px 12px;
 }
 
 .sidebar {
@@ -811,6 +807,430 @@ button.in-voice:hover {
   display: grid;
   place-items: center;
   color: var(--muted);
+}
+
+/* ------------------------------------------------------------ trilho das rodas (computador) */
+
+/* Início, conversas com mensagem nova e as rodas, cada uma a um clique; a barrinha à esquerda diz onde você está. */
+.rail {
+  flex: none;
+  width: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.rail-group {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rail-slot {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+.rail-pill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 4px;
+  height: 0;
+  border-radius: 0 4px 4px 0;
+  background: var(--text);
+  transform: translateY(-50%);
+  transition: height 0.15s ease;
+}
+.rail-slot[data-state="unread"] .rail-pill {
+  height: 8px;
+}
+.rail-slot:hover .rail-pill {
+  height: 20px;
+}
+.rail-slot[data-state="active"] .rail-pill {
+  height: 40px;
+  background: var(--accent);
+}
+.rail-btn {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--night);
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    border-radius 0.15s ease,
+    background 0.15s ease;
+}
+.rail-btn:hover {
+  background: var(--panel-2);
+  border-radius: 14px;
+}
+.rail-home {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 21px var(--font-display);
+  letter-spacing: -0.03em;
+}
+.rail-home-dot {
+  color: var(--accent);
+}
+.rail-home[aria-current="page"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.rail-home[aria-current="page"] .rail-home-dot {
+  color: inherit;
+}
+.rail-roda .roda-badge {
+  border-radius: inherit;
+  font-size: 15px;
+}
+.rail-conv {
+  border-radius: 50%;
+  background: none;
+}
+.rail-conv .presence-dot {
+  border-color: var(--backdrop);
+}
+.rail-action {
+  color: var(--accent);
+}
+.rail-action[aria-current="page"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+/* menções (ou mensagens novas, nas conversas) no canto de baixo; gente em call no de cima */
+.rail-count,
+.rail-live {
+  position: absolute;
+  right: 8px;
+  box-sizing: border-box;
+  border: 3px solid var(--backdrop);
+  pointer-events: none;
+}
+.rail-count {
+  bottom: -4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 11px;
+  background: var(--danger);
+  color: var(--danger-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+.rail-live {
+  top: -4px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.rail-sep {
+  flex: none;
+  width: 32px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line-2);
+}
+.rail-slot[data-dragging] {
+  opacity: 0.4;
+}
+.rail-slot[data-drop]::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.rail-slot[data-drop="before"]::after {
+  top: -6px;
+}
+.rail-slot[data-drop="after"]::after {
+  bottom: -6px;
+}
+
+/* ------------------------------------------------------------ coluna lateral (computador) */
+
+/* salas da roda ou Início e conversas; embaixo, a chamada e você */
+.side-column .side-roda,
+.side-column .side-home {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar-header .roda-menu-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 10px 6px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.roda-menu-btn:hover,
+.roda-menu-btn[aria-expanded="true"] {
+  background: var(--panel-2);
+}
+.roda-menu-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roda-menu-chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.roda-menu-btn[aria-expanded="true"] .roda-menu-chevron {
+  transform: rotate(180deg);
+}
+.channel-icon {
+  flex: none;
+  color: var(--muted);
+}
+.channel-event .mono-label {
+  flex: none;
+}
+
+.side-home {
+  padding-top: 10px;
+}
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 8px 8px;
+}
+.side-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: #b4b4bc;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14.5px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.side-link:hover {
+  background: #16161a;
+  color: var(--text);
+}
+.side-link.active {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.side-link-label {
+  flex: 1;
+  min-width: 0;
+}
+.side-empty {
+  margin: 0;
+  padding: 4px 20px;
+  font-size: 13.5px;
+}
+.side-convs .conv-row {
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 14px;
+}
+.side-convs .conv-row-name {
+  font-size: 14px;
+}
+.side-convs .conv-row-preview {
+  font-size: 12.5px;
+}
+
+/* a chamada em andamento, acima de você */
+.voice-panel {
+  flex: none;
+  margin: 8px 8px 0;
+  padding: 10px 10px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+}
+.voice-panel-head {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.voice-panel-names {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.voice-panel-status {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--online);
+}
+.voice-panel:not([data-status="connected"]) .voice-panel-status {
+  color: var(--mention);
+}
+.voice-panel-where {
+  font-size: 12.5px;
+  color: var(--muted);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.voice-panel-where:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.voice-panel-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.voice-panel-btn {
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+}
+.voice-panel-btn:hover:not(:disabled) {
+  background: var(--line-2);
+}
+.voice-panel-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.voice-panel-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.voice-panel-btn[data-live] {
+  background: var(--live);
+  color: var(--danger-ink);
+}
+.voice-panel-btn.voice-panel-leave {
+  background: var(--danger);
+  color: var(--danger-ink);
+}
+.voice-panel-btn.voice-panel-leave:hover {
+  background: var(--danger);
+  filter: brightness(1.1);
+}
+
+/* você: foto e status (abre o perfil), microfone, fone e Configurações */
+.user-panel {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+.user-panel-me {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.user-panel-me:hover {
+  background: var(--panel-2);
+}
+.user-panel-me .presence-dot {
+  border-color: var(--night);
+}
+.user-panel-names {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.user-panel-name {
+  font-weight: 600;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-panel-sub {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-panel-btn {
+  color: #c8c8cf;
+}
+.user-panel-btn[data-off] {
+  color: var(--danger);
+}
+
+/* no computador, a lista de conversas fica na coluna lateral; esta é a do celular */
+@media (min-width: 761px) {
+  .conv-layout .conv-list {
+    display: none;
+  }
 }
 
 /* ------------------------------------------------------------ páginas (início e roda) */
@@ -6114,7 +6534,15 @@ a.roda-card:hover {
     flex-wrap: wrap;
   }
   /* celular: topo enxuto, abas no menu de baixo e a sala ocupando a tela toda */
+  .rail {
+    display: none;
+  }
+  .shell-body {
+    gap: 0;
+    padding: 0;
+  }
   .topbar {
+    display: flex;
     height: 60px;
     gap: 10px;
     padding: 8px 16px 0;
@@ -6125,10 +6553,6 @@ a.roda-card:hover {
   .topbar-me .avatar {
     width: 36px !important;
     height: 36px !important;
-  }
-  .tabs-top,
-  .call-pill[data-place="top"] {
-    display: none;
   }
   .banners {
     margin: 0;
@@ -6142,17 +6566,17 @@ a.roda-card:hover {
     flex: none;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .call-pill[data-place="bottom"] {
+  .call-pill {
     display: flex;
     height: 46px;
     margin: 8px 10px 0;
     padding: 0 5px 0 14px;
   }
-  .call-pill[data-place="bottom"] .call-pill-label {
+  .call-pill .call-pill-label {
     flex: 1;
     max-width: none;
   }
-  .call-pill[data-place="bottom"] .call-pill-btn {
+  .call-pill .call-pill-btn {
     height: 36px;
     padding: 0 11px;
   }

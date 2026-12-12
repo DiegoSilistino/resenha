@@ -15,7 +15,7 @@ function useMentionTotal() {
   return useApp((s) => Object.values(s.mentions).reduce((a, b) => a + b, 0));
 }
 
-/** As abas do app: no computador ficam no topo; no celular, no menu de baixo. */
+/** As abas do app no menu de baixo do celular (no computador, o trilho e a coluna lateral fazem esse papel). */
 function Tabs({ className }: { className: string }) {
   const mentions = useMentionTotal();
   const conversations = useApp(unreadConversations);
@@ -56,6 +56,7 @@ function Tabs({ className }: { className: string }) {
   );
 }
 
+/** Topo do celular: marca, app, moedas e você. No computador some (o trilho e o painel do usuário ficam no lugar). */
 export function TopBar() {
   const me = useApp((s) => s.me);
   const coins = useApp((s) => s.wallet.coins);
@@ -66,9 +67,7 @@ export function TopBar() {
       <Link to="/" className="wordmark topbar-wordmark" aria-label={`${APP_NAME}: início`}>
         {APP_NAME}
       </Link>
-      <Tabs className="tabs-top" />
       <div className="topbar-spacer" />
-      <CallPill place="top" />
       {offerDesktopApp && (
         <a className="topbar-coins" href={DESKTOP_DOWNLOAD_URL} title="Baixar o app do Resenha para Windows">
           <Download size={16} aria-hidden="true" /> Baixar app
@@ -149,7 +148,7 @@ export function TopBar() {
 export function Dock() {
   return (
     <div className="dock-area">
-      <CallPill place="bottom" />
+      <CallPill />
       <Tabs className="dock" />
     </div>
   );

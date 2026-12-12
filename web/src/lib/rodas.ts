@@ -44,3 +44,14 @@ export function waitForRoda(id: string, timeoutMs = 4_000): Promise<boolean> {
     }, timeoutMs);
   });
 }
+
+/** Sair da roda (o dono não sai: passa a roda ou apaga nos Ajustes). Para voltar, só com convite. */
+export async function leaveRoda(roda: { id: string; name: string }, navigate: (to: string, opts?: { replace?: boolean }) => unknown) {
+  if (!confirm(`Sair de ${roda.name}? Para voltar, vai precisar de um convite.`)) return;
+  try {
+    await api.leaveRoda(roda.id);
+    void navigate("/rodas", { replace: true });
+  } catch (err) {
+    toast.fromError(err);
+  }
+}

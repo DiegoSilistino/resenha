@@ -7,10 +7,9 @@ import { MuteButton } from "../components/MuteButton.tsx";
 import { plainText } from "../chat/plain.ts";
 import { MemberList } from "../layout/MemberList.tsx";
 import { canManageRoda, VoiceBars } from "../layout/Sidebar.tsx";
-import { api } from "../lib/api.ts";
+import { leaveRoda } from "../lib/rodas.ts";
 import { bannerImageStyle } from "../lib/look.ts";
 import { displayNameOf, isRodaOwner, rodaColor, rodaPerms, useApp } from "../state/app.ts";
-import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 import { joinVoice, preloadVoice, useVoice } from "../voice/controller.ts";
 import { RodaEvents } from "./RodaEvents.tsx";
@@ -38,16 +37,6 @@ export function RodaPage() {
   const text = loose.filter((c) => c.kind === "text");
   const voice = loose.filter((c) => c.kind === "voice");
   const members = Object.keys(roda.members).filter((id) => users[id] && !users[id].removed);
-
-  async function leave() {
-    if (!confirm(`Sair de ${roda!.name}? Para voltar, vai precisar de um convite.`)) return;
-    try {
-      await api.leaveRoda(roda!.id);
-      void navigate("/rodas", { replace: true });
-    } catch (err) {
-      toast.fromError(err);
-    }
-  }
 
   return (
     <main className="page">
@@ -81,7 +70,7 @@ export function RodaPage() {
                 Apelido
               </button>
               {!owner && (
-                <button type="button" className="btn btn-on-banner" onClick={() => void leave()}>
+                <button type="button" className="btn btn-on-banner" onClick={() => void leaveRoda(roda, navigate)}>
                   Sair
                 </button>
               )}

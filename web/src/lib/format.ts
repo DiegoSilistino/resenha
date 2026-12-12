@@ -21,6 +21,18 @@ export function formatDay(ts: number, now = Date.now()): string {
   return new Date(ts).getFullYear() === new Date(now).getFullYear() ? dayFmt.format(ts) : dayYearFmt.format(ts);
 }
 
+const weekdayFmt = new Intl.DateTimeFormat("pt-BR", { weekday: "short" });
+const shortDateFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" });
+
+/** Quando é o evento, curtinho para a lista de salas: "hoje 21:00", "amanhã 21:00", "sex 21:00" ou "24/12". */
+export function eventWhen(startsAt: number, now = Date.now()): string {
+  const days = Math.round((startOfDay(startsAt) - startOfDay(now)) / 86_400_000);
+  if (days <= 0) return `hoje ${timeFmt.format(startsAt)}`;
+  if (days === 1) return `amanhã ${timeFmt.format(startsAt)}`;
+  if (days < 7) return `${weekdayFmt.format(startsAt).replace(".", "")} ${timeFmt.format(startsAt)}`;
+  return shortDateFmt.format(startsAt);
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;

@@ -22,7 +22,8 @@ import { RodasPage } from "../pages/RodasPage.tsx";
 import { preloadVoice } from "../voice/controller.ts";
 import { WatchDock } from "../watch/WatchDock.tsx";
 import { AloneInCall, IncomingCall } from "./IncomingCall.tsx";
-import { Sidebar } from "./Sidebar.tsx";
+import { RodaRail } from "./RodaRail.tsx";
+import { SideColumn } from "./SideColumn.tsx";
 import { Dock, TopBar } from "./TopBar.tsx";
 
 // Partes que nem todo mundo abre ficam fora do pacote inicial (a tela de voz traz o LiveKit).
@@ -93,27 +94,33 @@ export function Shell() {
   return (
     <div className="shell">
       <TopBar />
-      <div className="banners">
-        {connection !== "online" && (
-          <div className="connection-banner" role="status">
-            Sem conexão com o servidor. Tentando reconectar…
+      <div className="shell-body">
+        <RodaRail />
+        <SideColumn />
+        <div className="shell-main">
+          <div className="banners">
+            {connection !== "online" && (
+              <div className="connection-banner" role="status">
+                Sem conexão com o servidor. Tentando reconectar…
+              </div>
+            )}
+            <UpdateBanner />
+            <NotifyPrompt />
           </div>
-        )}
-        <UpdateBanner />
-        <NotifyPrompt />
-      </div>
-      <div className="content">
-        <Routes>
-          <Route index element={<HomePage />} />
-          <Route path="/rodas" element={<RodasPage />} />
-          <Route path="/r/:rodaId" element={<RodaPage />} />
-          <Route path="/roda" element={<Navigate to="/rodas" replace />} />
-          <Route path="/conversas/:id?" element={<ConversationsPage />} />
-          <Route path="/amigos" element={<FriendsPage />} />
-          <Route path="/amigo/:code" element={<FriendLinkPage />} />
-          <Route path="/c/:channelId" element={<ChannelRoute />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+          <div className="content">
+            <Routes>
+              <Route index element={<HomePage />} />
+              <Route path="/rodas" element={<RodasPage />} />
+              <Route path="/r/:rodaId" element={<RodaPage />} />
+              <Route path="/roda" element={<Navigate to="/rodas" replace />} />
+              <Route path="/conversas/:id?" element={<ConversationsPage />} />
+              <Route path="/amigos" element={<FriendsPage />} />
+              <Route path="/amigo/:code" element={<FriendLinkPage />} />
+              <Route path="/c/:channelId" element={<ChannelRoute />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </div>
+        </div>
       </div>
       <Dock />
       <WatchDock />
@@ -259,18 +266,23 @@ function useAppUpdateReady(): string | null {
   return ready;
 }
 
-/** Sala aberta: painel das salas à esquerda (some no celular) e a conversa ou a chamada. */
+/** Sala aberta: a conversa ou a chamada (a lista de salas da roda fica na coluna lateral). */
 function ChannelRoute() {
   const { channelId = "" } = useParams();
   const channel = useApp((s) => s.channels.find((c) => c.id === channelId));
   const isConversation = useApp((s) => !!s.conversations[channelId]);
+  // a roda guarda a última sala de texto aberta: clicar nela no trilho volta para cá
+  useEffect(() => {
+    if (!channel?.rodaId || channel.kind !== "text") return;
+    const { lastRoomByRoda, set } = useSettings.getState();
+    if (lastRoomByRoda[channel.rodaId] !== channel.id) set({ lastRoomByRoda: { ...lastRoomByRoda, [channel.rodaId]: channel.id } });
+  }, [channel?.id, channel?.rodaId, channel?.kind]);
   // Conversa privada (link de notificação ou busca) tem tela própria.
   if (!channel && isConversation) return <Navigate to={`/conversas/${channelId}`} replace />;
   // Sala apagada (ou link velho): volta para a roda.
   if (!channel) return <Navigate to="/rodas" replace />;
   return (
     <div className="room-layout">
-      {channel.rodaId && <Sidebar rodaId={channel.rodaId} />}
       {channel.kind === "voice" ? (
         <Suspense fallback={<main className="main empty-state">Carregando…</main>}>
           <VoiceView key={channel.id} channel={channel} />

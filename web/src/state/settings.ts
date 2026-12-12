@@ -78,6 +78,10 @@ export interface Settings {
   themeAccent: ThemeAccent;
   themeBg: ThemeBg;
   chatWall: ChatWall;
+  /** Última sala de texto aberta em cada roda: clicar na roda no trilho volta para ela. */
+  lastRoomByRoda: Record<string, string>;
+  /** Ordem das rodas no trilho, arrumada arrastando (só neste aparelho). */
+  rodaOrder: string[];
   set(patch: Partial<Omit<Settings, "set" | "setUserVolume" | "setStreamVolume">>): void;
   setUserVolume(userId: string, volume: number): void;
   setStreamVolume(userId: string, volume: number): void;
@@ -148,6 +152,8 @@ export const useSettings = create<Settings>()(
       themeAccent: "lima",
       themeBg: "carvao",
       chatWall: "nenhum",
+      lastRoomByRoda: {},
+      rodaOrder: [],
       set: (patch) => set(patch),
       setUserVolume: (userId, volume) =>
         set((s) => ({ userVolumes: { ...s.userVolumes, [userId]: Math.min(2, Math.max(0, volume)) } })),
