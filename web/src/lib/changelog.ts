@@ -14,7 +14,10 @@ export interface Release {
 export const CHANGELOG: Release[] = [
   {
     id: 33, // 2026-12-12
-    melhorias: ["Na conversa com um amigo, clicar na foto dele lá em cima abre o perfil."],
+    melhorias: [
+      "Na conversa com um amigo, clicar na foto dele lá em cima abre o perfil.",
+      "Na conversa a dois e na tela de Amigos o perfil abre no centro da tela, como o seu; o cartão ao lado da foto ficou só para grupos e rodas.",
+    ],
   },
   {
     id: 32, // 2026-12-12

@@ -180,7 +180,7 @@ function ConversationThread({ id }: { id: string }) {
           <button
             type="button"
             className="avatar-btn"
-            onClick={(e) => useUi.getState().openProfile(other.id, e.currentTarget)}
+            onClick={() => useUi.getState().openProfile(other.id)}
             aria-label={`Perfil de ${other.displayName}`}
           >
             <ConversationAvatar conversation={conv} size={40} />

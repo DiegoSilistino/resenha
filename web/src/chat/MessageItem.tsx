@@ -69,7 +69,10 @@ export const MessageItem = memo(function MessageItem({
   const sticker = gif ? undefined : stickerFromMessage(message.content);
   const invites = gif ? [] : inviteCodes(message.content);
   const links = gif || sticker || message.poll ? [] : previewLinks(message.content);
-  const openAuthor = (e: MouseEvent<HTMLElement>) => author && !author.removed && useUi.getState().openProfile(author.id, e.currentTarget);
+  // cartão ao lado da foto só onde tem várias pessoas; na conversa a dois abre no centro
+  const inDm = useApp((s) => s.conversations[message.channelId]?.type === "dm");
+  const openAuthor = (e: MouseEvent<HTMLElement>) =>
+    author && !author.removed && useUi.getState().openProfile(author.id, inDm ? undefined : e.currentTarget);
 
   async function togglePin() {
     try {
