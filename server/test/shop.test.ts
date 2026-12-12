@@ -48,6 +48,15 @@ describe("moedas", () => {
     expect(coinDay(new Date("2026-11-25T02:00:00Z"))).toBe("2026-11-24"); // 23h em Brasília ainda é dia 24
   });
 
+  it("admin dá moedas de presente com aviso; membro não pode", async () => {
+    expect((await req(ana, "POST", `/api/admin/users/${admin.id}/coins`, { amount: 50 })).statusCode).toBe(403);
+    expect((await req(admin, "POST", `/api/admin/users/${ana.id}/coins`, { amount: 0 })).statusCode).toBe(400);
+    expect((await req(admin, "POST", `/api/admin/users/${ana.id}/coins`, { amount: 150 })).statusCode).toBe(204);
+    expect(t.ctx.store.wallet(ana.id).coins).toBe(150);
+    expect(t.ctx.store.wallet(admin.id).coins).toBe(0);
+    expect(t.ctx.store.listNotices(ana.id).at(-1)?.text).toContain("150 moedas de presente");
+  });
+
   it("bônus cresce a cada dia seguido até o teto e volta ao começo se pular um dia", () => {
     const days = ["2026-02-27", "2026-02-28", "2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05"];
     expect(days.map((d) => t.ctx.store.claimDaily(ana.id, d)?.coins)).toEqual([25, 30, 35, 40, 45, 50, 50]);

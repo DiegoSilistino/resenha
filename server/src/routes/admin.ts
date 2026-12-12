@@ -8,6 +8,7 @@ import { toPublicUser } from "../store.ts";
 import { publishUser } from "../realtime/socket.ts";
 
 const roleBody = z.object({ role: z.enum(["admin", "member"]) });
+const coinsBody = z.object({ amount: z.number().int().min(1).max(100_000) });
 
 export const inviteUrl = (ctx: AppContext, code: string) => `${ctx.config.publicUrl}/convite/${code}`;
 
@@ -123,6 +124,18 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext) {
       return { user: pub };
     },
   );
+
+  // Presente do admin: as moedas entram na hora e o aviso fica guardado se a pessoa estiver offline.
+  app.post<{ Params: { id: string } }>("/api/admin/users/:id/coins", { preHandler: requireAdmin }, async (req, reply) => {
+    const { amount } = parse(coinsBody, req.body);
+    const user = manageableUser(req.params.id);
+    store.addCoins(user.id, amount);
+    hub.sendToUser(user.id, { type: "wallet", wallet: store.wallet(user.id) });
+    const from = currentUser(req).displayName;
+    const notice = store.addNotice(user.id, `Você ganhou ${amount} moedas de presente de ${from}. Gaste na Loja (Configurações → Loja).`);
+    hub.sendToUser(user.id, { type: "user.notice", notice });
+    return reply.status(204).send();
+  });
 
   app.patch<{ Params: { id: string } }>(
     "/api/admin/users/:id/role",

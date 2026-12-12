@@ -270,6 +270,7 @@ function MembersTab() {
         Desativar desconecta a pessoa e pode ser desfeito. Remover apaga a conta de vez (bom para conta duplicada ou
         de quem saiu do grupo).
       </p>
+      <GiveCoins users={list.filter((u) => !u.disabled)} />
       <ul className="admin-list">
         {list.map((u) => (
           <li key={u.id} data-disabled={u.disabled || undefined}>
@@ -331,6 +332,45 @@ function MembersTab() {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Presente de moedas para qualquer conta (inclusive a sua): a pessoa recebe um aviso. */
+function GiveCoins({ users }: { users: AdminUser[] }) {
+  const [userId, setUserId] = useState("");
+  const [amount, setAmount] = useState("100");
+
+  async function give(e: FormEvent) {
+    e.preventDefault();
+    const u = users.find((x) => x.id === userId);
+    if (!u) return;
+    try {
+      await api.adminGiveCoins(u.id, Number(amount));
+      toast.info(`${amount} moedas enviadas para ${u.displayName}.`);
+    } catch (err) {
+      toast.fromError(err);
+    }
+  }
+
+  return (
+    <form className="invite-form" onSubmit={give}>
+      <label className="field">
+        <span>Dar moedas para</span>
+        <select value={userId} onChange={(e) => setUserId(e.target.value)} required>
+          <option value="">Escolha…</option>
+          {users.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.displayName} (@{u.username})
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        <span>Quantas</span>
+        <input type="number" min={1} max={100000} step={1} value={amount} onChange={(e) => setAmount(e.target.value)} required />
+      </label>
+      <button className="btn btn-primary">Dar moedas</button>
+    </form>
   );
 }
 

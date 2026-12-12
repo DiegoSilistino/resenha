@@ -271,6 +271,7 @@ export const api = {
   removeUser: (id: string) => request<void>("DELETE", `/api/admin/users/${id}`),
   adminUsers: () => request<{ users: AdminUser[] }>("GET", "/api/admin/users"),
   setUserRole: (id: string, role: Role) => request<{ user: PublicUser }>("PATCH", `/api/admin/users/${id}/role`, { role }),
+  adminGiveCoins: (id: string, amount: number) => request<void>("POST", `/api/admin/users/${id}/coins`, { amount }),
   backupInfo: () => request<BackupInfo>("GET", "/api/admin/backup/info"),
   adminErrors: () => request<{ errors: ClientErrorEntry[] }>("GET", "/api/admin/errors"),
   clearAdminErrors: () => request<void>("DELETE", "/api/admin/errors"),
