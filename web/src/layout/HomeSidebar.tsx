@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router";
-import { Coins, Plus, Users } from "lucide-react";
+import { AtSign, Coins, Plus, Search, Users } from "lucide-react";
 import { ConversationRow, lastAt } from "../pages/ConversationsPage.tsx";
 import { useApp } from "../state/app.ts";
 import { useShopNews } from "../state/settings.ts";
@@ -11,12 +11,18 @@ export function HomeSidebar() {
   const conversations = useApp((s) => s.conversations);
   const requests = useApp((s) => Object.values(s.friends).filter((f) => f.status === "incoming").length);
   const coins = useApp((s) => s.wallet.coins);
+  const mentions = useApp((s) => Object.values(s.mentions).reduce((a, b) => a + b, 0));
   const shopNews = useShopNews();
   const onHome = path === "/" || path.startsWith("/amigos");
   const sorted = Object.values(conversations).sort((a, b) => lastAt(b) - lastAt(a));
 
   return (
     <div className="side-home">
+      <button type="button" className="side-search" onClick={() => useUi.getState().setQuickOpen(true)}>
+        <Search size={16} aria-hidden="true" />
+        <span className="side-link-label">Ir para…</span>
+        <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
+      </button>
       <nav className="side-nav" aria-label="Início">
         <Link to="/" className={`side-link${onHome ? " active" : ""}`} aria-current={onHome ? "page" : undefined}>
           <Users size={18} aria-hidden="true" />
@@ -24,6 +30,19 @@ export function HomeSidebar() {
           {requests > 0 && (
             <span className="tab-badge" aria-label={`${requests} ${requests === 1 ? "pedido" : "pedidos"} de amizade`}>
               {requests}
+            </span>
+          )}
+        </Link>
+        <Link
+          to="/mencoes"
+          className={`side-link${path === "/mencoes" ? " active" : ""}`}
+          aria-current={path === "/mencoes" ? "page" : undefined}
+        >
+          <AtSign size={18} aria-hidden="true" />
+          <span className="side-link-label">Menções</span>
+          {mentions > 0 && (
+            <span className="tab-badge" aria-label={`${mentions} ${mentions === 1 ? "menção" : "menções"} a você`}>
+              {mentions > 99 ? "99+" : mentions}
             </span>
           )}
         </Link>

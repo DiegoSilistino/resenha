@@ -13,6 +13,17 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 36, // 2026-12-12
+    novidades: [
+      "Ctrl+K abre o \"Ir para…\": digite o começo do nome de uma roda, sala, conversa ou amigo e aperte Enter. # filtra só salas, @ só pessoas e ! só rodas.",
+      "Atalhos de teclado: Alt+↑/↓ troca de sala, Alt+Shift+↑/↓ vai para a próxima com mensagem nova, Ctrl+Shift+M liga e desliga o microfone e Ctrl+Shift+D ensurdece. Ctrl+/ mostra todos.",
+      "No celular, as rodas ficam numa gaveta: toque no botão do topo ou arraste da borda esquerda. O menu de baixo ganhou Menções (onde te chamaram) e Você (seu perfil e status).",
+    ],
+    melhorias: [
+      "Salas e conversas abrem mais rápido: as mensagens começam a carregar quando você passa o mouse e, enquanto chegam, aparece o desenho delas no lugar do \"Carregando…\".",
+    ],
+  },
+  {
     id: 35, // 2026-12-12
     novidades: [
       "O Início virou a tela dos Amigos: uma linha por amigo, com busca, e Mensagem, Ligar e mais opções ao passar o mouse. Ao lado, \"Rolando agora\" mostra as calls abertas, quem está jogando e os eventos da semana nas suas rodas.",

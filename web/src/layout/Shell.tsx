@@ -20,7 +20,10 @@ import { RodaPage } from "../pages/RodaPage.tsx";
 import { RodasPage } from "../pages/RodasPage.tsx";
 import { preloadVoice } from "../voice/controller.ts";
 import { WatchDock } from "../watch/WatchDock.tsx";
+import { MentionsPage } from "../pages/MentionsPage.tsx";
 import { AloneInCall, IncomingCall } from "./IncomingCall.tsx";
+import { MobileDrawer, useEdgeSwipe } from "./MobileDrawer.tsx";
+import { ShortcutsHelp, useShortcuts } from "./Shortcuts.tsx";
 import { RodaRail } from "./RodaRail.tsx";
 import { SideColumn } from "./SideColumn.tsx";
 import { Dock, TopBar } from "./TopBar.tsx";
@@ -41,6 +44,7 @@ const NewGroupModal = lazyChunk(() => import("../modals/NewGroupModal.tsx").then
 const ShareDialog = lazyChunk(() => import("../modals/ShareDialog.tsx").then((m) => m.ShareDialog));
 const loadSearch = () => import("../search/SearchPanel.tsx");
 const SearchPanel = lazyChunk(() => loadSearch().then((m) => m.SearchPanel));
+const QuickSwitcher = lazyChunk(() => import("./QuickSwitcher.tsx").then((m) => m.QuickSwitcher));
 
 /** Depois que a página abriu e ficou ociosa, baixa a voz em segundo plano: entrar na chamada fica instantâneo. */
 function useIdlePreload(ready: boolean) {
@@ -71,7 +75,11 @@ export function Shell() {
   const newRoom = useUi((s) => s.newRoom);
   const inviteRodaId = useUi((s) => s.inviteRodaId);
   const nicknameRodaId = useUi((s) => s.nicknameRodaId);
+  const quickOpen = useUi((s) => s.quickOpen);
+  const shortcutsOpen = useUi((s) => s.shortcutsOpen);
   const navigate = useNavigate();
+  useShortcuts();
+  useEdgeSwipe();
   useDocumentTitle();
   useTaskbarBadge();
   useIdlePreload(ready);
@@ -116,6 +124,7 @@ export function Shell() {
               <Route path="/conversas/:id?" element={<ConversationsPage />} />
               <Route path="/amigos" element={<HomePage />} />
               <Route path="/amigo/:code" element={<FriendLinkPage />} />
+              <Route path="/mencoes" element={<MentionsPage />} />
               <Route path="/c/:channelId" element={<ChannelRoute />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
@@ -123,6 +132,7 @@ export function Shell() {
         </div>
       </div>
       <Dock />
+      <MobileDrawer />
       <WatchDock />
       <IncomingCall />
       <AloneInCall />
@@ -139,6 +149,8 @@ export function Shell() {
         {newRoom && <NewRoomModal key={newRoom.rodaId + newRoom.kind} />}
         {inviteRodaId && <InviteFriendsDialog key={inviteRodaId} />}
         {nicknameRodaId && <NicknameModal key={nicknameRodaId} />}
+        {quickOpen && <QuickSwitcher />}
+        {shortcutsOpen && <ShortcutsHelp />}
       </Suspense>
     </div>
   );

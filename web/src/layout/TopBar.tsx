@@ -9,20 +9,23 @@ import { unreadConversations, useApp } from "../state/app.ts";
 import { useShopNews } from "../state/settings.ts";
 import { useUi } from "../state/ui.ts";
 import { CallPill } from "./CallPill.tsx";
+import { DrawerButton } from "./MobileDrawer.tsx";
 
-/** Menções a você ainda não lidas em todos os canais (o número que aparece na aba Rodas). */
+/** Menções a você ainda não lidas em todos os canais (o número que aparece na aba Menções). */
 function useMentionTotal() {
   return useApp((s) => Object.values(s.mentions).reduce((a, b) => a + b, 0));
 }
 
-/** As abas do app no menu de baixo do celular (no computador, o trilho e a coluna lateral fazem esse papel). */
+/**
+ * As abas do menu de baixo do celular: Início (amigos), Conversas, Menções e Você. As rodas ficam na gaveta
+ * (botão do topo ou arrastando da borda). No computador, o trilho e a coluna lateral fazem esse papel.
+ */
 function Tabs({ className }: { className: string }) {
+  const me = useApp((s) => s.me);
   const mentions = useMentionTotal();
   const conversations = useApp(unreadConversations);
   const requests = useApp((s) => Object.values(s.friends).filter((f) => f.status === "incoming").length);
-  // Dentro de uma sala ou da página de uma roda, a aba Rodas fica acesa.
   const path = useLocation().pathname;
-  const inRoda = path.startsWith("/c/") || path.startsWith("/r/");
   const onHome = path === "/" || path.startsWith("/amigos");
   return (
     <nav className={className} aria-label="Seções">
@@ -42,26 +45,30 @@ function Tabs({ className }: { className: string }) {
           </span>
         )}
       </NavLink>
-      <NavLink to="/rodas" className={({ isActive }) => `tab-pill${isActive || inRoda ? " active" : ""}`}>
-        Rodas
+      <NavLink to="/mencoes" className="tab-pill">
+        Menções
         {mentions > 0 && (
           <span className="tab-badge" aria-label={`${mentions} ${mentions === 1 ? "menção" : "menções"} a você`}>
             {mentions > 99 ? "99+" : mentions}
           </span>
         )}
       </NavLink>
+      <button type="button" className="tab-pill tab-me" onClick={() => me && useUi.getState().openProfile(me.id)} aria-label="Seu perfil e status">
+        {me && <Avatar user={me} size={22} online />}
+        Você
+      </button>
     </nav>
   );
 }
 
-/** Topo do celular: marca, app, moedas e você. No computador some (o trilho e o painel do usuário ficam no lugar). */
+/** Topo do celular: a gaveta das rodas, a marca, o app e as moedas. No computador some (o trilho fica no lugar). */
 export function TopBar() {
-  const me = useApp((s) => s.me);
   const coins = useApp((s) => s.wallet.coins);
   const shopNews = useShopNews();
   const [installHelp, setInstallHelp] = useState(false);
   return (
     <header className="topbar">
+      <DrawerButton />
       <Link to="/" className="wordmark topbar-wordmark" aria-label={`${APP_NAME}: início`}>
         {APP_NAME}
       </Link>
@@ -128,15 +135,6 @@ export function TopBar() {
             Novo
           </span>
         )}
-      </button>
-      <button
-        type="button"
-        className="topbar-me"
-        onClick={() => me && useUi.getState().openProfile(me.id)}
-        aria-label="Seu perfil e status"
-        title="Seu perfil e status"
-      >
-        {me && <Avatar user={me} size={40} online />}
       </button>
     </header>
   );

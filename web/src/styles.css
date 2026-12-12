@@ -523,18 +523,6 @@ input[type="range"] {
   flex: 1;
   min-width: 0;
 }
-.topbar-me {
-  flex: none;
-  display: grid;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-}
-.topbar-me .presence-dot {
-  border-color: var(--backdrop);
-}
 
 .tab-pill {
   display: flex;
@@ -1118,6 +1106,348 @@ button.in-voice:hover {
   }
 }
 
+/* ------------------------------------------------------------ Ir para… (Ctrl+K) e atalhos */
+
+.modal:has(> .quick) {
+  width: min(600px, calc(100vw - 24px));
+  margin-top: 14vh;
+  overflow: hidden;
+}
+.quick {
+  display: flex;
+  flex-direction: column;
+}
+.quick-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px 0 18px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.quick-field input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]) {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font-size: 18px;
+  outline: none;
+}
+.quick-kbd,
+.side-search kbd,
+.shortcut-list kbd {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  color: var(--muted);
+  font: 500 11.5px var(--font-mono);
+}
+.quick-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 4px 18px;
+}
+.quick-head > .mono-label {
+  flex: 1;
+}
+.quick-filters {
+  display: flex;
+  gap: 6px;
+}
+.quick-filter {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: none;
+  color: #c8c8cf;
+  font: 500 12px var(--font-mono);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.quick-filter:hover,
+.quick-filter[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.quick-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 8px 8px;
+  max-height: min(424px, 52dvh);
+  overflow-y: auto;
+}
+.quick-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 12px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.quick-item[aria-selected="true"] {
+  background: var(--panel-2);
+}
+.quick-item .presence-dot {
+  border-color: var(--panel);
+}
+.quick-item[aria-selected="true"] .presence-dot {
+  border-color: var(--panel-2);
+}
+.quick-tile {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--muted);
+}
+.quick-item[aria-selected="true"] .quick-tile {
+  background: var(--line-2);
+}
+.quick-names {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.quick-label {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quick-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quick-empty {
+  padding: 28px 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.quick-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--line);
+  background: #141417;
+}
+.quick-foot-tip {
+  margin-left: auto;
+}
+
+.shortcut-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.shortcut-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.shortcut-row dd {
+  margin: 0;
+}
+
+/* "Ir para…" no topo da coluna do Início */
+.side-search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 8px 8px;
+  height: 40px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--backdrop);
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.side-search:hover {
+  border-color: var(--line-2);
+  color: var(--text);
+}
+
+/* Menções */
+.mention-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+}
+.mention-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  color: var(--text);
+  text-decoration: none;
+}
+.mention-row:hover {
+  background: var(--panel-2);
+}
+
+/* enquanto a primeira página chega */
+.messages-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 20px 4px;
+}
+.skeleton-row {
+  display: flex;
+  gap: 12px;
+}
+.skeleton-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.skeleton-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 2px;
+}
+.skeleton-bar {
+  height: 14px;
+  border-radius: 7px;
+}
+.skeleton-name {
+  width: 90px;
+  height: 11px;
+}
+.skeleton-avatar,
+.skeleton-bar {
+  background: linear-gradient(90deg, var(--panel) 0%, var(--panel-2) 40%, var(--panel) 80%);
+  background-size: 300% 100%;
+  animation: skeleton 1.4s ease-in-out infinite;
+}
+@keyframes skeleton {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* ------------------------------------------------------------ celular: gaveta das rodas */
+
+.drawer-btn {
+  position: relative;
+  margin-left: -6px;
+  color: var(--text);
+}
+.drawer-btn[data-news]::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--backdrop);
+  border-radius: 50%;
+  background: var(--danger);
+}
+.drawer-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+}
+.drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(6 6 8 / 0.6);
+  animation: drawer-fade 0.18s ease-out;
+}
+.drawer {
+  position: relative;
+  width: min(352px, calc(100vw - 48px));
+  height: 100%;
+  display: flex;
+  gap: 8px;
+  padding: calc(12px + env(safe-area-inset-top)) 8px calc(12px + env(safe-area-inset-bottom)) 0;
+  background: var(--backdrop);
+  box-shadow: 16px 0 40px rgb(0 0 0 / 0.5);
+  animation: drawer-in 0.2s ease-out;
+}
+.drawer .rail {
+  display: flex;
+}
+.drawer .side-column {
+  display: flex;
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes drawer-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (min-width: 761px) {
+  .drawer-btn,
+  .drawer-layer {
+    display: none;
+  }
+}
+
+/* aba "Você" do menu de baixo, com a sua foto */
+.tab-me {
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.dock .tab-me::before {
+  display: none;
+}
+/* a foto ocupa o lugar da barrinha das outras abas, sem empurrar o texto */
+.dock .tab-me .avatar {
+  margin: -9px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-avatar,
+  .skeleton-bar,
+  .drawer,
+  .drawer-backdrop {
+    animation: none;
+  }
+}
+
 /* ------------------------------------------------------------ trilho das rodas (computador) */
 
 /* Início, conversas com mensagem nova e as rodas, cada uma a um clique; a barrinha à esquerda diz onde você está. */
@@ -1162,8 +1492,10 @@ button.in-voice:hover {
 .rail-slot[data-state="unread"] .rail-pill {
   height: 8px;
 }
-.rail-slot:hover .rail-pill {
-  height: 20px;
+@media (hover: hover) {
+  .rail-slot:hover .rail-pill {
+    height: 20px;
+  }
 }
 .rail-slot[data-state="active"] .rail-pill {
   height: 40px;
@@ -6752,10 +7084,6 @@ a.roda-card:hover {
   }
   .topbar-wordmark {
     font-size: 19px;
-  }
-  .topbar-me .avatar {
-    width: 36px !important;
-    height: 36px !important;
   }
   .banners {
     margin: 0;

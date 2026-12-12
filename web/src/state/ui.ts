@@ -37,6 +37,12 @@ interface UiState {
   shareDialogOpen: boolean;
   /** Painel de busca de mensagens aberto. */
   searchOpen: boolean;
+  /** "Ir para…" (Ctrl+K) aberto. */
+  quickOpen: boolean;
+  /** Lista de atalhos de teclado (Ctrl+/) aberta. */
+  shortcutsOpen: boolean;
+  /** Celular: gaveta com as rodas e as salas aberta. */
+  drawerOpen: boolean;
   /** Título da página atual (o contador de não lidas é somado na frente). */
   pageTitle: string;
   /** canal -> mensagem que está sendo respondida no compositor */
@@ -59,6 +65,9 @@ interface UiState {
   setNicknameRoda(rodaId: string | null): void;
   setShareDialogOpen(open: boolean): void;
   setSearchOpen(open: boolean): void;
+  setQuickOpen(open: boolean): void;
+  setShortcutsOpen(open: boolean): void;
+  setDrawerOpen(open: boolean): void;
   setPageTitle(title: string): void;
   setReplying(channelId: string, messageId: number | null): void;
   setEditing(id: number | null): void;
@@ -82,6 +91,9 @@ export const useUi = create<UiState>()((set) => ({
   nicknameRodaId: null,
   shareDialogOpen: false,
   searchOpen: false,
+  quickOpen: false,
+  shortcutsOpen: false,
+  drawerOpen: false,
   pageTitle: "Resenha",
   replying: {},
   editingId: null,
@@ -101,6 +113,9 @@ export const useUi = create<UiState>()((set) => ({
   setNicknameRoda: (nicknameRodaId) => set({ nicknameRodaId }),
   setShareDialogOpen: (shareDialogOpen) => set({ shareDialogOpen }),
   setSearchOpen: (searchOpen) => set({ searchOpen }),
+  setQuickOpen: (quickOpen) => set({ quickOpen }),
+  setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
+  setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
   setPageTitle: (pageTitle) => set({ pageTitle }),
   setReplying: (channelId, messageId) =>
     set((s) => {

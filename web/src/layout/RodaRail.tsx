@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import { useShallow } from "zustand/react/shallow";
 import { Compass, Download, Plus, Volume2 } from "lucide-react";
 import type { Conversation, Roda } from "@resenha/shared";
+import { prefetchMessages } from "../chat/prefetch.ts";
 import { useMuteContextMenu } from "../components/MuteButton.tsx";
 import { DESKTOP_DOWNLOAD_URL, offerDesktopApp } from "../lib/desktop.ts";
 import { orderRodas, rodaActivity, rodaHref, rodaOfPath } from "../lib/rodaNav.ts";
@@ -128,6 +129,7 @@ function RailConversation({ conversation: c, active }: { conversation: Conversat
     <RailSlot state={active ? "active" : "unread"}>
       <Link
         to={`/conversas/${c.id}`}
+        onPointerEnter={() => prefetchMessages(c.id)}
         className="rail-btn rail-conv"
         aria-current={active ? "page" : undefined}
         aria-label={`${title}: ${unread} ${unread === 1 ? "mensagem nova" : "mensagens novas"}`}
@@ -164,6 +166,7 @@ function RailRoda({ roda, active, drag }: { roda: Roda; active: boolean; drag: R
         aria-label={parts.join(", ")}
         title={roda.name}
         onContextMenu={muteMenu.onContextMenu}
+        onPointerEnter={() => href.startsWith("/c/") && prefetchMessages(href.slice(3))}
         draggable={false}
       >
         <RodaBadge roda={roda} size={48} />

@@ -6,6 +6,7 @@ import { Avatar } from "../components/Avatar.tsx";
 import { InVoice } from "../components/InVoice.tsx";
 import { MuteButton } from "../components/MuteButton.tsx";
 import { ChatPanel } from "../chat/ChatPanel.tsx";
+import { prefetchMessages } from "../chat/prefetch.ts";
 import { plainText } from "../chat/plain.ts";
 import { BackToRoda } from "../layout/BackToRoda.tsx";
 import { api } from "../lib/api.ts";
@@ -94,7 +95,13 @@ export function ConversationRow({ conversation: c, active, avatarSize = 46 }: { 
       : "Sem mensagens ainda.";
   return (
     <li>
-      <Link to={`/conversas/${c.id}`} className="conv-row" aria-current={active ? "page" : undefined} data-unread={unread > 0 || undefined}>
+      <Link
+        to={`/conversas/${c.id}`}
+        className="conv-row"
+        aria-current={active ? "page" : undefined}
+        data-unread={unread > 0 || undefined}
+        onPointerEnter={() => prefetchMessages(c.id)}
+      >
         <ConversationAvatar conversation={c} size={avatarSize} />
         <span className="conv-row-text">
           <span className="conv-row-top">

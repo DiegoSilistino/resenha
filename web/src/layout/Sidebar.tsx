@@ -19,6 +19,7 @@ import type { Channel, ChannelKind, Me, Roda, VoiceMember } from "@resenha/share
 import { Avatar } from "../components/Avatar.tsx";
 import { MuteButton, useMuteContextMenu } from "../components/MuteButton.tsx";
 import { placePopover, usePopoverDismiss } from "../chat/popover.ts";
+import { prefetchMessages } from "../chat/prefetch.ts";
 import { eventWhen, initials } from "../lib/format.ts";
 import { bannerImageStyle } from "../lib/look.ts";
 import { leaveRoda, moveRoom } from "../lib/rodas.ts";
@@ -61,7 +62,7 @@ export function canManageRoda(roda: Roda | undefined, me: Me | null | false): bo
   return isRodaOwner(roda, me) || perms.has("convidar") || perms.has("expulsar") || perms.has("salas");
 }
 
-/** Painel das salas da roda, na coluna lateral (no celular, a página da roda faz esse papel). */
+/** Painel das salas da roda, na coluna lateral (no celular, na gaveta que abre pelo botão do topo). */
 export function Sidebar({ rodaId }: { rodaId: string }) {
   const roda = useApp((s) => s.rodas[rodaId]);
   const me = useApp((s) => s.me);
@@ -346,7 +347,12 @@ function TextChannelItem({ channel, canEdit, drag }: { channel: Channel; canEdit
   const mentions = useApp((s) => s.mentions[channel.id] ?? 0);
   return (
     <li className="channel-item" data-editable={canEdit || undefined} {...drag}>
-      <NavLink to={`/c/${channel.id}`} className="channel-link" data-unread={unread || undefined}>
+      <NavLink
+        to={`/c/${channel.id}`}
+        className="channel-link"
+        data-unread={unread || undefined}
+        onPointerEnter={() => prefetchMessages(channel.id)}
+      >
         <span className="channel-hash" aria-hidden="true">
           #
         </span>

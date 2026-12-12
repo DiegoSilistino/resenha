@@ -7,6 +7,7 @@ import { displayNameOf, readPositionOf, useApp } from "../state/app.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 import { MessageItem } from "./MessageItem.tsx";
+import { loadMessages } from "./prefetch.ts";
 
 /** Mensagens do mesmo autor, em até 7 minutos, ficam agrupadas sem repetir nome e avatar. */
 const GROUP_WINDOW_MS = 7 * 60 * 1000;
@@ -36,19 +37,8 @@ export function MessageList({ channel }: { channel: Channel }) {
   const firstNewId = hadNew ? firstUnreadId(items, readAtOpen, meId, !!state?.hasMore) : null;
   const newLine = useRef<HTMLDivElement>(null);
 
-  // Primeira carga do canal.
-  useEffect(() => {
-    const s = useApp.getState().messages[channel.id];
-    if (s?.loaded || s?.loading) return;
-    useApp.getState().setMessages(channel.id, { loading: true });
-    api
-      .messages(channel.id)
-      .then((r) => useApp.getState().setMessages(channel.id, { items: r.messages, hasMore: r.hasMore, loaded: true, loading: false }))
-      .catch((err) => {
-        useApp.getState().setMessages(channel.id, { loading: false });
-        toast.fromError(err, "Não foi possível carregar as mensagens");
-      });
-  }, [channel.id, state?.loaded]);
+  // Primeira carga do canal (se a lista de salas já não adiantou ao passar o mouse).
+  useEffect(() => loadMessages(channel.id), [channel.id, state?.loaded]);
 
   /** Carrega a página anterior; com `since`, tudo até essa mensagem de uma vez (pulo para antiga). */
   const loadOlder = useCallback((since?: number): Promise<void> => {
@@ -194,7 +184,8 @@ export function MessageList({ channel }: { channel: Channel }) {
               )}
             </div>
           )}
-          {state?.loading && <p className="messages-loading">Carregando mensagens…</p>}
+          {state?.loading && state.loaded && <p className="messages-loading">Carregando mensagens…</p>}
+          {!state?.loaded && <MessagesSkeleton />}
           {items.map((m, i) => {
             const prev = items[i - 1];
             const newDay = !prev || !sameDay(prev.createdAt, m.createdAt);
@@ -255,4 +246,21 @@ export function firstUnreadId(items: Message[], read: number, meId: string | nul
 function isGrouped(prev: Message | undefined, m: Message): boolean {
   // resposta sempre mostra nome e avatar (a citação fica acima deles)
   return !!prev && !m.replyTo && prev.authorId === m.authorId && m.createdAt - prev.createdAt < GROUP_WINDOW_MS;
+}
+
+/** Enquanto a primeira página chega: o desenho das mensagens no lugar de um "Carregando…". */
+function MessagesSkeleton() {
+  return (
+    <div className="messages-skeleton" aria-label="Carregando mensagens" role="status">
+      {[62, 38, 80, 46, 70].map((w, i) => (
+        <div key={i} className="skeleton-row">
+          <span className="skeleton-avatar" />
+          <span className="skeleton-lines">
+            <span className="skeleton-bar skeleton-name" />
+            <span className="skeleton-bar" style={{ width: `${w}%` }} />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
 }
