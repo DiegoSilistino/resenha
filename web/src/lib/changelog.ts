@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 30, // 2026-12-11
+    novidades: [
+      "Leva nova na Loja: 8 auras animadas para a foto, 6 efeitos de nick e 6 cenários para o cartão. As peças do mesmo tema formam conjuntos que saem 20% mais baratos comprados juntos; se você já tem uma, o desconto vale para o que falta.",
+    ],
+  },
+  {
     id: 29, // 2026-12-11
     novidades: [
       "Mais jeitos de ganhar moedas: o bônus do dia cresce a cada dia seguido (até 50), cada mensagem enviada vale 1 moeda (até 20 por dia) e você ganha 100 quando alguém cria conta pelo seu convite.",
