@@ -20,6 +20,7 @@ import { createSession, SESSION_COOKIE, SESSION_TTL_MS } from "../auth/sessions.
 import { toPublicUser } from "../store.ts";
 import { publishUser } from "../realtime/socket.ts";
 import { joinViaInvite } from "./rodas.ts";
+import { payInvite } from "./shop.ts";
 import { checkCode, checkSecondFactor, issueCode } from "../auth/codes.ts";
 import { emailTaken, sendEmailCode } from "./account.ts";
 
@@ -210,6 +211,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext) {
     // sem convite, a pessoa entra nas rodas abertas ou espera alguém chamar
     const invite = body.code === undefined ? null : store.inviteByCode(body.code);
     if (invite) joinViaInvite(ctx, user, invite);
+    if (invite?.createdBy) payInvite(ctx, invite.createdBy, user.displayName);
     // e-mail opcional: chega um código; a conta já existe, confirmar é o passo seguinte (dá para pular)
     const emailPending = !!body.email && (await sendEmailCode(ctx, user, body.email, req.log));
     const { token } = createSession(store, user.id, req.headers["user-agent"] ?? null);

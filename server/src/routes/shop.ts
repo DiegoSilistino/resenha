@@ -6,21 +6,36 @@ import { badRequest, currentUser, notFound } from "../http.ts";
 /** Dia no fuso do Brasil ("2026-11-24"): o bônus diário e o teto de moedas de call viram à meia-noite daqui. */
 export const coinDay = (now = new Date()) => now.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 
-/** Bônus do dia ao conectar: só a primeira conexão do dia ganha, e a pessoa fica sabendo. */
+/** Bônus do dia ao conectar: só a primeira conexão do dia ganha (mais a cada dia seguido), e a pessoa fica sabendo. */
 export function grantDaily(ctx: AppContext, userId: string): void {
-  if (!ctx.store.claimDaily(userId, coinDay())) return;
-  ctx.hub.sendToUser(userId, { type: "wallet", wallet: ctx.store.wallet(userId), daily: COINS.daily });
+  const got = ctx.store.claimDaily(userId, coinDay());
+  if (!got) return;
+  const streak = got.streak > 1 ? ` (${got.streak} dias seguidos)` : "";
+  const note = `+${got.coins} moedas por aparecer hoje${streak}. Gaste na Loja (Configurações → Loja).`;
+  ctx.hub.sendToUser(userId, { type: "wallet", wallet: ctx.store.wallet(userId), note });
 }
+
+const payCapped = (ctx: AppContext, userId: string, day: string, kind: "voice" | "message") => {
+  if (ctx.store.addCappedCoin(userId, day, kind)) ctx.hub.sendToUser(userId, { type: "wallet", wallet: ctx.store.wallet(userId) });
+};
 
 /** Roda a cada minuto: quem está em call com mais alguém ganha moeda (até o teto do dia). */
 export function payVoiceMinute(ctx: AppContext): void {
   const day = coinDay();
   for (const members of Object.values(ctx.voice.snapshot())) {
     if (members.length < 2) continue;
-    for (const { userId } of members) {
-      if (ctx.store.addVoiceCoin(userId, day)) ctx.hub.sendToUser(userId, { type: "wallet", wallet: ctx.store.wallet(userId) });
-    }
+    for (const { userId } of members) payCapped(ctx, userId, day, "voice");
   }
+}
+
+/** Mensagem enviada: moeda até o teto do dia. */
+export const payMessage = (ctx: AppContext, userId: string) => payCapped(ctx, userId, coinDay(), "message");
+
+/** Alguém criou conta pelo convite de `inviterId`: quem convidou ganha e fica sabendo. */
+export function payInvite(ctx: AppContext, inviterId: string, newcomer: string): void {
+  ctx.store.addCoins(inviterId, COINS.invite);
+  const note = `+${COINS.invite} moedas: ${newcomer} entrou pelo seu convite.`;
+  ctx.hub.sendToUser(inviterId, { type: "wallet", wallet: ctx.store.wallet(inviterId), note });
 }
 
 export function registerShopRoutes(app: FastifyInstance, ctx: AppContext) {

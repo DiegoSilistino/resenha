@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { COINS, DEFAULT_LOOK, shopItem } from "@resenha/shared";
 import { coinDay, payVoiceMinute } from "../src/routes/shop.ts";
-import { createTestApp, listen, registerUser, TestSocket, voiceChannelId, type TestApp, type TestUser } from "./helpers.ts";
+import { createTestApp, listen, registerUser, TestSocket, textChannelId, voiceChannelId, type TestApp, type TestUser } from "./helpers.ts";
 
 let t: TestApp;
 let admin: TestUser;
@@ -15,7 +15,7 @@ afterEach(async () => t.close());
 
 const req = (u: TestUser, method: "GET" | "POST" | "PATCH" | "DELETE", url: string, payload?: object) =>
   t.app.inject({ method, url, headers: { cookie: u.cookie }, ...(payload ? { payload } : {}) });
-/** Dá moedas pelo bônus de dias passados (25 por dia). */
+/** Dá moedas pelo bônus de dias passados (25 ou mais por dia). */
 const giveCoins = (u: TestUser, days: number) => {
   for (let d = 1; d <= days; d++) t.ctx.store.claimDaily(u.id, `2000-01-${String(d).padStart(2, "0")}`);
 };
@@ -25,7 +25,7 @@ describe("moedas", () => {
     const port = await listen(t);
     const first = await TestSocket.connect(port, ana.cookie);
     expect((await first.waitFor("hello")).wallet).toEqual({ coins: 0, items: [] });
-    expect(await first.waitFor("wallet")).toMatchObject({ wallet: { coins: COINS.daily }, daily: COINS.daily });
+    expect(await first.waitFor("wallet")).toMatchObject({ wallet: { coins: COINS.daily }, note: expect.stringContaining(`+${COINS.daily} moedas`) });
 
     const second = await TestSocket.connect(port, ana.cookie);
     expect((await second.waitFor("hello")).wallet.coins).toBe(COINS.daily);
@@ -44,8 +44,37 @@ describe("moedas", () => {
     for (let i = 0; i < COINS.voiceDailyMax + 10; i++) payVoiceMinute(t.ctx);
     expect(t.ctx.store.wallet(ana.id).coins).toBe(COINS.voiceDailyMax);
     // dia seguinte: o contador zera
-    expect(t.ctx.store.addVoiceCoin(ana.id, "2999-01-01")).toBe(true);
+    expect(t.ctx.store.addCappedCoin(ana.id, "2999-01-01", "voice")).toBe(true);
     expect(coinDay(new Date("2026-11-25T02:00:00Z"))).toBe("2026-11-24"); // 23h em Brasília ainda é dia 24
+  });
+
+  it("bônus cresce a cada dia seguido até o teto e volta ao começo se pular um dia", () => {
+    const days = ["2026-02-27", "2026-02-28", "2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05"];
+    expect(days.map((d) => t.ctx.store.claimDaily(ana.id, d)?.coins)).toEqual([25, 30, 35, 40, 45, 50, 50]);
+    expect(t.ctx.store.claimDaily(ana.id, "2026-03-05")).toBeNull();
+    expect(t.ctx.store.claimDaily(ana.id, "2026-03-07")).toEqual({ coins: COINS.daily, streak: 1 });
+    expect(t.ctx.store.wallet(ana.id).coins).toBe(275 + COINS.daily);
+  });
+
+  it("mensagem enviada paga até o teto do dia", async () => {
+    const ch = textChannelId(t);
+    for (let i = 0; i < COINS.messageDailyMax + 2; i++) {
+      expect((await req(ana, "POST", `/api/channels/${ch}/messages`, { content: `oi ${i}` })).statusCode).toBe(201);
+    }
+    expect(t.ctx.store.wallet(ana.id).coins).toBe(COINS.messageDailyMax * COINS.perMessage);
+  });
+
+  it("quem convidou ganha quando a pessoa cria a conta, e fica sabendo", async () => {
+    const port = await listen(t);
+    const socket = await TestSocket.connect(port, ana.cookie);
+    await socket.waitFor("wallet"); // bônus do dia
+    t.ctx.store.createInvite({ code: "da-ana", role: "member", maxUses: 1, expiresAt: null, createdBy: ana.id });
+    const payload = { code: "da-ana", username: "bia", displayName: "Bia", password: "senha-forte-123" };
+    expect((await t.app.inject({ method: "POST", url: "/api/auth/register", payload })).statusCode).toBe(201);
+    const { wallet, note } = await socket.waitFor("wallet", (e) => !!e.note?.includes("convite"));
+    expect(wallet.coins).toBe(COINS.daily + COINS.invite);
+    expect(note).toContain("Bia");
+    socket.close();
   });
 });
 

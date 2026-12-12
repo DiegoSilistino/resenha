@@ -123,8 +123,23 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 
 export const shopItem = (id: string): ShopItem | undefined => SHOP_ITEMS.find((i) => i.id === id);
 
-/** Como se ganha moeda: uma vez por dia ao entrar e por minuto em call com mais alguém (com teto diário). */
-export const COINS = { daily: 25, perVoiceMinute: 1, voiceDailyMax: 60 } as const;
+/**
+ * Como se ganha moeda: uma vez por dia ao entrar (mais a cada dia seguido), por minuto em call com mais alguém
+ * e por mensagem enviada (os dois com teto diário), e quando alguém cria conta pelo seu convite.
+ */
+export const COINS = {
+  daily: 25,
+  perStreakDay: 5,
+  streakMaxDays: 6,
+  perVoiceMinute: 1,
+  voiceDailyMax: 60,
+  perMessage: 1,
+  messageDailyMax: 20,
+  invite: 100,
+} as const;
+
+/** Bônus do dia no `streak`-ésimo dia seguido: 25, 30, 35... e para de crescer no 6º (50). */
+export const dailyCoins = (streak: number) => COINS.daily + (Math.min(streak, COINS.streakMaxDays) - 1) * COINS.perStreakDay;
 
 /** Usuário: letras minúsculas, números, ponto, hífen e underline. */
 export const USERNAME_PATTERN = /^[a-z0-9._-]+$/;

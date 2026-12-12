@@ -13,6 +13,7 @@ import {
 import { rateLimited, requireUser, type AppContext } from "../app.ts";
 import { badRequest, currentUser, forbidden, notFound, parse } from "../http.ts";
 import { AttachmentLinkError, type UserRecord } from "../store.ts";
+import { payMessage } from "./shop.ts";
 
 export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
   const { store, hub, uploads } = ctx;
@@ -93,6 +94,7 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
         // a mensagem que abriu o tópico mostra o número novo de respostas
         if (message.threadRoot) publish(channel.id, { type: "message.update", message: store.messageById(message.threadRoot)! });
         ctx.push?.message(message);
+        payMessage(ctx, currentUser(req).id);
         return reply.status(201).send({ message });
       } catch (err) {
         if (err instanceof AttachmentLinkError) throw badRequest("Um dos anexos é inválido ou já foi usado");

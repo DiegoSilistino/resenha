@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 29, // 2026-12-11
+    novidades: [
+      "Mais jeitos de ganhar moedas: o bônus do dia cresce a cada dia seguido (até 50), cada mensagem enviada vale 1 moeda (até 20 por dia) e você ganha 100 quando alguém cria conta pelo seu convite.",
+    ],
+  },
+  {
     id: 28, // 2026-12-11
     melhorias: ["O \"Em voz\" também aparece na lista de conversas, no lugar da última mensagem, enquanto o amigo está na chamada."],
   },

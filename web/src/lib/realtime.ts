@@ -137,7 +137,7 @@ class RealtimeClient {
         return;
       case "wallet":
         useApp.getState().applyEvent(event);
-        if (event.daily) toast.info(`+${event.daily} moedas por aparecer hoje. Gaste na Loja (Configurações → Loja).`);
+        if (event.note) toast.info(event.note);
         return;
       case "user.notice":
         useApp.getState().applyEvent(event);

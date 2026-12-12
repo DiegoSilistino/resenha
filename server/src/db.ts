@@ -460,6 +460,12 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE channels ADD COLUMN user_limit INTEGER;
   `,
+  // 29: moedas novas: dias seguidos do bônus diário e moedas de mensagem no dia (teto como o da call).
+  `
+  ALTER TABLE users ADD COLUMN streak INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE users ADD COLUMN message_on TEXT;
+  ALTER TABLE users ADD COLUMN message_coins INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 /**

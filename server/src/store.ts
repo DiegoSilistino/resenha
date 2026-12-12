@@ -4,6 +4,7 @@
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import {
   COINS,
+  dailyCoins,
   DEFAULT_LOOK,
   EVERYONE,
   LIMITS,
@@ -1921,29 +1922,46 @@ export class Store {
     return { coins: Number(row?.coins ?? 0), items: items.map((i) => i.item) };
   }
 
-  /** Bônus do dia (`day` = "2026-11-24"): só o primeiro pedido do dia ganha. */
-  claimDaily(userId: string, day: string): boolean {
-    return (
-      this.db
-        .prepare("UPDATE users SET coins = coins + ?, daily_on = ? WHERE id = ? AND daily_on IS NOT ?")
-        .run(COINS.daily, day, userId, day).changes > 0
-    );
+  /**
+   * Bônus do dia (`day` = "2026-11-24"): só o primeiro pedido do dia ganha, e ganha mais se ontem também pegou.
+   * Devolve quanto veio e há quantos dias seguidos (null = já pegou hoje).
+   */
+  claimDaily(userId: string, day: string): { coins: number; streak: number } | null {
+    return transaction(this.db, () => {
+      const row = this.db.prepare("SELECT daily_on, streak FROM users WHERE id = ?").get(userId) as
+        | { daily_on: string | null; streak: number }
+        | undefined;
+      if (!row || row.daily_on === day) return null;
+      const yesterday = new Date(Date.parse(day) - 86_400_000).toISOString().slice(0, 10);
+      const streak = row.daily_on === yesterday ? Number(row.streak) + 1 : 1;
+      const coins = dailyCoins(streak);
+      this.db.prepare("UPDATE users SET coins = coins + ?, daily_on = ?, streak = ? WHERE id = ?").run(coins, day, streak, userId);
+      return { coins, streak };
+    });
   }
 
-  /** Um minuto de call: soma a moeda até o teto do dia (o contador zera quando o dia muda). */
-  addVoiceCoin(userId: string, day: string): boolean {
+  /** Um minuto de call ou uma mensagem: soma a moeda até o teto do dia (o contador zera quando o dia muda). */
+  addCappedCoin(userId: string, day: string, kind: "voice" | "message"): boolean {
+    const [on, count, amount, max] =
+      kind === "voice"
+        ? ["voice_on", "voice_coins", COINS.perVoiceMinute, COINS.voiceDailyMax]
+        : ["message_on", "message_coins", COINS.perMessage, COINS.messageDailyMax];
+    // só aqui o SQL leva nome de coluna no texto: vem da lista fixa acima, nunca da pessoa
     return (
       this.db
         .prepare(
           `UPDATE users SET
              coins = coins + ?,
-             voice_coins = CASE WHEN voice_on = ? THEN voice_coins + ? ELSE ? END,
-             voice_on = ?
-           WHERE id = ? AND (voice_on IS NOT ? OR voice_coins < ?)`,
+             ${count} = CASE WHEN ${on} = ? THEN ${count} + ? ELSE ? END,
+             ${on} = ?
+           WHERE id = ? AND (${on} IS NOT ? OR ${count} < ?)`,
         )
-        .run(COINS.perVoiceMinute, day, COINS.perVoiceMinute, COINS.perVoiceMinute, day, userId, day, COINS.voiceDailyMax)
-        .changes > 0
+        .run(amount, day, amount, amount, day, userId, day, max).changes > 0
     );
+  }
+
+  addCoins(userId: string, amount: number): void {
+    this.db.prepare("UPDATE users SET coins = coins + ? WHERE id = ?").run(amount, userId);
   }
 
   /** Compra: desconta e guarda o item juntos, ou nada acontece. */

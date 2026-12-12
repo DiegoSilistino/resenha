@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import { Coins } from "lucide-react";
-import { COINS, SHOP_ITEMS, type ShopItem, type ShopSlot } from "@resenha/shared";
+import { COINS, dailyCoins, SHOP_ITEMS, type ShopItem, type ShopSlot } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
 import { Nick } from "../components/Nick.tsx";
 import { api } from "../lib/api.ts";
@@ -13,7 +13,7 @@ export const SECTIONS: { slot: ShopSlot; title: string; hint: string }[] = [
   { slot: "cardFx", title: "Efeito no cartão", hint: "Um fundo animado no seu cartão de perfil." },
 ];
 
-/** Loja: moedas ganhas por aparecer e por ficar em call viram extras animados do perfil. */
+/** Loja: moedas ganhas por aparecer, por ficar em call, por mensagem e por convite viram extras animados do perfil. */
 export function ShopTab() {
   const me = useApp((s) => s.me);
   const wallet = useApp((s) => s.wallet);
@@ -51,10 +51,20 @@ export function ShopTab() {
         <strong>{wallet.coins}</strong>
         <span>{wallet.coins === 1 ? "moeda" : "moedas"}</span>
       </div>
-      <p className="small-note muted">
-        Ganhe +{COINS.daily} por dia ao entrar e +{COINS.perVoiceMinute} por minuto em call com mais alguém (até{" "}
-        {COINS.voiceDailyMax} por dia). Molduras, degradê, fontes e capa continuam grátis no Perfil.
-      </p>
+      <ul className="small-note muted">
+        <li>
+          +{COINS.daily} por dia ao entrar, e +{COINS.perStreakDay} a mais a cada dia seguido (até{" "}
+          {dailyCoins(COINS.streakMaxDays)} por dia)
+        </li>
+        <li>
+          +{COINS.perVoiceMinute} por minuto em call com mais alguém (até {COINS.voiceDailyMax} por dia)
+        </li>
+        <li>
+          +{COINS.perMessage} por mensagem enviada (até {COINS.messageDailyMax} por dia)
+        </li>
+        <li>+{COINS.invite} quando alguém cria conta pelo seu convite</li>
+      </ul>
+      <p className="small-note muted">Molduras, degradê, fontes e capa continuam grátis no Perfil.</p>
       {SECTIONS.map((section) => (
         <fieldset key={section.slot} className="field">
           <legend>{section.title}</legend>

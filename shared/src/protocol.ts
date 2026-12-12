@@ -539,8 +539,8 @@ export type ServerEvent =
   | { type: "voice.move"; channelId: string }
   | { type: "watch.state"; state: WatchState }
   | { type: "notice"; level: "info" | "error"; text: string }
-  /** Só para a própria pessoa: moedas ou itens mudaram (`daily`: quanto veio do bônus do dia, para o app avisar). */
-  | { type: "wallet"; wallet: Wallet; daily?: number }
+  /** Só para a própria pessoa: moedas ou itens mudaram (`note`: frase de bônus do dia ou convite, para o app avisar). */
+  | { type: "wallet"; wallet: Wallet; note?: string }
   /** Só para a própria pessoa: aviso guardado novo (fica até ela dispensar). */
   | { type: "user.notice"; notice: UserNotice }
   /** Só para os membros da conversa: a chamada começou a tocar, mudou para quem toca ou parou (null). */
