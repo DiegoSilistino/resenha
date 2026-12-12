@@ -1,135 +1,88 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
-import { PartyPopper } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { CalendarDays, MessageSquareHeart, PartyPopper, Search, Users } from "lucide-react";
 import { APP_NAME, type Channel } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
 import { Nick } from "../components/Nick.tsx";
-import { useUserMenu } from "../components/UserMenu.tsx";
 import { api } from "../lib/api.ts";
-import { statusLine } from "../lib/look.ts";
+import { eventWhen } from "../lib/format.ts";
+import { gameLine } from "../lib/look.ts";
 import { openConversationWith } from "../lib/social.ts";
-import guarana from "../assets/mascote/guarana.webp";
+import { FeedbackDialog } from "../modals/FeedbackDialog.tsx";
+import sleeping from "../assets/mascote/dormindo.webp";
 import { useApp } from "../state/app.ts";
-import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 import { preloadVoice } from "../voice/controller.ts";
+import { AddFriend, FriendList, Requests } from "./FriendsPage.tsx";
 
-/** Início: quem está em call agora e quem está online. */
+const TABS = [
+  { id: "online", label: "Online" },
+  { id: "todos", label: "Todos" },
+  { id: "pedidos", label: "Pedidos" },
+] as const;
+type Tab = (typeof TABS)[number]["id"] | "adicionar";
+
+/** Eventos das suas rodas que aparecem na coluna "Rolando agora": os dos próximos 7 dias. */
+const EVENTS_AHEAD = 7 * 86_400_000;
+
+/**
+ * Início: os seus amigos (online, todos, pedidos e adicionar) e, ao lado, o que está rolando:
+ * calls abertas, quem está jogando e os eventos da semana. No celular, o "Rolando agora" vem depois dos amigos
+ * (antes, quando tem call ou alguém jogando).
+ */
 export function HomePage() {
-  const me = useApp((s) => s.me || null);
-  const users = useApp((s) => s.users);
-  const online = useApp((s) => s.online);
-  const games = useApp((s) => s.games);
-  const channels = useApp((s) => s.channels);
-  const voice = useApp((s) => s.voice);
-  const friends = useApp((s) => s.friends);
-  const navigate = useNavigate();
-  const userMenu = useUserMenu();
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = params.get("aba") === "adicionar" ? "adicionar" : (TABS.find((t) => t.id === params.get("aba"))?.id ?? "online");
+  const incoming = useApp((s) => Object.values(s.friends).filter((f) => f.status === "incoming").length);
+  const [query, setQuery] = useState("");
+  const pick = (id: Tab) => setParams(id === "online" ? {} : { aba: id }, { replace: true });
 
   useEffect(() => {
     useUi.getState().setPageTitle(APP_NAME);
   }, []);
 
-  const live = channels.filter((c) => c.kind === "voice" && (voice[c.id]?.length ?? 0) > 0);
-  const screens = Object.values(voice).flat().filter((m) => m.streaming).length;
-  // Só os seus amigos: o Início não é a lista de todo mundo do site.
-  const onlineNow = Object.values(users)
-    .filter((u) => online[u.id] && friends[u.id]?.status === "friend" && !u.disabled && !u.removed)
-    .sort((a, b) => a.displayName.localeCompare(b.displayName, "pt-BR"));
-
-  const sub = [
-    onlineNow.length === 0 ? "Nenhum amigo online agora" : `${onlineNow.length} ${onlineNow.length === 1 ? "amigo online" : "amigos online"}`,
-    screens > 0 ? ` e ${screens} ${screens === 1 ? "tela" : "telas"} ao vivo agora` : "",
-    ".",
-  ].join("");
-
   return (
-    <main className="page">
-      <div className="page-inner">
-        <header className="hero hero-row">
-          <div className="hero-text">
-            <h1 className="hero-title">E aí, {me?.displayName}.</h1>
-            <p className="hero-sub">{sub}</p>
-          </div>
-          <span className="row-actions">
-            <Link to="/amigos?aba=adicionar" className="btn btn-outline">
-              Adicionar amigo
-            </Link>
-            <button type="button" className="btn btn-primary" onClick={() => useUi.getState().setNewRodaOpen(true)}>
-              Nova roda
-            </button>
-          </span>
+    <div className="room-layout home-layout">
+      <main className="main home-main">
+        <header className="main-header home-header">
+          <h1 className="home-title">
+            <Users size={18} aria-hidden="true" />
+            Amigos
+          </h1>
+          <nav className="home-tabs" aria-label="Amigos">
+            {TABS.map((t) => (
+              <button key={t.id} type="button" className="home-tab" aria-pressed={tab === t.id} onClick={() => pick(t.id)}>
+                {t.label}
+                {t.id === "pedidos" && incoming > 0 && (
+                  <span className="tab-badge" aria-label={`${incoming} ${incoming === 1 ? "pedido" : "pedidos"}`}>
+                    {incoming}
+                  </span>
+                )}
+              </button>
+            ))}
+          </nav>
+          <button type="button" className="btn btn-small btn-primary" aria-pressed={tab === "adicionar"} onClick={() => pick("adicionar")}>
+            Adicionar amigo
+          </button>
         </header>
-
-        <NoticesCard />
-
-        <section className="page-section" aria-labelledby="live-title">
-          <div className="section-head">
-            <h2 id="live-title" className="section-title">
-              Rolando agora
-            </h2>
-            {live.length > 0 && (
-              <span className="mono-label" data-tone="live">
-                {live.length} {live.length === 1 ? "sala" : "salas"}
-              </span>
-            )}
-          </div>
-          {live.length > 0 ? (
-            <div className="live-grid">
-              {live.map((c) => (
-                <LiveRoomCard key={c.id} channel={c} />
-              ))}
-            </div>
-          ) : (
-            <p className="empty-card">Ninguém em call agora. Abra uma sala e chame a galera.</p>
+        <div className="home-body">
+          <NoticesCard />
+          {(tab === "online" || tab === "todos") && (
+            <>
+              <label className="home-search">
+                <Search size={16} aria-hidden="true" />
+                <span className="sr-only">Buscar amigos</span>
+                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar amigos" />
+              </label>
+              <FriendList onlyOnline={tab === "online"} query={query} />
+            </>
           )}
-        </section>
-
-        <div className="home-row">
-        <section className="page-section" aria-labelledby="online-title">
-          <div className="section-head">
-            <h2 id="online-title" className="section-title">
-              Amigos online
-            </h2>
-            <span className="mono-label" data-tone="online">
-              {onlineNow.length}
-            </span>
-          </div>
-          {onlineNow.length > 0 ? (
-            <ul className="online-grid">
-              {onlineNow.map((u) => (
-                <li key={u.id} className="person-card">
-                  <button
-                    type="button"
-                    className="person-open"
-                    onClick={() => void openConversationWith([u.id], navigate)}
-                    onContextMenu={(e) => userMenu.open(e, u.id)}
-                  >
-                    <Avatar user={u} size={44} online />
-                    <span className="person-names">
-                      <Nick user={u} className="person-name" />
-                      <span className="person-sub">{statusLine(u, u.status, games[u.id])}</span>
-                    </span>
-                  </button>
-                  <button type="button" className="btn btn-small" onClick={() => void openConversationWith([u.id], navigate)}>
-                    Chamar
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="empty-card">Quando um amigo abrir o {APP_NAME}, aparece aqui.</p>
-          )}
-          {userMenu.menu}
-        </section>
-        <figure className="mascot-card">
-          <img src={guarana} alt="" width={485} height={640} decoding="async" />
-        </figure>
+          {tab === "pedidos" && <Requests />}
+          {tab === "adicionar" && <AddFriend />}
         </div>
-
-        <FeedbackCard />
-      </div>
-    </main>
+      </main>
+      <NowPanel />
+    </div>
   );
 }
 
@@ -142,12 +95,7 @@ function NoticesCard() {
     void api.dismissNotice(id).catch(() => undefined); // se falhar, o aviso volta na próxima conexão
   };
   return (
-    <section className="page-section" aria-labelledby="notices-title">
-      <div className="section-head">
-        <h2 id="notices-title" className="section-title">
-          Novidades para você
-        </h2>
-      </div>
+    <section aria-label="Novidades para você">
       <ul className="notice-list">
         {notices.map((n) => (
           <li key={n.id} className="card notice-card">
@@ -163,66 +111,97 @@ function NoticesCard() {
   );
 }
 
-const FEEDBACK_KINDS = ["Sugestão", "Problema", "Elogio"] as const;
-const FEEDBACK_MAX = 1_000;
+/** Coluna "Rolando agora": calls com gente, amigos jogando e os eventos da semana nas suas rodas. */
+function NowPanel() {
+  const channels = useApp((s) => s.channels);
+  const voice = useApp((s) => s.voice);
+  const users = useApp((s) => s.users);
+  const online = useApp((s) => s.online);
+  const games = useApp((s) => s.games);
+  const friends = useApp((s) => s.friends);
+  const rodas = useApp((s) => s.rodas);
+  const meId = useApp((s) => (s.me ? s.me.id : undefined));
+  const navigate = useNavigate();
+  const [feedback, setFeedback] = useState(false);
 
-/** Feedback: vai direto para o painel do admin (Erros e feedback), com o aviso de novidade. */
-function FeedbackCard() {
-  const [kind, setKind] = useState<(typeof FEEDBACK_KINDS)[number]>("Sugestão");
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function send(e: FormEvent) {
-    e.preventDefault();
-    const message = text.trim();
-    if (!message) return;
-    setBusy(true);
-    try {
-      await api.sendFeedback(`${kind}: ${message}`);
-      setText("");
-      toast.info("Valeu! Seu feedback chegou para quem administra o Resenha.");
-    } catch (err) {
-      toast.fromError(err);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const live = channels.filter((c) => c.kind === "voice" && (voice[c.id]?.length ?? 0) > 0);
+  const inCall = new Set(Object.values(voice).flatMap((members) => members.map((m) => m.userId)));
+  // jogando e fora de call (quem está em call já aparece no cartão da sala)
+  const playing = Object.values(friends)
+    .filter((f) => f.status === "friend" && online[f.userId] && games[f.userId] && !inCall.has(f.userId))
+    .map((f) => users[f.userId])
+    .filter((u) => !!u);
+  const now = Date.now();
+  const events = Object.values(rodas)
+    .flatMap((r) => (r.events ?? []).map((e) => ({ ...e, roda: r })))
+    .filter((e) => e.startsAt - now < EVENTS_AHEAD)
+    .sort((a, b) => a.startsAt - b.startsAt)
+    .slice(0, 4);
+  const quiet = live.length === 0 && playing.length === 0 && events.length === 0;
 
   return (
-    <section className="page-section" aria-labelledby="feedback-title">
-      <div className="section-head">
-        <h2 id="feedback-title" className="section-title">
-          Feedback
-        </h2>
-      </div>
-      <form className="card feedback-card form" onSubmit={send}>
-        <p className="muted">Achou um problema ou tem uma ideia? Conta aqui: vai direto para quem administra o {APP_NAME}.</p>
-        <div className="choice-row" role="group" aria-label="Tipo de feedback">
-          {FEEDBACK_KINDS.map((k) => (
-            <button key={k} type="button" className="choice" aria-pressed={kind === k} onClick={() => setKind(k)}>
-              {k}
-            </button>
-          ))}
+    // no celular, sobe para antes dos amigos quando tem call ou gente jogando
+    <aside className="now-panel" data-urgent={live.length + playing.length > 0 || undefined} aria-labelledby="now-title">
+      <h2 id="now-title" className="now-title">
+        Rolando agora
+      </h2>
+      {quiet && (
+        <div className="now-quiet">
+          <img src={sleeping} alt="" width={480} height={408} decoding="async" />
+          <p>Tudo quieto por enquanto. Quando um amigo entrar numa call ou abrir um jogo, aparece aqui.</p>
         </div>
-        <textarea
-          rows={3}
-          maxLength={FEEDBACK_MAX}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={kind === "Problema" ? "O que aconteceu? O que você estava fazendo?" : "Escreva aqui…"}
-          aria-label="Seu feedback"
-        />
-        <div className="feedback-foot">
-          <small className="muted">
-            {text.length}/{FEEDBACK_MAX}
-          </small>
-          <button className="btn btn-primary" disabled={busy || !text.trim()}>
-            {busy ? "Enviando…" : "Enviar"}
+      )}
+      {live.map((c) => (
+        <LiveRoomCard key={c.id} channel={c} />
+      ))}
+      {playing.map((u) => (
+        <div key={u.id} className="now-row">
+          <Avatar user={u} size={36} online />
+          <span className="person-names">
+            <Nick user={u} className="person-name" />
+            <span className="person-sub">{gameLine(games[u.id]!)}</span>
+          </span>
+          <button type="button" className="btn btn-small" onClick={() => void openConversationWith([u.id], navigate)}>
+            Chamar
           </button>
         </div>
-      </form>
-    </section>
+      ))}
+      {events.length > 0 && (
+        <section className="now-events" aria-labelledby="now-events-title">
+          <h3 id="now-events-title" className="mono-label">
+            esta semana
+          </h3>
+          {events.map((e) => (
+            <Link key={e.id} to={`/r/${e.roda.id}`} className="now-event">
+              <CalendarDays size={18} aria-hidden="true" />
+              <span className="person-names">
+                <span className="person-name">{e.title}</span>
+                <span className="person-sub">
+                  {e.roda.name} · {goingText(e.goingIds, meId)}
+                </span>
+              </span>
+              <span className="mono-label">{eventWhen(e.startsAt, now)}</span>
+            </Link>
+          ))}
+        </section>
+      )}
+      <div className="now-feedback">
+        <p>Achou um problema ou tem uma ideia?</p>
+        <button type="button" className="btn btn-small btn-outline" onClick={() => setFeedback(true)}>
+          <MessageSquareHeart size={16} aria-hidden="true" />
+          Mandar feedback
+        </button>
+      </div>
+      {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
+    </aside>
   );
+}
+
+/** "4 vão", "você vai" ou "você e mais 3". */
+function goingText(going: string[], meId: string | undefined): string {
+  const others = going.filter((id) => id !== meId).length;
+  if (meId && going.includes(meId)) return others ? `você e mais ${others}` : "você vai";
+  return others ? `${others} ${others === 1 ? "vai" : "vão"}` : "ninguém confirmou";
 }
 
 function LiveRoomCard({ channel }: { channel: Channel }) {
@@ -242,7 +221,7 @@ function LiveRoomCard({ channel }: { channel: Channel }) {
         ) : (
           <span className="live-faces">
             {members.slice(0, 4).map((m) => (
-              <Avatar key={m.userId} user={users[m.userId]} size={46} />
+              <Avatar key={m.userId} user={users[m.userId]} size={40} />
             ))}
           </span>
         )}

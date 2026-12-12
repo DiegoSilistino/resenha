@@ -6,8 +6,11 @@ import { bannerImageStyle, gameLine, lookOf } from "../lib/look.ts";
 import { useApp } from "../state/app.ts";
 import { useUi } from "../state/ui.ts";
 
-/** "Quem está aqui" na página da roda: por cargo (na ordem dos cargos), online antes de quem está fora. */
-export function MemberList({ rodaId }: { rodaId: string }) {
+/**
+ * "Quem está aqui": por cargo (na ordem dos cargos), online antes de quem está fora. Na página da roda é um
+ * cartão; com `column`, a coluna ao lado das salas de texto (some em tela estreita).
+ */
+export function MemberList({ rodaId, column = false }: { rodaId: string; column?: boolean }) {
   const roda = useApp((s) => s.rodas[rodaId]);
   const users = useApp((s) => s.users);
   const online = useApp((s) => s.online);
@@ -28,8 +31,8 @@ export function MemberList({ rodaId }: { rodaId: string }) {
     .filter((g) => g.people.length > 0);
 
   return (
-    <aside className="members card" aria-labelledby="members-title">
-      <h2 id="members-title" className="card-title">
+    <aside className={`members card${column ? " members-col" : ""}`} aria-labelledby={`members-title-${rodaId}`}>
+      <h2 id={`members-title-${rodaId}`} className="card-title">
         Quem está aqui
       </h2>
       {groups.map(({ role, people }) => (

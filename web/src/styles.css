@@ -809,6 +809,315 @@ button.in-voice:hover {
   color: var(--muted);
 }
 
+/* ------------------------------------------------------------ Início: amigos e "Rolando agora" */
+
+.home-main {
+  min-width: 0;
+}
+.home-header {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.home-header > .btn {
+  margin-left: auto;
+}
+.home-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.home-title svg {
+  color: var(--muted);
+}
+/* as abas andam juntas: sem espaço ao lado do título, descem inteiras para a linha de baixo */
+.home-tabs {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 4px;
+}
+.home-tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #b4b4bc;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.home-tab:hover {
+  color: var(--text);
+  background: #18181c;
+}
+.home-tab[aria-pressed="true"] {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.home-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px 24px;
+}
+.home-search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--backdrop);
+  color: var(--muted);
+}
+.home-search input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]) {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  outline: none;
+}
+.home-search:focus-within {
+  border-color: var(--accent);
+}
+
+/* uma linha por amigo; Mensagem, Ligar e o menu aparecem ao passar o mouse */
+.friend-count {
+  padding: 2px 8px 4px;
+}
+.friend-none {
+  margin: 0;
+  padding: 8px;
+}
+.friend-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.friend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 0;
+  border-top: 1px solid var(--line);
+  border-radius: 14px;
+}
+.friend-row:first-child {
+  border-top-color: transparent;
+}
+.friend-row:hover,
+.friend-row:focus-within {
+  border-top-color: transparent;
+  background: var(--panel);
+}
+.friend-row:hover + .friend-row,
+.friend-row:focus-within + .friend-row {
+  border-top-color: transparent;
+}
+.friend-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.friend-open .presence-dot {
+  border-color: var(--night);
+}
+.friend-row:hover .friend-open .presence-dot,
+.friend-row:focus-within .friend-open .presence-dot {
+  border-color: var(--panel);
+}
+.friend-actions {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+}
+.friend-row:hover .friend-actions,
+.friend-row:focus-within .friend-actions {
+  opacity: 1;
+}
+.friend-action {
+  width: 38px;
+  height: 38px;
+  background: var(--panel-2);
+  color: var(--text);
+}
+@media (hover: none) {
+  .friend-actions {
+    opacity: 1;
+  }
+}
+
+/* "Rolando agora": calls abertas, quem está jogando e os eventos da semana */
+.now-panel {
+  flex: none;
+  width: 320px;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--night);
+}
+.now-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.now-quiet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px 4px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+.now-quiet img {
+  width: 150px;
+  height: auto;
+}
+.now-quiet p {
+  margin: 0;
+}
+.now-row,
+.now-event {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  color: var(--text);
+  text-decoration: none;
+}
+.now-row .presence-dot {
+  border-color: var(--night);
+}
+.now-events {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.now-event {
+  border-color: transparent;
+  background: var(--panel);
+}
+.now-event:hover {
+  background: var(--panel-2);
+}
+.now-event > svg {
+  flex: none;
+  color: var(--accent);
+}
+.now-event > .mono-label {
+  flex: none;
+}
+.now-feedback {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-md);
+  color: var(--muted);
+  font-size: 14px;
+}
+.now-feedback p {
+  margin: 0;
+}
+
+/* quem está na roda, ao lado das salas de texto */
+.members.members-col {
+  flex: none;
+  width: 260px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* tela média: a conversa (e a lista de amigos) ganham o espaço das colunas da direita */
+@media (max-width: 1180px) {
+  .members.members-col {
+    display: none;
+  }
+  .now-panel {
+    width: 280px;
+  }
+}
+
+/* celular: uma coluna só, rolando inteira; "Rolando agora" depois dos amigos (antes, se tem call ou gente jogando) */
+@media (max-width: 760px) {
+  .home-layout {
+    flex-direction: column;
+    gap: 0;
+    overflow-y: auto;
+  }
+  .home-main {
+    flex: none;
+    overflow: visible;
+  }
+  .home-body {
+    overflow: visible;
+    padding: 12px 14px 20px;
+  }
+  .home-tabs {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .now-panel {
+    width: auto;
+    overflow: visible;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .now-panel[data-urgent] {
+    order: -1;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .now-quiet img {
+    width: 110px;
+  }
+}
+
 /* ------------------------------------------------------------ trilho das rodas (computador) */
 
 /* Início, conversas com mensagem nova e as rodas, cada uma a um clique; a barrinha à esquerda diz onde você está. */
@@ -1306,11 +1615,6 @@ button.in-voice:hover {
   color: var(--muted);
 }
 
-.live-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-  gap: 12px;
-}
 .live-card {
   display: flex;
   flex-direction: column;
@@ -1376,31 +1680,6 @@ button.in-voice:hover {
   white-space: nowrap;
 }
 
-.online-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
-}
-.person-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-width: 0;
-  padding: 12px;
-  border-radius: 20px;
-  background: var(--night);
-  border: 1px solid var(--line);
-}
-.person-card:hover {
-  border-color: #3a3a42;
-}
-.person-card .presence-dot {
-  border-color: var(--night);
-}
 .person-names {
   flex: 1;
   min-width: 0;
@@ -5352,48 +5631,8 @@ svg[data-forced] {
   min-width: 0;
 }
 
-.friends-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
-  padding-top: 8px;
-}
 .friends-title {
   font-size: 40px;
-}
-.pill-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--night);
-  border: 1px solid var(--line);
-  overflow-x: auto;
-}
-.pill-tab {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #b4b4bc;
-  font: inherit;
-  font-weight: 600;
-  font-size: 13.5px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.pill-tab[aria-pressed="true"] {
-  background: #f2f2f3;
-  color: #0b0b0d;
-}
-.friend-grid {
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
 }
 .request-row {
   display: flex;
@@ -6154,36 +6393,6 @@ a.roda-card:hover {
 
 /* ------------------------------------------------------------ mascote */
 
-/* Início: "Online agora" e o caramelo brindando ao lado */
-.home-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 12px;
-}
-.home-row > .page-section {
-  flex: 3 1 420px;
-}
-.mascot-card {
-  flex: 1 1 220px;
-  margin: 0;
-  min-height: 220px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 18px 12px 0;
-  border-radius: 24px;
-  border: 1px solid var(--line);
-  background: radial-gradient(circle at 50% 65%, color-mix(in oklch, var(--accent) 16%, var(--night)), var(--night) 72%);
-  overflow: hidden;
-}
-.mascot-card img {
-  display: block;
-  width: 100%;
-  max-width: 240px;
-  height: auto;
-}
-
 /* estado vazio com o mascote (pedidos de amizade) */
 .empty-mascot {
   display: flex;
@@ -6524,12 +6733,6 @@ a.roda-card:hover {
   .friends-title {
     font-size: 30px;
   }
-  .mascot-card {
-    min-height: 0;
-  }
-  .mascot-card img {
-    max-width: 170px;
-  }
   .request-row {
     flex-wrap: wrap;
   }
@@ -6741,11 +6944,8 @@ a.roda-card:hover {
 .error-item[data-kind="feedback"] .error-message {
   white-space: pre-wrap;
 }
-/* feedback na tela inicial */
-.feedback-card {
-  padding: 16px;
-}
-.feedback-card textarea {
+/* Mandar feedback (coluna Rolando agora do Início) */
+.feedback-form textarea {
   resize: vertical;
 }
 .feedback-foot {

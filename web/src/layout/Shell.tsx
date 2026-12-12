@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Navigate, Route, Routes, useNavigate, useParams } from "react-router";
 import { BellRing, RefreshCw, X } from "lucide-react";
 import { hasUnsentDraft } from "../chat/Composer.tsx";
@@ -15,7 +15,6 @@ import { ProfileCard } from "../modals/ProfileCard.tsx";
 import { WhatsNew } from "../modals/WhatsNew.tsx";
 import { ConversationsPage } from "../pages/ConversationsPage.tsx";
 import { FriendLinkPage } from "../pages/FriendLinkPage.tsx";
-import { FriendsPage } from "../pages/FriendsPage.tsx";
 import { HomePage } from "../pages/HomePage.tsx";
 import { RodaPage } from "../pages/RodaPage.tsx";
 import { RodasPage } from "../pages/RodasPage.tsx";
@@ -98,14 +97,15 @@ export function Shell() {
         <RodaRail />
         <SideColumn />
         <div className="shell-main">
+          {/* um aviso por vez, o mais importante: sem conexão, depois atualização, depois notificações */}
           <div className="banners">
-            {connection !== "online" && (
+            {connection !== "online" ? (
               <div className="connection-banner" role="status">
                 Sem conexão com o servidor. Tentando reconectar…
               </div>
+            ) : (
+              <UpdateBanner fallback={<NotifyPrompt />} />
             )}
-            <UpdateBanner />
-            <NotifyPrompt />
           </div>
           <div className="content">
             <Routes>
@@ -114,7 +114,7 @@ export function Shell() {
               <Route path="/r/:rodaId" element={<RodaPage />} />
               <Route path="/roda" element={<Navigate to="/rodas" replace />} />
               <Route path="/conversas/:id?" element={<ConversationsPage />} />
-              <Route path="/amigos" element={<FriendsPage />} />
+              <Route path="/amigos" element={<HomePage />} />
               <Route path="/amigo/:code" element={<FriendLinkPage />} />
               <Route path="/c/:channelId" element={<ChannelRoute />} />
               <Route path="*" element={<Navigate to="/" replace />} />
@@ -150,7 +150,7 @@ export function Shell() {
  * recarrega sozinho para ninguém ficar na versão velha. Se o deploy trouxe app novo, o app baixa antes
  * e um clique só atualiza os dois.
  */
-function UpdateBanner() {
+function UpdateBanner({ fallback }: { fallback: ReactNode }) {
   const update = useApp((s) => s.updateAvailable);
   const inCall = useVoice((s) => s.status !== "idle");
   const [installing, setInstalling] = useState(false);
@@ -197,7 +197,7 @@ function UpdateBanner() {
       </div>
     );
   }
-  if (!update) return null;
+  if (!update) return fallback;
   if (appComing) {
     return (
       <div className="notify-prompt" role="status">

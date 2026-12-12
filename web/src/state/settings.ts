@@ -82,6 +82,8 @@ export interface Settings {
   lastRoomByRoda: Record<string, string>;
   /** Ordem das rodas no trilho, arrumada arrastando (só neste aparelho). */
   rodaOrder: string[];
+  /** Lista de quem está na roda aberta ao lado das salas de texto (no computador). */
+  membersOpen: boolean;
   set(patch: Partial<Omit<Settings, "set" | "setUserVolume" | "setStreamVolume">>): void;
   setUserVolume(userId: string, volume: number): void;
   setStreamVolume(userId: string, volume: number): void;
@@ -154,6 +156,7 @@ export const useSettings = create<Settings>()(
       chatWall: "nenhum",
       lastRoomByRoda: {},
       rodaOrder: [],
+      membersOpen: true,
       set: (patch) => set(patch),
       setUserVolume: (userId, volume) =>
         set((s) => ({ userVolumes: { ...s.userVolumes, [userId]: Math.min(2, Math.max(0, volume)) } })),

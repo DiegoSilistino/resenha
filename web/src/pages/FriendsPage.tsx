@@ -1,117 +1,109 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useNavigate } from "react-router";
+import { EllipsisVertical, MessageCircle, Phone } from "lucide-react";
 import type { FriendEntry, PublicUser } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
 import { InVoice } from "../components/InVoice.tsx";
 import { Nick } from "../components/Nick.tsx";
+import { useUserMenu } from "../components/UserMenu.tsx";
+import { fold } from "../chat/mentions.ts";
 import { api, ApiError } from "../lib/api.ts";
 import { shownStatus, statusLine } from "../lib/look.ts";
 import { callFriend, openConversationWith } from "../lib/social.ts";
 import { useApp } from "../state/app.ts";
 import desconfiado from "../assets/mascote/desconfiado.webp";
+import dormindo from "../assets/mascote/dormindo.webp";
 import piscando from "../assets/mascote/piscando.webp";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 
-const TABS = [
-  { id: "online", label: "Online" },
-  { id: "todos", label: "Todos" },
-  { id: "pedidos", label: "Pedidos" },
-  { id: "adicionar", label: "Adicionar" },
-] as const;
-type Tab = (typeof TABS)[number]["id"];
-
-/** Amigos: quem está online, todos, pedidos de amizade e como chamar alguém. */
-export function FriendsPage() {
-  const [params, setParams] = useSearchParams();
-  const tab = (TABS.find((t) => t.id === params.get("aba"))?.id ?? "online") as Tab;
-  const friends = useApp((s) => s.friends);
-  const incoming = Object.values(friends).filter((f) => f.status === "incoming").length;
-
-  useEffect(() => {
-    useUi.getState().setPageTitle("Amigos");
-  }, []);
-
-  return (
-    <main className="page">
-      <div className="page-inner page-inner-tight">
-        <header className="friends-head">
-          <h1 className="hero-title friends-title">Amigos</h1>
-          <nav className="pill-tabs" aria-label="Amigos">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className="pill-tab"
-                aria-pressed={tab === t.id}
-                onClick={() => setParams(t.id === "online" ? {} : { aba: t.id }, { replace: true })}
-              >
-                {t.label}
-                {t.id === "pedidos" && incoming > 0 && <span className="tab-badge">{incoming}</span>}
-              </button>
-            ))}
-          </nav>
-        </header>
-        {(tab === "online" || tab === "todos") && <FriendList onlyOnline={tab === "online"} />}
-        {tab === "pedidos" && <Requests />}
-        {tab === "adicionar" && <AddFriend />}
-      </div>
-    </main>
-  );
-}
-
-function FriendList({ onlyOnline }: { onlyOnline: boolean }) {
+/** Amigos online, em linhas: foto e status; Mensagem, Ligar e o menu aparecem ao passar o mouse (no toque, sempre). */
+export function FriendList({ onlyOnline, query }: { onlyOnline: boolean; query: string }) {
   const friends = useApp((s) => s.friends);
   const users = useApp((s) => s.users);
   const online = useApp((s) => s.online);
   const games = useApp((s) => s.games);
   const navigate = useNavigate();
-  const list = Object.values(friends)
+  const userMenu = useUserMenu();
+  const q = fold(query.trim());
+  const all = Object.values(friends)
     .filter((f) => f.status === "friend" && users[f.userId])
     .map((f) => users[f.userId]!)
-    .filter((u) => !onlyOnline || online[u.id])
+    .filter((u) => !onlyOnline || online[u.id]);
+  const list = all
+    .filter((u) => !q || fold(u.displayName).includes(q) || fold(u.username).includes(q))
     .sort((a, b) => Number(!!online[b.id]) - Number(!!online[a.id]) || a.displayName.localeCompare(b.displayName, "pt-BR"));
 
-  if (list.length === 0) {
-    return (
-      <p className="empty-card">
-        {onlyOnline ? "Nenhum amigo online agora." : "Você ainda não tem amigos por aqui. Chame alguém em Adicionar."}
-      </p>
+  if (all.length === 0) {
+    return onlyOnline ? (
+      <div className="empty-mascot">
+        <img src={dormindo} alt="" width={480} height={408} decoding="async" />
+        <p>Nenhum amigo online agora. Quando alguém abrir o Resenha, aparece aqui.</p>
+      </div>
+    ) : (
+      <p className="empty-card">Você ainda não tem amigos por aqui. Chame alguém em Adicionar amigo.</p>
     );
   }
   return (
-    <section className="page-section">
-      <span className="mono-label">
-        {onlyOnline ? `${list.length} online agora` : `${list.length} ${list.length === 1 ? "amigo" : "amigos"}`}
-      </span>
-      <ul className="online-grid friend-grid">
-        {list.map((u) => (
-          <li key={u.id} className="person-card">
-            <button type="button" className="person-open" onClick={() => useUi.getState().openProfile(u.id)}>
-              <Avatar user={u} size={44} online={!!online[u.id]} />
-              <span className="person-names">
-                <Nick user={u} className="person-name" />
-                <span className="person-sub">
-                  <InVoice userId={u.id} fallback={statusLine(u, shownStatus(u, !!online[u.id], false), games[u.id])} />
+    <section className="friend-section" aria-label={onlyOnline ? "Amigos online" : "Todos os amigos"}>
+      <h2 className="mono-label friend-count">
+        {q ? `${list.length} de ${all.length}` : onlyOnline ? `online · ${list.length}` : `todos · ${list.length}`}
+      </h2>
+      {list.length === 0 ? (
+        <p className="muted friend-none">Ninguém com “{query.trim()}”.</p>
+      ) : (
+        <ul className="friend-rows">
+          {list.map((u) => (
+            <li key={u.id} className="friend-row" onContextMenu={(e) => userMenu.open(e, u.id)}>
+              <button type="button" className="friend-open" onClick={() => useUi.getState().openProfile(u.id)}>
+                <Avatar user={u} size={40} online={!!online[u.id]} />
+                <span className="person-names">
+                  <Nick user={u} className="person-name" />
+                  <span className="person-sub">
+                    <InVoice userId={u.id} fallback={statusLine(u, shownStatus(u, !!online[u.id], false), games[u.id])} />
+                  </span>
                 </span>
+              </button>
+              <span className="friend-actions">
+                <button
+                  type="button"
+                  className="icon-btn icon-btn-round friend-action"
+                  onClick={() => void openConversationWith([u.id], navigate)}
+                  aria-label={`Mensagem para ${u.displayName}`}
+                  title="Mensagem"
+                >
+                  <MessageCircle size={18} />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn icon-btn-round friend-action"
+                  onClick={() => void callFriend(u.id, navigate)}
+                  aria-label={`Ligar para ${u.displayName}`}
+                  title="Ligar"
+                >
+                  <Phone size={18} />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn icon-btn-round friend-action"
+                  onClick={(e) => userMenu.open(e, u.id)}
+                  aria-label={`Mais opções para ${u.displayName}`}
+                  title="Mais"
+                >
+                  <EllipsisVertical size={18} />
+                </button>
               </span>
-            </button>
-            <span className="person-actions">
-              <button type="button" className="btn btn-small btn-primary" onClick={() => void openConversationWith([u.id], navigate)}>
-                Mensagem
-              </button>
-              <button type="button" className="btn btn-small btn-outline" onClick={() => void callFriend(u.id, navigate)}>
-                Ligar
-              </button>
-            </span>
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
+      )}
+      {userMenu.menu}
     </section>
   );
 }
 
-function Requests() {
+/** Pedidos de amizade: os que chegaram e os que você mandou. */
+export function Requests() {
   const friends = useApp((s) => s.friends);
   const users = useApp((s) => s.users);
   const incoming = Object.values(friends).filter((f) => f.status === "incoming");
@@ -193,7 +185,8 @@ export function FriendRequestActions({ entry }: { entry: FriendEntry }) {
   );
 }
 
-function AddFriend() {
+/** Chamar alguém pelo nick ou mandar o seu link de amizade. */
+export function AddFriend() {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);

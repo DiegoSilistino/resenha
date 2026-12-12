@@ -10,7 +10,8 @@ export function mentionQuery(text: string, caret: number): { start: number; quer
   return m ? { start: caret - m[1]!.length - 1, query: m[1]! } : null;
 }
 
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** Sem acento e em minúsculas, para comparar nomes ("João" acha "joao"). */
+export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Quem sugerir para o "@" digitado: o usuário ou alguma palavra do nome começa pelo que foi digitado (sem acento). */
 export function mentionSuggestions<T extends { username: string; displayName: string }>(query: string, people: T[], max = 8): T[] {

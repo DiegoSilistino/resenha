@@ -23,24 +23,22 @@ function Tabs({ className }: { className: string }) {
   // Dentro de uma sala ou da página de uma roda, a aba Rodas fica acesa.
   const path = useLocation().pathname;
   const inRoda = path.startsWith("/c/") || path.startsWith("/r/");
+  const onHome = path === "/" || path.startsWith("/amigos");
   return (
     <nav className={className} aria-label="Seções">
-      <NavLink to="/" end className="tab-pill">
+      <Link to="/" className={`tab-pill${onHome ? " active" : ""}`} aria-current={onHome ? "page" : undefined}>
         Início
-      </NavLink>
+        {requests > 0 && (
+          <span className="tab-badge" aria-label={`${requests} ${requests === 1 ? "pedido" : "pedidos"} de amizade`}>
+            {requests}
+          </span>
+        )}
+      </Link>
       <NavLink to="/conversas" className="tab-pill">
         Conversas
         {conversations > 0 && (
           <span className="tab-badge" aria-label={`${conversations} com mensagem nova`}>
             {conversations}
-          </span>
-        )}
-      </NavLink>
-      <NavLink to="/amigos" className="tab-pill">
-        Amigos
-        {requests > 0 && (
-          <span className="tab-badge" aria-label={`${requests} ${requests === 1 ? "pedido" : "pedidos"} de amizade`}>
-            {requests}
           </span>
         )}
       </NavLink>

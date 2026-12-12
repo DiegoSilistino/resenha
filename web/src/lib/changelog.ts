@@ -13,6 +13,17 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 35, // 2026-12-12
+    novidades: [
+      "O Início virou a tela dos Amigos: uma linha por amigo, com busca, e Mensagem, Ligar e mais opções ao passar o mouse. Ao lado, \"Rolando agora\" mostra as calls abertas, quem está jogando e os eventos da semana nas suas rodas.",
+      "Nas salas de texto, a lista de quem está na roda fica ao lado da conversa (o botão de pessoas no topo esconde e mostra).",
+    ],
+    melhorias: [
+      "Os avisos do topo (sem conexão, atualização, notificações) aparecem um de cada vez, o mais importante primeiro.",
+      "O feedback agora fica no botão \"Mandar feedback\", na coluna Rolando agora do Início.",
+    ],
+  },
+  {
     id: 34, // 2026-12-12
     novidades: [
       "No computador, as suas rodas ficam numa coluna à esquerda, a um clique de qualquer tela, com aviso de mensagem nova, menções e de quem está em call. Arraste uma roda para mudar a ordem.",

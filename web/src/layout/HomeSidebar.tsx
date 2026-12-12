@@ -1,27 +1,24 @@
-import { NavLink, useLocation } from "react-router";
-import { Coins, House, Plus, Users } from "lucide-react";
+import { Link, useLocation } from "react-router";
+import { Coins, Plus, Users } from "lucide-react";
 import { ConversationRow, lastAt } from "../pages/ConversationsPage.tsx";
 import { useApp } from "../state/app.ts";
 import { useShopNews } from "../state/settings.ts";
 import { useUi } from "../state/ui.ts";
 
-/** Coluna lateral fora das rodas: o Início, os Amigos, a Loja e as suas conversas, sempre à mão. */
+/** Coluna lateral fora das rodas: os Amigos (o Início), a Loja e as suas conversas, sempre à mão. */
 export function HomeSidebar() {
   const path = useLocation().pathname;
   const conversations = useApp((s) => s.conversations);
   const requests = useApp((s) => Object.values(s.friends).filter((f) => f.status === "incoming").length);
   const coins = useApp((s) => s.wallet.coins);
   const shopNews = useShopNews();
+  const onHome = path === "/" || path.startsWith("/amigos");
   const sorted = Object.values(conversations).sort((a, b) => lastAt(b) - lastAt(a));
 
   return (
     <div className="side-home">
       <nav className="side-nav" aria-label="Início">
-        <NavLink to="/" end className="side-link">
-          <House size={18} aria-hidden="true" />
-          <span className="side-link-label">Início</span>
-        </NavLink>
-        <NavLink to="/amigos" className="side-link">
+        <Link to="/" className={`side-link${onHome ? " active" : ""}`} aria-current={onHome ? "page" : undefined}>
           <Users size={18} aria-hidden="true" />
           <span className="side-link-label">Amigos</span>
           {requests > 0 && (
@@ -29,7 +26,7 @@ export function HomeSidebar() {
               {requests}
             </span>
           )}
-        </NavLink>
+        </Link>
         <button type="button" className="side-link" onClick={() => useUi.getState().setSettingsOpen(true, "shop")}>
           <Coins size={18} aria-hidden="true" />
           <span className="side-link-label">Loja</span>
