@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 31, // 2026-12-12
+    correcoes: [
+      "Os efeitos novos de nick não passam mais da borda: nome comprido quebra a linha na Loja e no cartão, como os outros, e é cortado com reticências nas listas.",
+    ],
+  },
+  {
     id: 30, // 2026-12-11
     novidades: [
       "Leva nova na Loja: 8 auras animadas para a foto, 6 efeitos de nick e 6 cenários para o cartão. As peças do mesmo tema formam conjuntos que saem 20% mais baratos comprados juntos; se você já tem uma, o desconto vale para o que falta.",

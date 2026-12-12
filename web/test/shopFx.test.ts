@@ -1,5 +1,8 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { SHOP_ITEMS, type ShopSlot } from "@resenha/shared";
+import { DEFAULT_LOOK, SHOP_ITEMS, type ShopSlot } from "@resenha/shared";
+import { Nick } from "../src/components/Nick.tsx";
 import { AURAS } from "../src/components/aura/index.ts";
 import { CARD_SCENES } from "../src/components/cards/index.ts";
 import { NICK_FX, graphemes } from "../src/components/nicks/index.tsx";
@@ -22,5 +25,16 @@ describe("efeitos da loja", () => {
 
   it("nick letra a letra não quebra emoji nem acento combinado", () => {
     expect(graphemes("Zé 👍🏽")).toEqual(["Z", "é", " ", "👍🏽"]);
+  });
+
+  it("nick com efeito só quebra linha entre palavras, e o brilho tem a mesma montagem (quebra no mesmo lugar)", () => {
+    const user = { displayName: "Zé  da Silva", avatarColor: "#000", look: { ...DEFAULT_LOOK, nickFx: "nick-sakura" } };
+    const [, glow, txt] = renderToStaticMarkup(createElement(Nick, { user })).split(/class="nk-(?:glow|txt)" aria-hidden="true">/);
+    const words = (html: string) => html.split('<span class="w">').length - 1;
+    const text = (html: string) => html.replace(/<[^>]*(>|$)/g, "");
+    expect(words(glow!)).toBe(3);
+    expect(words(txt!)).toBe(3);
+    expect(text(glow!)).toBe("Zé  da Silva");
+    expect(text(txt!)).toBe("Zé  da Silva");
   });
 });

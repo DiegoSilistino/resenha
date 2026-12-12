@@ -7089,28 +7089,44 @@ a.roda-card:hover {
 }
 
 /* ---------- loja: efeitos de nick no estilo das auras (veja web/src/components/nicks/index.tsx) ---------- */
+/* cabe onde o nome cabe: quebra nos espaços como texto comum e, onde a lista corta com "…", corta igual */
 .nick.nk {
   position: relative;
   display: inline-block;
+  max-width: 100%;
   isolation: isolate;
-  white-space: nowrap;
+}
+/* os efeitos têm cor própria; o degradê do perfil (fundo recortado no texto) pintaria até o nome escondido do leitor de tela */
+.nick.nk[data-style="gradiente"] {
+  background: none;
+  color: var(--pa);
+}
+.nk-txt,
+.nk-glow,
+.nk-copy {
+  overflow: inherit;
+  text-overflow: inherit;
 }
 .nk-txt {
   position: relative;
+  display: block;
+}
+.nk .w {
+  display: inline-block;
+  max-width: 100%;
+}
+.nk .ch,
+.nk .cc {
   display: inline-block;
 }
-.nk .ch {
-  display: inline-block;
-  white-space: pre;
-}
-/* o brilho é o próprio nome, desfocado, atrás das letras */
+/* o brilho é o próprio nome, desfocado, atrás das letras (mesma largura: quebra no mesmo lugar) */
 .nk-glow,
 .nk-copy {
   position: absolute;
   left: 0;
   top: 0;
+  right: 0;
   z-index: -1;
-  white-space: pre;
   pointer-events: none;
 }
 .nk-glow {
