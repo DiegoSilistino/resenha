@@ -13,6 +13,10 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 33, // 2026-12-12
+    melhorias: ["Na conversa com um amigo, clicar na foto dele lá em cima abre o perfil."],
+  },
+  {
     id: 32, // 2026-12-12
     melhorias: ["Quando chega item novo na Loja, aparece um \"Novo\" nas suas moedas e na aba Loja das Configurações, até você dar uma olhada."],
   },

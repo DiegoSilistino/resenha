@@ -176,7 +176,18 @@ function ConversationThread({ id }: { id: string }) {
     <main className="main chat">
       <header className="main-header">
         <BackToRoda to="/conversas" label="Voltar para as conversas" />
-        <ConversationAvatar conversation={conv} size={40} />
+        {other && !other.removed ? (
+          <button
+            type="button"
+            className="avatar-btn"
+            onClick={(e) => useUi.getState().openProfile(other.id, e.currentTarget)}
+            aria-label={`Perfil de ${other.displayName}`}
+          >
+            <ConversationAvatar conversation={conv} size={40} />
+          </button>
+        ) : (
+          <ConversationAvatar conversation={conv} size={40} />
+        )}
         <div className="main-titles">
           <h1 className="main-title">{channel.name}</h1>
           <span className="main-sub">{other ? <InVoice userId={other.id} link fallback={sub} /> : sub}</span>
