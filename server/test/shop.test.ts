@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { COINS, DEFAULT_LOOK, shopItem } from "@resenha/shared";
+import { bundlePrice, COINS, DEFAULT_LOOK, shopBundle, shopItem } from "@resenha/shared";
 import { coinDay, payVoiceMinute } from "../src/routes/shop.ts";
 import { createTestApp, listen, registerUser, TestSocket, textChannelId, voiceChannelId, type TestApp, type TestUser } from "./helpers.ts";
 
@@ -126,5 +126,40 @@ describe("feedback implementado", () => {
     expect(t.ctx.store.listNotices(ana.id)).toEqual([]);
     anaSocket.close();
     again.close();
+  });
+});
+
+describe("conjuntos", () => {
+  const buyBundle = (u: TestUser, id: string) => req(u, "POST", `/api/shop/bundles/${id}/buy`);
+
+  it("compra o conjunto inteiro com desconto e ganha todas as peças", async () => {
+    t.ctx.store.addCoins(ana.id, 1000);
+    const { price } = bundlePrice(shopBundle("conjunto-sakura")!, []);
+    const res = await buyBundle(ana, "conjunto-sakura");
+    expect(res.statusCode).toBe(200);
+    expect(res.json().wallet.coins).toBe(1000 - price);
+    expect(res.json().wallet.items).toEqual(expect.arrayContaining(["sakura", "nick-sakura", "cena-sakura"]));
+  });
+
+  it("quem já tem uma peça paga só o que falta, sem ganhar a peça repetida", async () => {
+    t.ctx.store.addCoins(ana.id, 1000);
+    expect((await req(ana, "POST", "/api/shop/sakura/buy")).statusCode).toBe(200);
+    const before = t.ctx.store.wallet(ana.id).coins;
+    const { price } = bundlePrice(shopBundle("conjunto-sakura")!, ["sakura"]);
+    expect((await buyBundle(ana, "conjunto-sakura")).json().wallet.coins).toBe(before - price);
+    expect(t.ctx.store.wallet(ana.id).items.filter((i) => i === "sakura")).toHaveLength(1);
+  });
+
+  it("sem moeda não compra nada; completo e inexistente são recusados", async () => {
+    giveCoins(ana, 2);
+    const poor = await buyBundle(ana, "conjunto-magma");
+    expect(poor.statusCode).toBe(400);
+    expect(poor.json().error).toMatch(/insuficientes/);
+    expect(t.ctx.store.wallet(ana.id).items).toEqual([]);
+
+    t.ctx.store.addCoins(ana.id, 5000);
+    expect((await buyBundle(ana, "conjunto-magma")).statusCode).toBe(200);
+    expect((await buyBundle(ana, "conjunto-magma")).json().error).toMatch(/completo/);
+    expect((await buyBundle(ana, "nao-existe")).statusCode).toBe(404);
   });
 });

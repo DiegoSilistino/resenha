@@ -5,6 +5,7 @@ import { MoreHorizontal, UserPlus } from "lucide-react";
 import { LIMITS, type PublicUser, type UserStatus } from "@resenha/shared";
 import { usePopoverDismiss } from "../chat/popover.ts";
 import { Avatar } from "../components/Avatar.tsx";
+import { CARD_SCENES } from "../components/cards/index.ts";
 import { Modal } from "../components/Modal.tsx";
 import { MuteButton } from "../components/MuteButton.tsx";
 import { Nick } from "../components/Nick.tsx";
@@ -336,9 +337,12 @@ export function ProfileCardView({
 }) {
   const look = lookOf(user);
   const image = look.banner === "imagem" && user.bannerUrl;
+  // cena animada da loja: passa por cima da capa e por baixo do texto (veja .profile-card[data-card-fx] no CSS)
+  const Scene = look.cardFx ? CARD_SCENES[look.cardFx] : undefined;
   const avatar = <Avatar user={user} size={84} online={shown !== "offline"} />;
   return (
     <div className="profile-card" data-two={look.twoTone || undefined} data-card-fx={look.cardFx || undefined} style={lookVars(user)}>
+      {Scene && <Scene />}
       <div className="profile-banner">
         {image && <img src={image} alt="" style={bannerImageStyle(look)} />}
         {bannerActions}

@@ -119,9 +119,63 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
   { id: "aurora", slot: "cardFx", name: "Aurora", price: 300 },
   { id: "confete", slot: "cardFx", name: "Confete", price: 200 },
   { id: "chuva", slot: "cardFx", name: "Chuva", price: 250 },
+  // leva de dezembro/2026, em conjuntos que combinam: auras (components/aura), nicks (components/nicks) e cenas de cartão (components/cards)
+  { id: "sakura", slot: "deco", name: "Sakura", price: 300 },
+  { id: "geada", slot: "deco", name: "Geada", price: 300 },
+  { id: "magma", slot: "deco", name: "Magma", price: 400 },
+  { id: "aurora-boreal", slot: "deco", name: "Aurora boreal", price: 400 },
+  { id: "onda", slot: "deco", name: "Onda sonora", price: 250 },
+  { id: "holograma", slot: "deco", name: "Holograma", price: 350 },
+  { id: "borboletas", slot: "deco", name: "Borboletas", price: 350 },
+  { id: "fliperama", slot: "deco", name: "Fliperama", price: 250 },
+  { id: "nick-sakura", slot: "nickFx", name: "Nick Sakura", price: 250 },
+  { id: "nick-magma", slot: "nickFx", name: "Nick Magma", price: 300 },
+  { id: "nick-geada", slot: "nickFx", name: "Nick Geada", price: 250 },
+  { id: "nick-holograma", slot: "nickFx", name: "Nick Holograma", price: 300 },
+  { id: "nick-ao-vivo", slot: "nickFx", name: "Nick ao vivo", price: 250 },
+  { id: "nick-fliperama", slot: "nickFx", name: "Nick Fliperama", price: 250 },
+  { id: "cena-sakura", slot: "cardFx", name: "Galho de sakura", price: 400 },
+  { id: "cena-magma", slot: "cardFx", name: "Lago de magma", price: 450 },
+  { id: "cena-geada", slot: "cardFx", name: "Inverno", price: 400 },
+  { id: "cena-holograma", slot: "cardFx", name: "Sala holográfica", price: 400 },
+  { id: "cena-aurora", slot: "cardFx", name: "Noite de aurora", price: 450 },
+  { id: "cena-borboletas", slot: "cardFx", name: "Campo de borboletas", price: 400 },
 ];
 
 export const shopItem = (id: string): ShopItem | undefined => SHOP_ITEMS.find((i) => i.id === id);
+
+/** Conjunto: peças do mesmo tema (aura, nick e cartão) que saem mais baratas compradas juntas. */
+export interface ShopBundle {
+  id: string;
+  name: string;
+  items: readonly string[];
+}
+
+/** Desconto do conjunto sobre o que falta comprar (20%). */
+export const BUNDLE_DISCOUNT = 0.2;
+
+export const SHOP_BUNDLES: readonly ShopBundle[] = [
+  { id: "conjunto-sakura", name: "Conjunto Sakura", items: ["sakura", "nick-sakura", "cena-sakura"] },
+  { id: "conjunto-magma", name: "Conjunto Magma", items: ["magma", "nick-magma", "cena-magma"] },
+  { id: "conjunto-geada", name: "Conjunto Geada", items: ["geada", "nick-geada", "cena-geada"] },
+  { id: "conjunto-holograma", name: "Conjunto Holograma", items: ["holograma", "nick-holograma", "cena-holograma"] },
+  { id: "conjunto-aurora", name: "Conjunto Aurora boreal", items: ["aurora-boreal", "cena-aurora"] },
+  { id: "conjunto-borboletas", name: "Conjunto Borboletas", items: ["borboletas", "cena-borboletas"] },
+  { id: "conjunto-onda", name: "Conjunto Ao vivo", items: ["onda", "nick-ao-vivo"] },
+  { id: "conjunto-fliperama", name: "Conjunto Fliperama", items: ["fliperama", "nick-fliperama"] },
+];
+
+export const shopBundle = (id: string): ShopBundle | undefined => SHOP_BUNDLES.find((b) => b.id === id);
+
+/**
+ * Quanto custa o conjunto para quem já tem `owned`: só o que falta, com o desconto, arredondado para múltiplo de 5.
+ * Quem já tem parte do conjunto completa com desconto também. `missing` vazio = conjunto completo.
+ */
+export function bundlePrice(bundle: ShopBundle, owned: readonly string[]): { missing: ShopItem[]; full: number; price: number } {
+  const missing = bundle.items.map((id) => shopItem(id)).filter((i): i is ShopItem => !!i && !owned.includes(i.id));
+  const full = missing.reduce((sum, i) => sum + i.price, 0);
+  return { missing, full, price: Math.round((full * (1 - BUNDLE_DISCOUNT)) / 5) * 5 };
+}
 
 /**
  * Como se ganha moeda: uma vez por dia ao entrar (mais a cada dia seguido), por minuto em call com mais alguém

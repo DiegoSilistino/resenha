@@ -7088,6 +7088,1171 @@ a.roda-card:hover {
   }
 }
 
+/* ---------- loja: efeitos de nick no estilo das auras (veja web/src/components/nicks/index.tsx) ---------- */
+.nick.nk {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  white-space: nowrap;
+}
+.nk-txt {
+  position: relative;
+  display: inline-block;
+}
+.nk .ch {
+  display: inline-block;
+  white-space: pre;
+}
+/* o brilho é o próprio nome, desfocado, atrás das letras */
+.nk-glow,
+.nk-copy {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  white-space: pre;
+  pointer-events: none;
+}
+.nk-glow {
+  filter: blur(0.16em);
+  animation: nk-breathe 2.8s ease-in-out infinite;
+}
+.nk-fx {
+  position: absolute;
+  inset: -0.7em -0.5em;
+  z-index: 1;
+  pointer-events: none;
+}
+.nk-fx i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  display: block;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+}
+.nk-fx i > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+@keyframes nk-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+/* ===== sakura ===== */
+.nick[data-fx="nick-sakura"] .ch {
+  background: linear-gradient(180deg, #fff 15%, #ffd0e2 55%, #ff7fb0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transform-origin: 50% 90%;
+  animation: nk-sway 3.2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.3s);
+}
+.nick[data-fx="nick-sakura"] .nk-glow {
+  color: #ff5c9d;
+}
+.nk-petal {
+  opacity: 0;
+  filter: drop-shadow(0 0 0.08em rgb(255 111 168 / 0.8));
+  animation: nk-petal 4s linear infinite;
+}
+.nk-bloom {
+  filter: drop-shadow(0 0 0.12em rgb(255 111 168 / 0.9));
+  animation: nk-bloom 3.4s ease-in-out infinite;
+}
+@keyframes nk-sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg) translateY(-0.05em);
+  }
+}
+@keyframes nk-petal {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0);
+  }
+  12% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(-0.35em, 0.9em) rotate(150deg);
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-0.9em, 2.1em) rotate(340deg);
+  }
+}
+@keyframes nk-bloom {
+  0%,
+  100% {
+    transform: scale(1) rotate(0);
+  }
+  50% {
+    transform: scale(1.15) rotate(18deg);
+  }
+}
+
+/* ===== magma ===== */
+.nick[data-fx="nick-magma"] .ch {
+  background: linear-gradient(0deg, #b91c1c, #ff5a0a 25%, #ffb020 45%, #fff3b0 60%, #ffb020 75%, #ff5a0a 90%, #b91c1c);
+  background-size: 100% 220%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: nk-molten 1.8s linear infinite;
+  animation-delay: calc(var(--i) * -0.23s);
+}
+.nick[data-fx="nick-magma"] .nk-glow {
+  color: #ff4500;
+  animation: nk-flicker 0.5s ease-in-out infinite alternate;
+}
+.nk-ember {
+  opacity: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff7cc 0 18%, #ffb020 42%, rgb(255 61 0 / 0) 70%);
+  animation: nk-ember 2s ease-out infinite;
+}
+@keyframes nk-molten {
+  from {
+    background-position: 0 100%;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes nk-flicker {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes nk-ember {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0.25em, -1.7em) scale(0.35);
+  }
+}
+
+/* ===== geada ===== */
+.nick[data-fx="nick-geada"] .ch {
+  background: linear-gradient(180deg, #fff 20%, #d6f4ff 55%, #7dd3fc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: nk-glint 3s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.09s - 3s);
+}
+.nick[data-fx="nick-geada"] .nk-glow {
+  color: #38bdf8;
+}
+.nk-flake {
+  filter: drop-shadow(0 0 0.1em rgb(125 211 252 / 0.9));
+  animation:
+    au-spin 8s linear infinite,
+    nk-bob 3s ease-in-out infinite alternate;
+}
+.nk-tw {
+  animation: nk-tw 2s ease-in-out infinite;
+}
+@keyframes nk-glint {
+  0%,
+  78%,
+  100% {
+    filter: none;
+  }
+  86% {
+    filter: brightness(1.7) drop-shadow(0 0 0.12em #fff);
+  }
+}
+@keyframes nk-bob {
+  to {
+    translate: 0 -0.25em;
+  }
+}
+@keyframes nk-tw {
+  0%,
+  100% {
+    opacity: 0.1;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ===== holograma ===== */
+.nick[data-fx="nick-holograma"] .ch {
+  color: #cffafe;
+  text-shadow: 0 0 0.25em rgb(34 211 238 / 0.75);
+}
+.nick[data-fx="nick-holograma"] .nk-txt {
+  animation: nk-slice 3.2s steps(1, end) infinite;
+}
+.nk-copy {
+  mix-blend-mode: screen;
+}
+.nk-m {
+  color: #ff2d95;
+  animation: nk-rgb-m 3.2s steps(1, end) infinite;
+}
+.nk-c {
+  color: #00e5ff;
+  animation: nk-rgb-c 3.2s steps(1, end) infinite;
+}
+.nk-fx .nk-scan {
+  left: 0.5em;
+  right: 0.5em;
+  top: 0.7em;
+  width: auto;
+  height: 0.07em;
+  margin: 0;
+  background: linear-gradient(90deg, transparent, #67e8f9 30% 70%, transparent);
+  box-shadow: 0 0 0.2em #22d3ee;
+  opacity: 0.8;
+  animation: nk-scan 2.2s linear infinite;
+}
+.nk-blip {
+  background: #67e8f9;
+  animation: au-blink 1s steps(1, end) infinite;
+}
+@keyframes nk-rgb-m {
+  0%,
+  100% {
+    transform: translate(-0.04em, 0);
+  }
+  30% {
+    transform: translate(-0.13em, 0.03em);
+  }
+  33% {
+    transform: translate(-0.04em, 0);
+  }
+  78% {
+    transform: translate(-0.09em, -0.04em);
+  }
+  80% {
+    transform: translate(-0.04em, 0);
+  }
+}
+@keyframes nk-rgb-c {
+  0%,
+  100% {
+    transform: translate(0.04em, 0);
+  }
+  30% {
+    transform: translate(0.12em, -0.03em);
+  }
+  33% {
+    transform: translate(0.04em, 0);
+  }
+  78% {
+    transform: translate(0.1em, 0.04em);
+  }
+  80% {
+    transform: translate(0.04em, 0);
+  }
+}
+/* de vez em quando uma fatia do nome escorrega e as cópias coloridas aparecem pela fresta */
+@keyframes nk-slice {
+  0%,
+  100% {
+    clip-path: none;
+    transform: none;
+  }
+  30% {
+    clip-path: inset(18% 0 55% 0);
+    transform: translateX(0.08em);
+  }
+  31% {
+    clip-path: inset(58% 0 10% 0);
+    transform: translateX(-0.07em);
+  }
+  33% {
+    clip-path: none;
+    transform: none;
+  }
+  78% {
+    clip-path: inset(38% 0 34% 0);
+    transform: translateX(0.06em);
+  }
+  80% {
+    clip-path: none;
+    transform: none;
+  }
+}
+@keyframes nk-scan {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  10%,
+  90% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(1.2em);
+    opacity: 0;
+  }
+}
+
+/* ===== ao vivo (cor do perfil) ===== */
+.nick[data-fx="nick-ao-vivo"] .ch {
+  color: color-mix(in oklch, var(--pa) 80%, #fff);
+  transform-origin: 50% 100%;
+  animation: nk-talk 0.5s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.17s);
+}
+.nick[data-fx="nick-ao-vivo"] .ch:nth-child(3n) {
+  animation-duration: 0.38s;
+}
+.nick[data-fx="nick-ao-vivo"] .ch:nth-child(3n + 1) {
+  animation-duration: 0.64s;
+}
+.nick[data-fx="nick-ao-vivo"] .nk-glow {
+  color: var(--pa);
+}
+.nk-fx .nk-wave {
+  left: 0.5em;
+  right: 0.5em;
+  top: auto;
+  bottom: 0.35em;
+  width: auto;
+  height: 0.42em;
+  margin: 0;
+  overflow: hidden;
+}
+.nk-wave svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.nk-wave-a {
+  stroke: var(--pa);
+  stroke-width: 1.6;
+  animation: nk-wave 1.4s linear infinite;
+}
+.nk-wave-b {
+  stroke: #fff;
+  stroke-opacity: 0.45;
+  stroke-width: 1;
+  animation: nk-wave 2.3s linear infinite reverse;
+}
+.nk-arc {
+  stroke: var(--pa);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  animation: nk-arc 1.2s ease-out infinite;
+}
+@keyframes nk-talk {
+  from {
+    transform: scaleY(0.84);
+  }
+  to {
+    transform: scaleY(1.12) translateY(-0.03em);
+  }
+}
+/* a onda tem duas voltas: andar meio desenho (120 de 240) emenda sem pulo */
+@keyframes nk-wave {
+  to {
+    transform: translateX(-120px);
+  }
+}
+@keyframes nk-arc {
+  0% {
+    opacity: 0.15;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.15;
+  }
+}
+
+/* ===== fliperama ===== */
+.nick[data-fx="nick-fliperama"] {
+  font-family: "Silkscreen", var(--font-ui, sans-serif);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+.nick[data-fx="nick-fliperama"] .ch {
+  color: #ffd23d;
+  text-shadow: 0.09em 0.09em 0 #3b0764;
+  animation:
+    nk-arcade 1.2s steps(1, end) infinite,
+    nk-hop 2.4s steps(1, end) infinite;
+  animation-delay: calc(var(--i) * -0.15s), calc(var(--i) * 0.1s - 2.4s);
+}
+.nick[data-fx="nick-fliperama"] .nk-glow {
+  color: #a855f7;
+  filter: blur(0.22em);
+}
+.nk-coin {
+  opacity: 0;
+  animation: nk-coin 2.4s ease-out infinite;
+}
+.nk-pix {
+  animation: au-blink 1s steps(1, end) infinite;
+}
+@keyframes nk-arcade {
+  0% {
+    color: #ffd23d;
+  }
+  25% {
+    color: #ff5f9e;
+  }
+  50% {
+    color: #5ec8ff;
+  }
+  75% {
+    color: #7cf29c;
+  }
+}
+@keyframes nk-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  6% {
+    transform: translateY(-0.16em);
+  }
+  12% {
+    transform: none;
+  }
+}
+/* a moedinha sai do nome, sobe, para um instante e some, como num jogo de plataforma */
+@keyframes nk-coin {
+  0% {
+    opacity: 0;
+    transform: translateY(0.5em);
+  }
+  10% {
+    opacity: 1;
+  }
+  30% {
+    transform: translateY(-0.45em);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-0.35em);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: translateY(-0.35em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-fx {
+    display: none;
+  }
+}
+
+/* ---------- loja: cenas de cartão no estilo das auras (veja web/src/components/cards/) ---------- */
+.card-fx {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* no cartão de perfil a cena passa por cima da capa e por baixo de foto, nome e textos */
+.profile-card[data-card-fx] > .card-fx {
+  z-index: 1;
+}
+.profile-card[data-card-fx] > .profile-banner {
+  z-index: 0;
+}
+.profile-card[data-card-fx] > .profile-card-body {
+  position: relative;
+  z-index: 2;
+}
+.cfx-ly {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+/* visível fora da área: camadas que deslizam não mostram a borda do desenho (a .card-fx corta) */
+.cfx-ly > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* peças das cenas (em unidades do SVG: o px vira unidade da cena de 300 × 400) */
+.cfx-float,
+.cfx-drift,
+.cfx-rise,
+.cfx-snow,
+.cfx-mote {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.cfx-float {
+  animation: cfx-float 6s ease-in-out infinite alternate;
+}
+.cfx-drift {
+  opacity: 0;
+  animation: cfx-drift 9s linear infinite;
+}
+.cfx-rise {
+  opacity: 0;
+  animation: cfx-rise 5s ease-out infinite;
+}
+.cfx-snow {
+  animation: cfx-snow 12s linear infinite;
+}
+.cfx-mote {
+  opacity: 0;
+  animation: cfx-mote 8s ease-in-out infinite;
+}
+.cfx-branch {
+  transform-box: view-box;
+  transform-origin: 300px 0;
+  animation: cfx-branch 5s ease-in-out infinite alternate;
+}
+.cfx-slosh {
+  animation: cfx-slosh 6s ease-in-out infinite alternate;
+}
+.cfx-glint {
+  animation: cfx-glint 3.2s linear infinite;
+}
+.cfx-mist {
+  animation: cfx-mist 14s ease-in-out infinite alternate;
+}
+.cfx-radar {
+  transform-box: view-box;
+  animation: au-spin 2.6s linear infinite;
+}
+.cfx-shoot {
+  opacity: 0;
+  animation: cfx-shoot 7s ease-out infinite;
+}
+.cfx-grass {
+  transform-box: view-box;
+  transform-origin: 150px 410px;
+  animation: cfx-grass 4s ease-in-out infinite alternate;
+}
+.cfx-fly-a {
+  animation: cfx-fly-a 16s linear infinite;
+}
+.cfx-fly-b {
+  animation: cfx-fly-b 18s linear infinite;
+}
+
+@keyframes cfx-float {
+  to {
+    transform: translate(6px, -26px);
+  }
+}
+@keyframes cfx-drift {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0);
+  }
+  8% {
+    opacity: 1;
+  }
+  35% {
+    transform: translate(calc(var(--dx) * 0.3 + 14px), calc(var(--dy) * 0.35)) rotate(160deg);
+  }
+  70% {
+    transform: translate(calc(var(--dx) * 0.7 - 10px), calc(var(--dy) * 0.7)) rotate(300deg);
+  }
+  92% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(420deg);
+  }
+}
+@keyframes cfx-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(calc(var(--dx) * 0.6), calc(var(--dy) * 0.5)) scale(0.8);
+  }
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.3);
+  }
+}
+@keyframes cfx-snow {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(calc(var(--dx) * 0.25 + 9px), 117px);
+  }
+  50% {
+    transform: translate(calc(var(--dx) * 0.5 - 7px), 235px);
+  }
+  75% {
+    transform: translate(calc(var(--dx) * 0.75 + 8px), 352px);
+  }
+  100% {
+    transform: translate(var(--dx), 470px);
+  }
+}
+@keyframes cfx-mote {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  20%,
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), -150px);
+  }
+}
+@keyframes cfx-branch {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes cfx-slosh {
+  from {
+    transform: translateX(-3%);
+  }
+  to {
+    transform: translateX(3%);
+  }
+}
+@keyframes cfx-glint {
+  to {
+    stroke-dashoffset: -160;
+  }
+}
+@keyframes cfx-mist {
+  from {
+    transform: translateX(-18%);
+  }
+  to {
+    transform: translateX(18%);
+  }
+}
+@keyframes cfx-sway-x {
+  from {
+    transform: translateX(-5%);
+  }
+  to {
+    transform: translateX(5%);
+  }
+}
+@keyframes cfx-shoot {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  2% {
+    opacity: 1;
+  }
+  9% {
+    opacity: 0;
+    transform: translate(150px, 70px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(150px, 70px);
+  }
+}
+@keyframes cfx-grass {
+  from {
+    transform: skewX(-3deg);
+  }
+  to {
+    transform: skewX(3deg);
+  }
+}
+/* voos sinuosos atravessando o cartão (a borboleta é desenhada de cabeça para cima) */
+@keyframes cfx-fly-a {
+  0% {
+    transform: translate(-30px, 250px) rotate(70deg);
+  }
+  20% {
+    transform: translate(60px, 196px) rotate(110deg);
+  }
+  40% {
+    transform: translate(140px, 238px) rotate(60deg);
+  }
+  60% {
+    transform: translate(212px, 168px) rotate(100deg);
+  }
+  80% {
+    transform: translate(280px, 204px) rotate(75deg);
+  }
+  100% {
+    transform: translate(340px, 176px) rotate(90deg);
+  }
+}
+@keyframes cfx-fly-b {
+  0% {
+    transform: translate(330px, 210px) rotate(-75deg);
+  }
+  25% {
+    transform: translate(240px, 160px) rotate(-110deg);
+  }
+  50% {
+    transform: translate(160px, 214px) rotate(-60deg);
+  }
+  75% {
+    transform: translate(70px, 172px) rotate(-100deg);
+  }
+  100% {
+    transform: translate(-30px, 200px) rotate(-80deg);
+  }
+}
+
+/* holograma: linhas do chão saem do horizonte e aceleram até a frente (cada uma com seu atraso) */
+.cfx-hline {
+  opacity: 0;
+  animation: cfx-hline 2.4s cubic-bezier(0.55, 0, 1, 1) infinite;
+}
+@keyframes cfx-hline {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.9;
+    transform: translateY(120px);
+  }
+}
+.cfx-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 18%;
+  background: linear-gradient(transparent, rgb(34 211 238 / 0.12) 80%, rgb(165 243 252 / 0.85) 98%, transparent);
+  animation: cfx-scan 3.4s linear infinite;
+}
+.cfx-corner {
+  position: absolute;
+  width: 13%;
+  aspect-ratio: 1;
+  border: 2px solid #22d3ee;
+  filter: drop-shadow(0 0 4px #22d3ee);
+  animation: cfx-corner 2.8s steps(1, end) infinite;
+}
+.cfx-tl {
+  top: 10px;
+  left: 10px;
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: 10px;
+}
+.cfx-tr {
+  top: 10px;
+  right: 10px;
+  border-left: 0;
+  border-bottom: 0;
+  border-top-right-radius: 10px;
+  animation-delay: -0.9s;
+}
+.cfx-bl {
+  bottom: 10px;
+  left: 10px;
+  border-right: 0;
+  border-top: 0;
+  border-bottom-left-radius: 10px;
+  animation-delay: -1.7s;
+}
+.cfx-br {
+  bottom: 10px;
+  right: 10px;
+  border-left: 0;
+  border-top: 0;
+  border-bottom-right-radius: 10px;
+  animation-delay: -2.3s;
+}
+@keyframes cfx-scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(560%);
+  }
+}
+@keyframes cfx-corner {
+  0%,
+  100% {
+    transform: none;
+    border-color: #22d3ee;
+  }
+  40% {
+    transform: translate(2px, -1px);
+    border-color: #ff2d95;
+  }
+  43% {
+    transform: none;
+    border-color: #22d3ee;
+  }
+  71% {
+    transform: translate(-2px, 1px);
+    border-color: #00e5ff;
+  }
+  73% {
+    transform: none;
+    border-color: #22d3ee;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cfx-drift,
+  .cfx-rise,
+  .cfx-mote,
+  .cfx-shoot,
+  .cfx-scan {
+    display: none;
+  }
+}
+
+/* ---------- loja: auras do avatar (SVG em camadas; veja web/src/components/aura/kit.tsx) ---------- */
+.aura {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.aura-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+/* 2× a foto, centrada: o SVG (0..200) tem a foto no círculo de raio 50 do meio */
+.aura-ly {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  width: 200%;
+  height: 200%;
+  margin: -100% 0 0 -100%;
+}
+.aura-ly > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* movimentos de camada (na placa de vídeo) */
+.au-spin {
+  animation: au-spin 20s linear infinite;
+  will-change: transform;
+}
+.au-spin-r {
+  animation: au-spin 20s linear infinite reverse;
+  will-change: transform;
+}
+.au-breathe {
+  animation: au-breathe 3.2s ease-in-out infinite;
+  will-change: opacity;
+}
+.au-flicker {
+  animation: au-flicker 0.9s ease-in-out infinite alternate;
+  will-change: opacity;
+}
+
+/* movimentos de peças dentro do SVG (cada uma em volta do próprio centro) */
+.au-tw,
+.au-pulse,
+.au-sk-fall,
+.au-ember,
+.au-ripple,
+.au-flake,
+.au-blink,
+.au-coin,
+.au-up {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.au-tw {
+  animation: au-twinkle 2s ease-in-out infinite;
+}
+.au-pulse {
+  animation: au-pulse 3s ease-in-out infinite;
+}
+.au-sk-fall {
+  opacity: 0;
+  animation: au-sk-fall 5s linear infinite;
+}
+.au-ember {
+  opacity: 0;
+  animation: au-ember 3s ease-out infinite;
+}
+.au-ripple {
+  opacity: 0;
+  animation: au-ripple 2.4s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+.au-flake {
+  animation: au-spin 9s linear infinite;
+}
+.au-glint {
+  animation: au-glint 2.6s ease-in-out infinite;
+}
+.au-blink {
+  animation: au-blink 1s steps(1, end) infinite;
+}
+
+@keyframes au-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes au-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes au-flicker {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes au-twinkle {
+  0%,
+  100% {
+    opacity: 0.1;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes au-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+/* em unidades do SVG (o px vira unidade do viewBox): cai ~95 de 200, balançando e girando */
+@keyframes au-sk-fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0);
+  }
+  10% {
+    opacity: 1;
+  }
+  30% {
+    transform: translate(9px, 28px) rotate(110deg);
+  }
+  55% {
+    transform: translate(-5px, 52px) rotate(200deg);
+  }
+  80% {
+    opacity: 0.9;
+    transform: translate(8px, 76px) rotate(290deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-2px, 96px) rotate(380deg);
+  }
+}
+@keyframes au-ember {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  12% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.9;
+    transform: translate(4px, -30px) scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-3px, -58px) scale(0.3);
+  }
+}
+@keyframes au-ripple {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+@keyframes au-glint {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes au-blink {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+
+/* borboletas: cada asa abre e fecha a partir do corpo */
+.au-flap {
+  transform-box: fill-box;
+  transform-origin: 0% 50%;
+  animation: au-flap 0.18s ease-in-out infinite alternate;
+}
+@keyframes au-flap {
+  to {
+    transform: scaleX(0.22);
+  }
+}
+
+/* holograma: as cores do aro separam e dão um tranco (deslocamento em % da camada: vale em qualquer tamanho) */
+.au-glitch-m {
+  animation: au-glitch-m 2.8s steps(1, end) infinite;
+}
+.au-glitch-c {
+  animation: au-glitch-c 2.8s steps(1, end) infinite;
+}
+@keyframes au-glitch-m {
+  0%,
+  100% {
+    transform: translate(-0.5%, 0);
+  }
+  18% {
+    transform: translate(-1.8%, 0.5%);
+  }
+  21% {
+    transform: translate(-0.5%, 0);
+  }
+  64% {
+    transform: translate(-1.2%, -0.6%);
+  }
+  66% {
+    transform: translate(-0.5%, 0);
+  }
+}
+@keyframes au-glitch-c {
+  0%,
+  100% {
+    transform: translate(0.5%, 0);
+  }
+  18% {
+    transform: translate(1.8%, -0.4%);
+  }
+  21% {
+    transform: translate(0.5%, 0);
+  }
+  64% {
+    transform: translate(1.4%, 0.6%);
+  }
+  66% {
+    transform: translate(0.5%, 0);
+  }
+}
+
+/* fliperama: tudo anda aos trancos; a moeda gira com a órbita e desgira junto, ficando sempre em pé */
+.au-chase {
+  animation: au-chase 1.6s steps(1, end) infinite;
+}
+@keyframes au-chase {
+  0% {
+    opacity: 1;
+  }
+  8% {
+    opacity: 0.7;
+  }
+  16%,
+  100% {
+    opacity: 0.3;
+  }
+}
+.au-step-orbit {
+  animation: au-spin 4.8s steps(24) infinite;
+}
+.au-coin-upright {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: au-spin 4.8s steps(24) infinite reverse;
+}
+.au-coin {
+  animation: au-coin 0.8s steps(1, end) infinite;
+}
+@keyframes au-coin {
+  0% {
+    transform: scaleX(1);
+  }
+  25% {
+    transform: scaleX(0.55);
+  }
+  50% {
+    transform: scaleX(0.15);
+  }
+  75% {
+    transform: scaleX(0.55);
+  }
+}
+
 /* ---------- loja ---------- */
 .shop-balance {
   display: flex;
@@ -7148,6 +8313,70 @@ a.roda-card:hover {
   height: 64px;
   border-radius: 14px;
   background: color-mix(in oklch, var(--pa) 14%, #111113);
+}
+/* conjuntos: prévia com todas as peças vestidas (cena do cartão atrás da foto e do nick) e preço com desconto */
+.shop-bundles {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.shop-bundle {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--panel);
+}
+.shop-bundle[data-complete] {
+  border-color: var(--accent);
+}
+.shop-bundle-preview {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 104px;
+  padding: 0 22px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: color-mix(in oklch, var(--pa) 14%, #111113);
+}
+.shop-bundle-preview .nick {
+  font-size: 18px;
+  font-weight: 700;
+}
+.shop-bundle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.shop-bundle-price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.shop-bundle-price s {
+  color: var(--muted);
+}
+.shop-bundle-price strong {
+  color: var(--text);
+  font-size: 16px;
+}
+.shop-off {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 600 11px var(--font-mono);
 }
 .topbar-coins {
   flex: none;

@@ -3,6 +3,7 @@
  */
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import {
+  bundlePrice,
   COINS,
   dailyCoins,
   DEFAULT_LOOK,
@@ -35,6 +36,7 @@ import {
   type NotifyPref,
   type Poll,
   type ProfileLook,
+  type ShopBundle,
   type ThreadSummary,
   type PublicUser,
   type Reaction,
@@ -1972,6 +1974,24 @@ export class Store {
       if (!paid.changes) return "poor";
       this.db.prepare("INSERT INTO user_items (user_id, item, bought_at) VALUES (?, ?, ?)").run(userId, item, Date.now());
       return "ok";
+    });
+  }
+
+  /**
+   * Compra o que falta do conjunto, com desconto, de uma vez: o preço é calculado dentro da transação,
+   * sobre o que a pessoa tem agora (uma compra avulsa em outra aba não faz cobrar peça repetida).
+   */
+  buyBundle(userId: string, bundle: ShopBundle): { result: "ok" | "owned" | "poor"; price: number } {
+    return transaction(this.db, () => {
+      const owned = (this.db.prepare("SELECT item FROM user_items WHERE user_id = ?").all(userId) as { item: string }[]).map((r) => r.item);
+      const { missing, price } = bundlePrice(bundle, owned);
+      if (!missing.length) return { result: "owned", price: 0 };
+      const paid = this.db.prepare("UPDATE users SET coins = coins - ? WHERE id = ? AND coins >= ?").run(price, userId, price);
+      if (!paid.changes) return { result: "poor", price };
+      const add = this.db.prepare("INSERT INTO user_items (user_id, item, bought_at) VALUES (?, ?, ?)");
+      const now = Date.now();
+      missing.forEach((item, i) => add.run(userId, item.id, now + i));
+      return { result: "ok", price };
     });
   }
 

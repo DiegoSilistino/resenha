@@ -128,6 +128,7 @@ export const api = {
   avatarGif: (url: string, pos: AvatarPos) => request<{ me: Me }>("POST", "/api/me/avatar/gif", { url, ...pos }),
   removeAvatar: () => request<{ me: Me }>("DELETE", "/api/me/avatar"),
   buyItem: (id: string) => request<{ wallet: Wallet }>("POST", `/api/shop/${encodeURIComponent(id)}/buy`),
+  buyBundle: (id: string) => request<{ wallet: Wallet }>("POST", `/api/shop/bundles/${encodeURIComponent(id)}/buy`),
   dismissNotice: (id: number) => request<void>("DELETE", `/api/me/notices/${id}`),
 
   /** `since`: pular para uma mensagem antiga (traz tudo de `before` até ela, de uma vez). */

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { COINS, shopItem } from "@resenha/shared";
+import { COINS, shopBundle, shopItem } from "@resenha/shared";
 import { requireUser, type AppContext } from "../app.ts";
 import { badRequest, currentUser, notFound } from "../http.ts";
 
@@ -50,6 +50,19 @@ export function registerShopRoutes(app: FastifyInstance, ctx: AppContext) {
     if (result === "poor") throw badRequest("Moedas insuficientes");
     const wallet = store.wallet(user.id);
     hub.sendToUser(user.id, { type: "wallet", wallet }); // outras abas abertas
+    return { wallet };
+  });
+
+  // conjunto: o que falta das peças do mesmo tema, com desconto (preço em bundlePrice, no pacote compartilhado)
+  app.post<{ Params: { id: string } }>("/api/shop/bundles/:id/buy", { preHandler: requireUser }, async (req) => {
+    const user = currentUser(req);
+    const bundle = shopBundle(req.params.id);
+    if (!bundle) throw notFound("Conjunto não encontrado");
+    const { result } = store.buyBundle(user.id, bundle);
+    if (result === "owned") throw badRequest("Você já tem o conjunto completo");
+    if (result === "poor") throw badRequest("Moedas insuficientes");
+    const wallet = store.wallet(user.id);
+    hub.sendToUser(user.id, { type: "wallet", wallet });
     return { wallet };
   });
 

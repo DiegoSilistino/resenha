@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { PublicUser } from "@resenha/shared";
 import { initials } from "../lib/format.ts";
 import { avatarImageStyle, lookOf, lookVars, type LookUser } from "../lib/look.ts";
+import { AURAS } from "./aura/index.ts";
 
 interface Props {
   user:
@@ -26,6 +27,8 @@ export function Avatar({ user, size = 32, speaking = false, online, plain = fals
   // rostinho pequeno (citação, busca, lista da chamada): moldura e enfeite da loja ficam maiores que a foto
   const bare = plain || size < 24;
   const frame = bare ? "nenhuma" : look.frame;
+  // auras da loja são SVG em camadas (as decorações antigas continuam só no CSS, pelo data-deco)
+  const Aura = !bare && look.deco ? AURAS[look.deco] : undefined;
   const dot = online === undefined ? null : online ? (user?.status ?? "online") : "offline";
   return (
     <span
@@ -60,6 +63,7 @@ export function Avatar({ user, size = 32, speaking = false, online, plain = fals
       ) : (
         initials(name)
       )}
+      {Aura && <Aura />}
       {dot && <span className="presence-dot" data-status={dot} />}
     </span>
   );
