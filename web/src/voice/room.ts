@@ -404,6 +404,10 @@ function wire(r: Room) {
       bump();
     })
     .on(RoomEvent.TrackUnpublished, (pub: RemoteTrackPublication, p: RemoteParticipant) => {
+      // Quem saiu da call já não está na lista: aí toca só o som de saída.
+      if (pub.source === Track.Source.ScreenShare && room === r && r.remoteParticipants.has(p.identity) && performance.now() > quietUntil) {
+        playSound("streamStop");
+      }
       // Parou de transmitir: se voltar, a turma clica em Assistir de novo (como no Discord).
       if (pub.source === Track.Source.ScreenShare && useVoice.getState().watching[p.identity]) {
         setV((s) => {
@@ -420,7 +424,11 @@ function wire(r: Room) {
       if (pub.source === Track.Source.ScreenShare && performance.now() > quietUntil) playSound("streamStart");
       if (pub.source === Track.Source.Microphone && pub.track) void attachGate(pub.track as LocalAudioTrack);
     })
-    .on(RoomEvent.LocalTrackUnpublished, () => onLocalTracksChanged(r))
+    .on(RoomEvent.LocalTrackUnpublished, (pub: LocalTrackPublication) => {
+      onLocalTracksChanged(r);
+      // ao sair da call room já é null: só o som de saída
+      if (pub.source === Track.Source.ScreenShare && room === r && performance.now() > quietUntil) playSound("streamStop");
+    })
     .on(RoomEvent.ActiveSpeakersChanged, (speakers: Participant[]) => {
       setV({ speaking: Object.fromEntries(speakers.map((p) => [p.identity, true as const])) });
     })

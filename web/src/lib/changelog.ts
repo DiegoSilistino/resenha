@@ -15,7 +15,7 @@ export const CHANGELOG: Release[] = [
   {
     id: 37, // 2026-12-15
     novidades: [
-      "Quando alguém começa a transmitir a tela na call, toca um aviso.",
+      "Quando alguém começa ou para de transmitir a tela na call, toca um aviso.",
       "Transmitindo, você ouve quando alguém abre ou fecha a sua tela. No topo da transmissão aparecem os rostinhos de quem está assistindo (passe o mouse para ver o nome).",
     ],
   },

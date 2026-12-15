@@ -16,6 +16,7 @@ export type SoundName =
   | "ring"
   | "ringback"
   | "streamStart"
+  | "streamStop"
   | "viewerJoin"
   | "viewerLeave";
 
@@ -85,6 +86,12 @@ export const SOUNDS: Record<SoundName, Tone[]> = {
     { at: 0.08, dur: 0.1, from: B5, gain: 0.8 },
     { at: 0.16, dur: 0.18, from: D5 * 2, gain: 0.8 },
   ],
+  // a transmissão terminou: as mesmas notas descendo
+  streamStop: [
+    { at: 0, dur: 0.1, from: D5 * 2, gain: 0.8 },
+    { at: 0.08, dur: 0.1, from: B5, gain: 0.8 },
+    { at: 0.16, dur: 0.18, from: G5, gain: 0.8 },
+  ],
   // só para quem transmite: alguém abriu (sobe) ou fechou (desce) a sua tela
   viewerJoin: [{ at: 0, dur: 0.14, from: 700, to: 1050, gain: 0.6, attack: 0.01 }],
   viewerLeave: [{ at: 0, dur: 0.14, from: 1050, to: 700, gain: 0.6, attack: 0.01 }],
@@ -99,6 +106,7 @@ const CALL_SOUNDS = new Set<SoundName>([
   "undeafen",
   "ringback",
   "streamStart",
+  "streamStop",
   "viewerJoin",
   "viewerLeave",
 ]);
