@@ -9050,6 +9050,15 @@ a.roda-card:hover {
   animation: au-blink 1s steps(1, end) infinite;
 }
 
+/* Auras e nicks da Loja ficam parados no chat e nas listas: mexem com o mouse em cima da linha, com a pessoa
+   falando na chamada, no cartão de perfil e na Loja. Parados saem da placa de vídeo (era a maior parte da RAM do app). */
+:is(.avatar[data-deco], .nick[data-fx]):not([data-speaking], :is(.profile-card, .shop-preview, .shop-bundle-preview, [data-speaking], :is(a, button, label, li, .message, .now-row, .tile):hover) *),
+:is(.avatar[data-deco], .nick[data-fx]):not([data-speaking], :is(.profile-card, .shop-preview, .shop-bundle-preview, [data-speaking], :is(a, button, label, li, .message, .now-row, .tile):hover) *)::before,
+:is(.avatar[data-deco], .nick[data-fx]):not([data-speaking], :is(.profile-card, .shop-preview, .shop-bundle-preview, [data-speaking], :is(a, button, label, li, .message, .now-row, .tile):hover) *) * {
+  animation-play-state: paused !important;
+  will-change: auto !important;
+}
+
 @keyframes au-spin {
   to {
     transform: rotate(1turn);

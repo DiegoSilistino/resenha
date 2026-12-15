@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 38, // 2026-12-15
+    melhorias: [
+      "O Resenha ficou mais leve: as auras e os nicks da Loja ficam parados no chat e nas listas e se mexem quando você passa o mouse ou quando a pessoa fala na call. No cartão de perfil e na Loja continuam se mexendo o tempo todo.",
+    ],
+  },
+  {
     id: 37, // 2026-12-15
     novidades: [
       "Quando alguém começa ou para de transmitir a tela na call, toca um aviso.",
