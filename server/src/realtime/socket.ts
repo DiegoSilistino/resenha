@@ -62,7 +62,7 @@ export function buildHello(ctx: AppContext, user: UserRecord): ServerEvent {
     rings: visible(ctx.ringer.snapshot()),
     ...(ctx.build ? { build: ctx.build } : {}),
     serverTime: Date.now(),
-    features: { gifs: !!ctx.gifs, push: !!ctx.push },
+    features: { gifs: !!ctx.gifs, push: !!ctx.push, salaDeJogos: ctx.config.salaDeJogosUrl ?? undefined },
     sounds: store.listSounds(user.id),
     stickers: store.myStickerIds(user.id),
     blocked: store.blockedIds(user.id),

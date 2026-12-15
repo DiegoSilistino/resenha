@@ -1,3 +1,4 @@
+import { Gamepad2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import type { InviteInfo } from "@resenha/shared";
@@ -17,6 +18,27 @@ const infoOf = (code: string) => {
   }
   return p;
 };
+
+/** Link de sala da Sala de Jogos ("Jogar junto" da call): abre no navegador, onde quem chega primeiro cria a sala. */
+export function GameRoomCard({ url, code }: { url: string; code: string }) {
+  return (
+    <div className="invite-card">
+      <span className="mono-label">sala de jogos</span>
+      <div className="invite-card-row">
+        <span className="roda-badge game-room-icon" aria-hidden>
+          <Gamepad2 size={22} />
+        </span>
+        <span className="invite-card-text">
+          <strong>Sala {code}</strong>
+          <span className="muted">Bora jogar junto?</span>
+        </span>
+        <a className="btn btn-small btn-primary" href={url} target="_blank" rel="noopener noreferrer">
+          Entrar
+        </a>
+      </div>
+    </div>
+  );
+}
 
 /** Cartão de convite no chat, como no Discord: nome e foto da roda e o botão de entrar. */
 export function InviteCard({ code }: { code: string }) {

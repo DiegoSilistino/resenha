@@ -15,13 +15,13 @@ import { useUi } from "../state/ui.ts";
 import { useVoice } from "../voice/controller.ts";
 import { EmojiPicker } from "./EmojiPicker.tsx";
 import { ForwardDialog } from "./ForwardDialog.tsx";
-import { InviteCard } from "./InviteCard.tsx";
+import { GameRoomCard, InviteCard } from "./InviteCard.tsx";
 import { AudioAttachment, ImageAttachment } from "./Media.tsx";
 import { emojiName, QUICK_REACTIONS } from "./emojis.ts";
 import { emojiOnly, renderMessage, youTubeLinks } from "./markdown.tsx";
 import { LinkPreviewCard } from "./LinkPreview.tsx";
 import { PollView } from "./PollView.tsx";
-import { gifFromMessage, inviteCodes, parseGifMessage, plainText, previewLinks } from "./plain.ts";
+import { gameRoomCode, gifFromMessage, inviteCodes, parseGifMessage, plainText, previewLinks } from "./plain.ts";
 import { ReactionBar, toggleReaction } from "./Reactions.tsx";
 import { stickerFromMessage, toggleStickerFavorite, type Sticker } from "./stickers.ts";
 
@@ -68,7 +68,13 @@ export const MessageItem = memo(function MessageItem({
   const gif = parseGifMessage(message.content);
   const sticker = gif ? undefined : stickerFromMessage(message.content);
   const invites = gif ? [] : inviteCodes(message.content);
-  const links = gif || sticker || message.poll ? [] : previewLinks(message.content);
+  const salaDeJogos = useApp((s) => s.features.salaDeJogos);
+  const urls = gif || sticker || message.poll ? [] : previewLinks(message.content);
+  const links = urls.filter((url) => !gameRoomCode(url, salaDeJogos));
+  const gameRooms = urls.flatMap((url) => {
+    const code = gameRoomCode(url, salaDeJogos);
+    return code ? [{ url, code }] : [];
+  });
   // cartão ao lado da foto só onde tem várias pessoas; na conversa a dois abre no centro
   const inDm = useApp((s) => s.conversations[message.channelId]?.type === "dm");
   const openAuthor = (e: MouseEvent<HTMLElement>) =>
@@ -171,6 +177,7 @@ export const MessageItem = memo(function MessageItem({
           )
         )}
         {!editing && invites.map((code) => <InviteCard key={code} code={code} />)}
+        {!editing && gameRooms.map((r) => <GameRoomCard key={r.url} url={r.url} code={r.code} />)}
         {!editing && links.map((url) => <LinkPreviewCard key={url} url={url} />)}
         {message.attachments.length > 0 && (
           <div className="attachments">

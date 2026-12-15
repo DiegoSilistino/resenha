@@ -111,6 +111,16 @@ Desde 30/06/2026 o Google desligou a API do Tenor, então os GIFs vêm do GIPHY.
 
 A chave grátis permite 100 buscas por hora para o grupo todo. O servidor guarda as buscas repetidas e os "em alta" em cache, então isso costuma sobrar. A chave fica só no servidor; os navegadores nunca a veem.
 
+## Ligar o "Jogar junto" (opcional)
+
+Com o endereço da Sala de Jogos, a call ganha um botão de controle: ele abre uma sala nova lá e manda o link no chat da call, que aparece como cartão com **Entrar**. Quem chega primeiro cria a sala e escolhe o jogo no lobby. Na VPS:
+
+```bash
+cd /opt/resenha && echo "SALA_DE_JOGOS_URL=https://jogos.seudominio.com" >> .env && bash deploy/setup-vps.sh
+```
+
+A Sala de Jogos precisa estar numa versão que aceite o link `?criar=1`.
+
 ## Ativar o e-mail (opcional): recuperar a senha
 
 Com e-mail ligado, cada pessoa pode cadastrar um endereço (no cadastro ou em **Configurações → Conta**) e usar **Esqueci minha senha** na tela de entrada. Sem ele, tudo funciona igual, e quem esquecer a senha depende de um administrador.

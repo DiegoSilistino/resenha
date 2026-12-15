@@ -6426,6 +6426,13 @@ a.roda-card:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* link da Sala de Jogos no chat: controle no lugar das iniciais da roda */
+.game-room-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
 /* Sala só para alguns cargos: cadeado na lateral e o "Quem vê" nos ajustes da roda. */
 .channel-lock {
   flex: none;

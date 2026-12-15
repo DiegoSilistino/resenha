@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 39, // 2026-12-15
+    novidades: [
+      "Jogar junto: o botão de controle na call abre uma sala nova na Sala de Jogos e manda o convite no chat da call. Quem clicar em Entrar cai na mesma sala, e o primeiro a chegar escolhe o jogo.",
+    ],
+  },
+  {
     id: 38, // 2026-12-15
     melhorias: [
       "O Resenha ficou mais leve: as auras e os nicks da Loja ficam parados no chat e nas listas e se mexem quando você passa o mouse ou quando a pessoa fala na call. No cartão de perfil e na Loja continuam se mexendo o tempo todo.",

@@ -35,6 +35,21 @@ export function previewLinks(content: string, origin = location.origin): string[
   return [...new Set(urls)].slice(0, 3);
 }
 
+/** Letras dos códigos de sala da Sala de Jogos (sem I e O). */
+const ROOM_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+/** "Jogar junto": link de uma sala nova da Sala de Jogos; quem abrir primeiro cria a sala (?criar=1). */
+export function newGameRoomUrl(base: string): string {
+  const code = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => ROOM_LETTERS[b % ROOM_LETTERS.length]).join("");
+  return `${base}/sala/${code}?criar=1`;
+}
+
+/** Código da sala, se o link é de uma sala da Sala de Jogos: vira cartão com "Entrar" no lugar da prévia. */
+export function gameRoomCode(url: string, base: string | undefined): string | null {
+  if (!base || !url.startsWith(`${base}/sala/`)) return null;
+  return /^\/sala\/([A-Za-z]{4})\/?(?:[?#]|$)/.exec(url.slice(base.length))?.[1]?.toUpperCase() ?? null;
+}
+
 /** Códigos dos links de convite de roda deste servidor numa mensagem (sem repetir, no máximo 3). */
 export function inviteCodes(content: string, origin = location.origin): string[] {
   const escaped = origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

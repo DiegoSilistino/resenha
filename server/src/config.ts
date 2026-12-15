@@ -39,6 +39,8 @@ const envSchema = z.object({
   MAIL_FROM: z.string().optional(),
   /** Chave da conta de serviço do Firebase (JSON ou base64) para o push do app Android. Sem ela, sem push. */
   FCM_SERVICE_ACCOUNT: z.string().optional(),
+  /** Endereço da Sala de Jogos (ex.: https://jogos.seudominio.com). Sem ele, o botão "Jogar junto" da call não aparece. */
+  SALA_DE_JOGOS_URL: z.url().optional(),
 });
 
 export interface Config {
@@ -65,6 +67,7 @@ export interface Config {
   giphy: { apiKey: string; baseUrl: string } | null;
   smtp: { host: string; port: number; user: string | null; pass: string | null; from: string } | null;
   fcm: ServiceAccount | null;
+  salaDeJogosUrl: string | null;
 }
 
 export class ConfigError extends Error {}
@@ -133,6 +136,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       ? { host: e.SMTP_HOST.trim(), port: e.SMTP_PORT, user: e.SMTP_USER ?? null, pass: e.SMTP_PASS ?? null, from: mailFrom! }
       : null,
     fcm,
+    salaDeJogosUrl: e.SALA_DE_JOGOS_URL?.replace(/\/+$/, "") ?? null,
   };
 }
 

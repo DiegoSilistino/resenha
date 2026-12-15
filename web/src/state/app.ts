@@ -72,7 +72,7 @@ interface AppState {
   /** canal de texto aberto agora (para não marcar como não lido) */
   activeChannelId: string | null;
   /** Recursos que dependem da configuração do servidor (ex.: chave do GIPHY). */
-  features: { gifs: boolean; push?: boolean };
+  features: { gifs: boolean; push?: boolean; salaDeJogos?: string };
   /** Sons da mesa da turma e da sua mesa pessoal, do mais antigo para o mais novo. */
   sounds: SoundboardSound[];
   /** Suas figurinhas (criadas e favoritadas), das mais novas para as mais antigas. */

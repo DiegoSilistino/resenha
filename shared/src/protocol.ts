@@ -346,7 +346,8 @@ export interface HelloEvent {
   serverTime: number;
   /** Recursos que dependem de configuração no servidor. */
   /** push: o servidor manda notificação para o app Android (tem a chave do Firebase). */
-  features: { gifs: boolean; push?: boolean };
+  /** salaDeJogos: endereço da Sala de Jogos, para o "Jogar junto" da call (sem ele, o botão some). */
+  features: { gifs: boolean; push?: boolean; salaDeJogos?: string };
   /** Mesa de sons da turma e a sua mesa pessoal. */
   sounds: SoundboardSound[];
   /** Suas figurinhas (criadas e favoritadas), das mais novas para as mais antigas. */

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Captions as CaptionsIcon,
+  Gamepad2,
   Headphones,
   HeadphoneOff,
   Lock,
@@ -21,6 +22,9 @@ import type { Channel } from "@resenha/shared";
 import { Avatar } from "../components/Avatar.tsx";
 import { MuteButton } from "../components/MuteButton.tsx";
 import { ChatPanel } from "../chat/ChatPanel.tsx";
+import { newGameRoomUrl } from "../chat/plain.ts";
+import { api } from "../lib/api.ts";
+import { toast } from "../state/toasts.ts";
 import { BackToRoda } from "../layout/BackToRoda.tsx";
 import { displayNameOf, useApp, useChannelPerm } from "../state/app.ts";
 import dormindo from "../assets/mascote/dormindo.webp";
@@ -339,8 +343,20 @@ function watchButtonLabel(watch: WatchVisibility): string {
   return watch.areaVisible ? "Fechar Assistir juntos" : "Assistir juntos";
 }
 
+/** Abre uma sala nova na Sala de Jogos e manda o link no chat da call, onde vira cartão com "Entrar". */
+function playTogether(channelId: string, base: string) {
+  const url = newGameRoomUrl(base);
+  window.open(url, "_blank", "noopener"); // antes de esperar o envio: depois, o navegador bloqueia a janela
+  api
+    .sendMessage(channelId, `🎮 Bora jogar? ${url}`, [])
+    .then(({ message }) => useApp.getState().upsertMessage(message))
+    .catch((err: unknown) => toast.fromError(err));
+}
+
 function ControlBar({ channelId, watch }: { channelId: string; watch: WatchVisibility }) {
   const canScreen = useChannelPerm(channelId, "tela");
+  const canSend = useChannelPerm(channelId, "enviar");
+  const salaDeJogos = useApp((s) => s.features.salaDeJogos);
   const muted = useVoice((s) => s.muted);
   const deafened = useVoice((s) => s.deafened);
   const sharing = useVoice((s) => s.screenSharing);
@@ -382,6 +398,11 @@ function ControlBar({ channelId, watch }: { channelId: string; watch: WatchVisib
         {camera ? <Video /> : <VideoOff />}
       </ControlButton>
       <SoundboardControl />
+      {salaDeJogos && canSend && (
+        <ControlButton label="Jogar junto (abre uma sala na Sala de Jogos e chama a call)" onClick={() => playTogether(channelId, salaDeJogos)}>
+          <Gamepad2 />
+        </ControlButton>
+      )}
       <ControlButton
         label={captionsView ? "Esconder legendas" : "Mostrar legendas"}
         active={captionsView}

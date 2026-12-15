@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { gifFromMessage, inviteCodes, parseGifMessage, parseStickerMessage, plainText, stickerMessage } from "../src/chat/plain.ts";
+import {
+  gameRoomCode,
+  gifFromMessage,
+  inviteCodes,
+  newGameRoomUrl,
+  parseGifMessage,
+  parseStickerMessage,
+  plainText,
+  stickerMessage,
+} from "../src/chat/plain.ts";
 
 describe("figurinha", () => {
   it("a mensagem do seletor volta como figurinha e aparece como 'Figurinha' nas prévias", () => {
@@ -44,6 +53,23 @@ describe("texto puro", () => {
 
   it("GIF vira a palavra GIF", () => {
     expect(plainText("https://media2.giphy.com/media/abc/giphy.mp4?cid=1#480x270")).toBe("GIF");
+  });
+});
+
+describe("jogar junto (Sala de Jogos)", () => {
+  const jogos = "https://jogos.example";
+  it("o link novo tem 4 letras que a Sala de Jogos aceita e pede para criar a sala", () => {
+    const url = newGameRoomUrl(jogos);
+    expect(url).toMatch(/^https:\/\/jogos\.example\/sala\/[A-HJ-NP-Z]{4}\?criar=1$/);
+    expect(gameRoomCode(url, jogos)).toBe(url.slice(-12, -8));
+  });
+  it("só os links de sala da Sala de Jogos configurada viram cartão", () => {
+    expect(gameRoomCode("https://jogos.example/sala/abcd", jogos)).toBe("ABCD");
+    expect(gameRoomCode("https://jogos.example/sala/ABCD/", jogos)).toBe("ABCD");
+    expect(gameRoomCode("https://jogos.example/sala/ABCDE", jogos)).toBeNull();
+    expect(gameRoomCode("https://jogos.example/ranking", jogos)).toBeNull();
+    expect(gameRoomCode("https://jogos.example.evil/sala/ABCD", jogos)).toBeNull();
+    expect(gameRoomCode("https://jogos.example/sala/ABCD", undefined)).toBeNull();
   });
 });
 
