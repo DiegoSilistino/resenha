@@ -37,7 +37,7 @@ import { currentMicLevel, MicProcessor } from "./gate/processor.ts";
 import { MicSilenceWatch } from "./micSilence.ts";
 import { useVoice } from "./state.ts";
 import { participantVolumes } from "./volumes.ts";
-import { callStats, linkSnapshot, parsePing, type LinkTotals, type StatLike } from "./quality.ts";
+import { callStats, linkSnapshot, parsePing, parseWatching, type LinkTotals, type StatLike } from "./quality.ts";
 import { CallEncryption, e2eeSupported } from "./e2ee.ts";
 
 const setV = useVoice.setState;
@@ -204,6 +204,7 @@ function resetCallState() {
     captions: {},
     pings: {},
     watching: {},
+    peerWatching: {},
     focused: null,
     e2ee: null,
     version: s.version + 1,
@@ -244,6 +245,32 @@ function receivePing(identity: string, payload: Uint8Array): void {
   const ms = parsePing(payload);
   if (ms !== null) setV((s) => ({ pings: { ...s.pings, [identity]: ms } }));
 }
+
+// ---------------------------------------------------------------- quem assiste cada tela (como no Discord)
+
+/** Cada app conta para a sala quais telas está assistindo: quando muda e quando alguém entra. */
+const WATCH_TOPIC = "watching";
+
+function shareWatching(r: Room): void {
+  const ids = Object.keys(useVoice.getState().watching);
+  setV((s) => ({ peerWatching: { ...s.peerWatching, [r.localParticipant.identity]: ids } }));
+  const data = new TextEncoder().encode(JSON.stringify({ ids }));
+  void r.localParticipant.publishData(data, { reliable: true, topic: WATCH_TOPIC }).catch(() => undefined);
+}
+
+/** Quem transmite ouve quando alguém abre ou fecha a sua tela. */
+function receiveWatching(r: Room, identity: string, payload: Uint8Array): void {
+  const ids = parseWatching(payload);
+  if (!ids) return;
+  const me = r.localParticipant.identity;
+  const was = !!useVoice.getState().peerWatching[identity]?.includes(me);
+  if (was !== ids.includes(me) && r.localParticipant.isScreenShareEnabled) playSound(was ? "viewerLeave" : "viewerJoin");
+  setV((s) => ({ peerWatching: { ...s.peerWatching, [identity]: ids } }));
+}
+
+useVoice.subscribe((s, prev) => {
+  if (room && s.watching !== prev.watching) shareWatching(room);
+});
 
 function startPing(r: Room): void {
   stopPing();
@@ -352,6 +379,7 @@ function wire(r: Room) {
     .on(RoomEvent.ParticipantConnected, () => {
       if (room === r && performance.now() > quietUntil) playSound("join");
       void sharePing(r); // quem chegou vê o seu ping na hora, sem esperar a próxima medição
+      shareWatching(r); // e quem está assistindo cada tela
       bump();
     })
     .on(RoomEvent.ParticipantDisconnected, (p: RemoteParticipant) => {
@@ -362,13 +390,19 @@ function wire(r: Room) {
         delete captions[p.identity];
         const pings = { ...s.pings };
         delete pings[p.identity];
-        return { captions, pings, version: s.version + 1 };
+        const peerWatching = { ...s.peerWatching };
+        delete peerWatching[p.identity];
+        return { captions, pings, peerWatching, version: s.version + 1 };
       });
     })
     .on(RoomEvent.ConnectionQualityChanged, bump)
     .on(RoomEvent.TrackMuted, bump)
     .on(RoomEvent.TrackUnmuted, bump)
-    .on(RoomEvent.TrackPublished, bump)
+    .on(RoomEvent.TrackPublished, (pub: RemoteTrackPublication) => {
+      // só telas novas: as que já estavam no ar ao entrar não disparam este evento
+      if (pub.source === Track.Source.ScreenShare && room === r && performance.now() > quietUntil) playSound("streamStart");
+      bump();
+    })
     .on(RoomEvent.TrackUnpublished, (pub: RemoteTrackPublication, p: RemoteParticipant) => {
       // Parou de transmitir: se voltar, a turma clica em Assistir de novo (como no Discord).
       if (pub.source === Track.Source.ScreenShare && useVoice.getState().watching[p.identity]) {
@@ -383,6 +417,7 @@ function wire(r: Room) {
     .on(RoomEvent.ParticipantNameChanged, bump)
     .on(RoomEvent.LocalTrackPublished, (pub: LocalTrackPublication) => {
       onLocalTracksChanged(r);
+      if (pub.source === Track.Source.ScreenShare && performance.now() > quietUntil) playSound("streamStart");
       if (pub.source === Track.Source.Microphone && pub.track) void attachGate(pub.track as LocalAudioTrack);
     })
     .on(RoomEvent.LocalTrackUnpublished, () => onLocalTracksChanged(r))
@@ -391,6 +426,7 @@ function wire(r: Room) {
     })
     .on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
       if (topic === PING_TOPIC && participant) return receivePing(participant.identity, payload);
+      if (topic === WATCH_TOPIC && participant) return receiveWatching(r, participant.identity, payload);
       if (topic !== CAPTIONS_TOPIC || !participant) return;
       // legendas também vão cifradas: sem a chave de quem falou (ainda), a linha é descartada
       void e2ee?.openCaption(participant.identity, payload).then((plain) => {

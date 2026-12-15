@@ -502,6 +502,7 @@ export function ScreenTile({ participant, focused = false }: { participant: Part
       }}
     >
       <VideoView track={track} contain onElement={setVideoEl} />
+      <ScreenViewers streamerId={id} />
       {label}
       {stats && stats.height > 0 && (
         <span
@@ -557,6 +558,40 @@ export function ScreenTile({ participant, focused = false }: { participant: Part
           {fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Cabe no menor quadro da grade (150 px) junto com o olho e o "+N". */
+const MAX_VIEWER_FACES = 3;
+
+/** Quem está assistindo a tela, como no Discord: os rostinhos no topo e o nome ao passar o mouse. */
+function ScreenViewers({ streamerId }: { streamerId: string }) {
+  const peerWatching = useVoice((s) => s.peerWatching);
+  const users = useApp((s) => s.users);
+  const ids = Object.keys(peerWatching).filter((v) => peerWatching[v]!.includes(streamerId));
+  if (ids.length === 0) return null;
+  const names = ids.map((v) => users[v]?.displayName ?? "Alguém");
+  const shown = ids.slice(0, MAX_VIEWER_FACES);
+  return (
+    <div className="screen-viewers">
+      <Eye size={14} aria-hidden="true" />
+      <span aria-hidden="true" title={names.join(", ")}>
+        {ids.length}
+      </span>
+      <span className="sr-only">Assistindo: {names.join(", ")}</span>
+      <span className="screen-viewers-faces">
+        {shown.map((v, i) => (
+          <span key={v} title={names[i]}>
+            <Avatar user={users[v]} size={22} plain />
+          </span>
+        ))}
+        {ids.length > shown.length && (
+          <span className="screen-viewers-more" title={names.slice(shown.length).join(", ")} aria-hidden="true">
+            +{ids.length - shown.length}
+          </span>
+        )}
+      </span>
     </div>
   );
 }

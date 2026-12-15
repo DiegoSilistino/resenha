@@ -14,7 +14,10 @@ export type SoundName =
   | "message"
   | "friendJoined"
   | "ring"
-  | "ringback";
+  | "ringback"
+  | "streamStart"
+  | "viewerJoin"
+  | "viewerLeave";
 
 export interface Tone {
   /** Início, em segundos a partir do disparo. */
@@ -76,9 +79,29 @@ export const SOUNDS: Record<SoundName, Tone[]> = {
     { at: 0, dur: 0.35, from: 440, gain: 0.35, attack: 0.03 },
     { at: 0, dur: 0.35, from: 480, gain: 0.3, attack: 0.03 },
   ],
+  // alguém começou a transmitir a tela: três notas subindo (sol-si-ré), diferente do "entrar"
+  streamStart: [
+    { at: 0, dur: 0.1, from: G5, gain: 0.8 },
+    { at: 0.08, dur: 0.1, from: B5, gain: 0.8 },
+    { at: 0.16, dur: 0.18, from: D5 * 2, gain: 0.8 },
+  ],
+  // só para quem transmite: alguém abriu (sobe) ou fechou (desce) a sua tela
+  viewerJoin: [{ at: 0, dur: 0.14, from: 700, to: 1050, gain: 0.6, attack: 0.01 }],
+  viewerLeave: [{ at: 0, dur: 0.14, from: 1050, to: 700, gain: 0.6, attack: 0.01 }],
 };
 
-const CALL_SOUNDS = new Set<SoundName>(["join", "leave", "mute", "unmute", "deafen", "undeafen", "ringback"]);
+const CALL_SOUNDS = new Set<SoundName>([
+  "join",
+  "leave",
+  "mute",
+  "unmute",
+  "deafen",
+  "undeafen",
+  "ringback",
+  "streamStart",
+  "viewerJoin",
+  "viewerLeave",
+]);
 /** Intervalo mínimo entre repetições do mesmo som (evita metralhadora de "plim"). */
 const MIN_GAP_MS: Partial<Record<SoundName, number>> = { message: 1_500, friendJoined: 3_000 };
 const DEFAULT_GAP_MS = 120;

@@ -4690,6 +4690,44 @@ svg[data-forced] {
 .screen-tile:fullscreen .screen-stats {
   opacity: 1;
 }
+/* quem está assistindo, no topo da tela (o nome de cada um ao passar o mouse); os números descem para baixo dele */
+.screen-viewers {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  padding: 3px 4px 3px 8px;
+  border-radius: 999px;
+  background: rgb(12 12 14 / 0.78);
+  color: var(--text);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.screen-viewers ~ .screen-stats {
+  top: 44px;
+}
+.screen-viewers-faces {
+  display: inline-flex;
+  margin-left: 2px;
+}
+.screen-viewers-faces > * + * {
+  margin-left: -6px;
+}
+.screen-viewers-more {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11px;
+}
 
 /* escolha do que transmitir (app de computador), como no Discord */
 .source-grid {

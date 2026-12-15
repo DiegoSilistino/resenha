@@ -121,3 +121,14 @@ export function parsePing(payload: Uint8Array): number | null {
     return null;
   }
 }
+
+/** Telas que outra pessoa está assistindo, mandado pela sala (`{"ids": ["u1"]}`): só lista curta de ids, senão null. */
+export function parseWatching(payload: Uint8Array): string[] | null {
+  try {
+    const { ids } = JSON.parse(new TextDecoder().decode(payload)) as { ids?: unknown };
+    if (!Array.isArray(ids) || ids.length > 50) return null;
+    return ids.every((id) => typeof id === "string" && id.length > 0 && id.length <= 64) ? (ids as string[]) : null;
+  } catch {
+    return null;
+  }
+}

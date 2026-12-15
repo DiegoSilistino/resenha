@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { callStats, linkSnapshot, parsePing, qualityInfo } from "../src/voice/quality.ts";
+import { callStats, linkSnapshot, parsePing, parseWatching, qualityInfo } from "../src/voice/quality.ts";
+
+describe("telas que cada um assiste (chega pela sala)", () => {
+  const bytes = (s: string) => new TextEncoder().encode(s);
+  it("aceita só lista de ids de texto", () => {
+    expect(parseWatching(bytes('{"ids":["a","b"]}'))).toEqual(["a", "b"]);
+    expect(parseWatching(bytes('{"ids":[]}'))).toEqual([]);
+    expect(parseWatching(bytes('{"ids":[1]}'))).toBeNull();
+    expect(parseWatching(bytes('{"ids":""}'))).toBeNull();
+    expect(parseWatching(bytes(JSON.stringify({ ids: Array(51).fill("a") })))).toBeNull();
+    expect(parseWatching(bytes("lixo"))).toBeNull();
+  });
+});
 
 describe("ping que chega pela sala", () => {
   const bytes = (s: string) => new TextEncoder().encode(s);

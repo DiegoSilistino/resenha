@@ -29,5 +29,7 @@ describe("sons", () => {
     expect(pitch("leave")[0]!).toBeGreaterThan(pitch("leave").at(-1)!);
     expect(SOUNDS.mute[0]!.to!).toBeLessThan(SOUNDS.mute[0]!.from);
     expect(SOUNDS.unmute[0]!.to!).toBeGreaterThan(SOUNDS.unmute[0]!.from);
+    expect(SOUNDS.viewerJoin[0]!.to!).toBeGreaterThan(SOUNDS.viewerJoin[0]!.from);
+    expect(SOUNDS.viewerLeave[0]!.to!).toBeLessThan(SOUNDS.viewerLeave[0]!.from);
   });
 });

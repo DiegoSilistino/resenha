@@ -38,6 +38,8 @@ export interface VoiceState {
   streamMuted: Record<string, true>;
   /** Telas dos outros que você abriu (como no Discord: vídeo e som só depois de clicar em Assistir). */
   watching: Record<string, true>;
+  /** Telas que cada um na sala está assistindo (você incluído), contado pela sala: mostra quem assiste cada tela. */
+  peerWatching: Record<string, string[]>;
   /** Tela fixada no quadro grande (identity de quem transmite). */
   focused: string | null;
   /** Último som da mesa tocado por pessoa (mostra a figurinha no quadradinho dela). */
@@ -63,6 +65,7 @@ export const useVoice = create<VoiceState>()(() => ({
   pings: {},
   streamMuted: {},
   watching: {},
+  peerWatching: {},
   focused: null,
   soundPlays: {},
   e2ee: null,
