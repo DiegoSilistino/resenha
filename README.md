@@ -12,9 +12,12 @@ Voz, chat e **assistir juntos** para um grupo fechado de amigos, no lugar do Dis
   - edição (seta ↑ edita a última) e exclusão;
   - "fulano está digitando";
   - busca de mensagens (em todos os canais ou só no aberto), sem ligar para acento e aceitando palavra pela metade; clicar no resultado leva até a mensagem, mesmo se for antiga;
-  - não lidas com contador na aba ("(3) #geral") e menções (@usuario) destacadas;
+  - não lidas com contador na aba ("(3) #geral") e menções (@usuario) destacadas, guardadas no servidor: não somem ao recarregar e ler no PC apaga no celular;
+  - prévia de links (título, resumo e imagem; o YouTube toca na própria conversa);
+  - fixar mensagens, enquetes, tópicos (conversa paralela a partir de uma mensagem), encaminhar e a linha "Novas" onde você parou de ler;
   - notificações do Windows quando o app está minimizado (todas as mensagens, só menções ou nunca);
   - formatação estilo Discord.
+- **Rodas**, como os servidores do Discord: salas de texto e de voz em categorias, cargos, apelido por roda, emojis próprios (`:caramelo:`) e eventos marcados com aviso na hora para quem disse "Vou". Moderação: banir, castigo temporário (a pessoa só lê), sala visível só para alguns cargos, limite de pessoas na sala de voz e mutar, mover ou tirar alguém da chamada.
 - **Perfil com foto**, recortada no próprio navegador (arrastar e zoom).
 - **Segurança da conta e moderação:**
   - e-mail opcional (confirmado por código) para **Esqueci minha senha**, se o servidor tiver SMTP (veja o DEPLOY.md);
@@ -42,7 +45,7 @@ Voz, chat e **assistir juntos** para um grupo fechado de amigos, no lugar do Dis
 - **Loja de moedas.** Moedas por entrar no dia (+25, mais 5 a cada dia seguido até 50), por minuto em call com mais alguém (+1, até 60 por dia), por mensagem enviada (+1, até 20 por dia) e por convite usado para criar conta (+100) compram extras animados do perfil: decoração do avatar, efeito no nick e no cartão (Configurações → Loja, ou o botão de moedas no topo). O que já era grátis (foto e capa com GIF, molduras, degradê, fontes) continua grátis.
 - **Navegação rápida, como no Discord.** No computador, as rodas ficam num trilho à esquerda (cada uma abre na última sala vista) e você fica sempre embaixo da lista, com microfone, fone e ajustes. Ctrl+K ("Ir para…") acha qualquer roda, sala, conversa ou amigo; Alt+↑/↓ troca de sala, Alt+Shift+↑/↓ pula para a próxima com mensagem nova e Ctrl+/ mostra os atalhos. No celular, as rodas ficam numa gaveta (botão do topo ou arrastando da borda).
 - **Funciona no navegador e no celular**, e pode ser instalado como app (PWA).
-- **App para Windows** (pasta `desktop/`, Electron). O botão "Baixar app" do topo do site baixa o instalador, que o GitHub Actions monta e publica nas Releases a cada mudança em `desktop/` (para lançar uma versão nova do instalador, suba `version` em `desktop/package.json`). O app abre o próprio site, então as novidades do site chegam sem reinstalar. O que ele soma ao navegador: push-to-talk funcionando com o jogo em foco, ícone na bandeja (fechar a janela não derruba a chamada), a janela aparecendo quando alguém liga e lembrando tamanho e posição. Para o app abrir direto no seu endereço, cadastre a variável `RESENHA_URL` (ex.: `https://resenha.seudominio.com.br`) em Settings → Secrets and variables → Actions → Variables do repositório; sem ela, o app pergunta o endereço na primeira vez. Sem certificado de assinatura, o Windows mostra "Windows protegeu o computador" na instalação: é só clicar em "Mais informações" → "Executar assim mesmo".
+- **App para Windows** (pasta `desktop/`, Electron). O botão "Baixar app" do topo do site baixa o instalador, que o GitHub Actions monta e publica nas Releases a cada mudança em `desktop/` (para lançar uma versão nova do instalador, suba `version` em `desktop/package.json`). O app abre o próprio site, então as novidades do site chegam sem reinstalar. O que ele soma ao navegador: push-to-talk funcionando com o jogo em foco, ícone na bandeja (fechar a janela não derruba a chamada), a janela aparecendo quando alguém liga e lembrando tamanho e posição, iniciar com o Windows (opcional), atualizar com um clique e mostrar o jogo aberto embaixo do seu nome ("🎮 Fortnite", liga e desliga em Configurações → Windows). Para o app abrir direto no seu endereço, cadastre a variável `RESENHA_URL` (ex.: `https://resenha.seudominio.com.br`) em Settings → Secrets and variables → Actions → Variables do repositório; sem ela, o app pergunta o endereço na primeira vez. Sem certificado de assinatura, o Windows mostra "Windows protegeu o computador" na instalação: é só clicar em "Mais informações" → "Executar assim mesmo".
 - **App para Android** (pasta `android/`). O mesmo site num app de verdade, que avisa das mensagens e das chamadas mesmo fechado (push pelo Firebase) e segura a chamada com a tela bloqueada. O botão **App** do site, no Android, baixa o `Resenha.apk`, que o GitHub Actions monta a cada mudança em `android/`. No iPhone, o app continua sendo o site na Tela de Início. Chave de assinatura, Firebase e o registro que o Google exige no Brasil: [DEPLOY.md](DEPLOY.md#app-android).
 - **Chamada no privado sai sozinha** depois de 5 minutos com você sozinho nela (com 30 s de aviso e o botão "Ficar"), como no Discord. Salas das rodas não.
 
@@ -178,24 +181,19 @@ Os logs do Docker têm tamanho máximo (3 arquivos de 10 MB por serviço), entã
 - A fila do Assistir juntos fica em memória: reiniciar o servidor esvazia as filas.
 - As legendas só funcionam no Chrome e no Edge, e o áudio é processado pelo Google ou pela Microsoft. Por isso a transcrição é opcional e desliga com o microfone mudo.
 - Vídeos cujo dono proibiu a incorporação são recusados ao adicionar (exigência do YouTube).
-- O push-to-talk só funciona com a janela em foco. Um atalho global exige o app desktop (fase 2).
-- As notificações precisam do Resenha aberto (pode estar minimizado ou atrás de outra janela).
-- As não lidas valem só enquanto a página está aberta: ao recarregar, o contador recomeça do zero.
+- No navegador, o push-to-talk só funciona com a janela em foco. No app do Windows, funciona com o jogo em foco.
+- No navegador e no iPhone, as notificações precisam do Resenha aberto (pode estar minimizado ou atrás de outra janela). O app do Android avisa mesmo fechado, e o do Windows continua na bandeja ao fechar a janela.
+- O microfone travado por um moderador fica na memória do servidor: reiniciar o servidor libera.
 - Não há TURN com TLS. Redes corporativas muito fechadas podem não conectar a voz; o TCP 7881 cobre a maioria dos casos.
 
-## Próximos passos (fase 2)
+## Próximos passos
 
-1. **App Windows (Electron):**
-   - bandeja do sistema;
-   - push-to-talk global;
-   - overlay no jogo;
-   - iniciar com o Windows;
-   - atualização automática.
-2. **Clipes:** gravar os últimos 30 s da tela com um atalho (LiveKit Egress).
-3. **Detecção de jogo** pela Steam Web API, com ícone do jogo ao lado do nome.
-4. **Notificações push** (Web Push/VAPID), que chegam mesmo com o navegador fechado, e não lidas guardadas no servidor.
-5. **Voz com IA em banda cheia:** hoje a IA reconstrói até 8 kHz; manter os agudos acima disso exige dividir as bandas.
-6. **Twitch e Kick no cinema;** persistir a fila no banco.
+A comparação completa com o Discord, item por item, está em [DISCORD.md](DISCORD.md).
+
+1. **Notificações no iPhone e no navegador fechado** (Web Push/VAPID). O Android já recebe pelo Firebase.
+2. **Desfoque ou fundo virtual na câmera.**
+3. **Voz com IA em banda cheia:** hoje a IA reconstrói até 8 kHz; manter os agudos acima disso exige dividir as bandas.
+4. **Twitch e Kick no cinema;** persistir a fila no banco.
 
 ## Créditos
 
@@ -213,7 +211,7 @@ scripts/  livekit-dev.mjs: baixa (com SHA-256 fixado) e inicia o LiveKit no npm 
 ```
 
 ```bash
-npm test          # 90 testes (protocolo, sincronia, autenticação, permissões, CSRF, anexos, tempo real, diagnóstico da voz)
+npm test          # mais de 400 testes (protocolo, sincronia, autenticação, permissões, CSRF, anexos, tempo real, diagnóstico da voz)
 npm run typecheck
 npm run build
 ```
