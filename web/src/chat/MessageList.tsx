@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, Phone } from "lucide-react";
 import type { Channel, Message } from "@resenha/shared";
 import { api } from "../lib/api.ts";
-import { formatDay, sameDay } from "../lib/format.ts";
+import { formatDay, formatFull, formatTime, sameDay } from "../lib/format.ts";
 import { displayNameOf, readPositionOf, useApp } from "../state/app.ts";
 import { toast } from "../state/toasts.ts";
 import { useUi } from "../state/ui.ts";
 import { MessageItem } from "./MessageItem.tsx";
+import { callLine } from "./plain.ts";
 import { loadMessages } from "./prefetch.ts";
 
 /** Mensagens do mesmo autor, em até 7 minutos, ficam agrupadas sem repetir nome e avatar. */
@@ -201,7 +202,7 @@ export function MessageList({ channel }: { channel: Channel }) {
                     <span>Novas</span>
                   </div>
                 )}
-                <MessageItem message={m} grouped={!newDay && isGrouped(prev, m)} />
+                {m.call ? <CallLogItem message={m} /> : <MessageItem message={m} grouped={!newDay && isGrouped(prev, m)} />}
               </div>
             );
           })}
@@ -222,7 +223,7 @@ function ReadReceipt({ channelId, last }: { channelId: string; last: Message | u
   const conv = useApp((s) => s.conversations[channelId]);
   const me = useApp((s) => (s.me ? s.me.id : null));
   const users = useApp((s) => s.users);
-  if (!conv || !last || last.authorId !== me) return null;
+  if (!conv || !last || last.authorId !== me || last.call) return null;
   const seen = conv.memberIds.filter((id) => id !== me && (conv.reads[id] ?? 0) >= last.id);
   if (seen.length === 0) return null;
   const text =
@@ -244,8 +245,28 @@ export function firstUnreadId(items: Message[], read: number, meId: string | nul
 }
 
 function isGrouped(prev: Message | undefined, m: Message): boolean {
-  // resposta sempre mostra nome e avatar (a citação fica acima deles)
-  return !!prev && !m.replyTo && prev.authorId === m.authorId && m.createdAt - prev.createdAt < GROUP_WINDOW_MS;
+  // resposta sempre mostra nome e avatar (a citação fica acima deles); depois de uma chamada também
+  return !!prev && !m.replyTo && !prev.call && prev.authorId === m.authorId && m.createdAt - prev.createdAt < GROUP_WINDOW_MS;
+}
+
+/** Chamada da conversa no histórico, como no Discord: "ana iniciou uma chamada que durou 2 horas." */
+function CallLogItem({ message }: { message: Message }) {
+  const meId = useApp((s) => (s.me ? s.me.id : null));
+  const name = useApp((s) => displayNameOf(s.users, message.authorId));
+  const { missed, before, after } = callLine(message, meId);
+  return (
+    <div id={`msg-${message.id}`} className="call-log" data-missed={missed || undefined}>
+      <Phone size={16} aria-hidden="true" />
+      <p>
+        {before}
+        <strong>{name}</strong>
+        {after}{" "}
+        <time dateTime={new Date(message.createdAt).toISOString()} title={formatFull(message.createdAt)}>
+          {formatTime(message.createdAt)}
+        </time>
+      </p>
+    </div>
+  );
 }
 
 /** Enquanto a primeira página chega: o desenho das mensagens no lugar de um "Carregando…". */

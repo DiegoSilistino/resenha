@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { Message } from "@resenha/shared";
 import {
+  callDuration,
+  callLine,
   gameRoomCode,
   gifFromMessage,
   inviteCodes,
@@ -53,6 +56,23 @@ describe("texto puro", () => {
 
   it("GIF vira a palavra GIF", () => {
     expect(plainText("https://media2.giphy.com/media/abc/giphy.mp4?cid=1#480x270")).toBe("GIF");
+  });
+});
+
+describe("chamada no histórico", () => {
+  const call = (endedAt: number | null) =>
+    ({ createdAt: 0, call: { endedAt, participantIds: ["ana", "bia"] } }) as Message;
+  it("duração como no Discord", () => {
+    expect(callDuration(30_000)).toBe("alguns segundos");
+    expect(callDuration(90_000)).toBe("um minuto");
+    expect(callDuration(3 * 60_000)).toBe("3 minutos");
+    expect(callDuration(61 * 60_000)).toBe("uma hora");
+    expect(callDuration(125 * 60_000)).toBe("2 horas");
+  });
+  it("em andamento, que durou e perdida (para quem não entrou)", () => {
+    expect(callLine(call(null), "cris")).toEqual({ missed: false, before: "", after: " iniciou uma chamada." });
+    expect(callLine(call(3 * 60_000), "bia").after).toBe(" iniciou uma chamada que durou 3 minutos.");
+    expect(callLine(call(3 * 60_000), "cris")).toEqual({ missed: true, before: "Você perdeu uma chamada de ", after: " que durou 3 minutos." });
   });
 });
 

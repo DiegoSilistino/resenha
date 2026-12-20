@@ -277,6 +277,15 @@ export interface Message {
   threadRoot: number | null;
   /** Na mensagem que abriu um tópico: quantas respostas, a última e quem respondeu. */
   thread: ThreadSummary | null;
+  /** Chamada da conversa, como no Discord (o autor é quem ligou; sem texto); null = mensagem comum. */
+  call: CallLog | null;
+}
+
+export interface CallLog {
+  /** Quando a última pessoa saiu; null = ainda em andamento. */
+  endedAt: number | null;
+  /** Quem entrou na chamada (quem ligou vem primeiro): quem não está aqui perdeu a chamada. */
+  participantIds: string[];
 }
 
 export interface ThreadSummary {

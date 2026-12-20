@@ -89,6 +89,46 @@ describe("chamada no privado toca como no Discord", () => {
   });
 });
 
+describe("chamada fica no histórico da conversa", () => {
+  it("quem ligou, quem entrou e, ao esvaziar, quando acabou; quem não entrou perdeu", async () => {
+    const cris = await registerUser(t, "member", "cris");
+    const { id } = t.ctx.store.createConversation("group", "Turma", [ana.id, bia.id, cris.id]);
+    const a = await connect(ana);
+    const c = await connect(cris);
+    a.send({ type: "voice.join", channelId: id });
+    const created = (await c.waitFor("message.create")).message;
+    expect(created).toMatchObject({ channelId: id, authorId: ana.id, content: "", call: { endedAt: null, participantIds: [ana.id] } });
+
+    const b = await connect(bia);
+    b.send({ type: "voice.join", channelId: id });
+    expect((await c.waitFor("message.update", (e) => e.message.call?.participantIds.length === 2)).message.id).toBe(created.id);
+
+    a.send({ type: "voice.leave" });
+    b.send({ type: "voice.leave" });
+    const ended = (await c.waitFor("message.update", (e) => e.message.call?.endedAt != null)).message;
+    expect(ended.call).toMatchObject({ participantIds: [ana.id, bia.id] }); // cris perdeu
+    expect(t.ctx.store.listMessages(id, undefined, 50).filter((m) => m.call)).toHaveLength(1);
+
+    // não dá para editar nem encaminhar a linha da chamada
+    const edit = await t.app.inject({ method: "PATCH", url: `/api/messages/${created.id}`, headers: { cookie: ana.cookie }, payload: { content: "oi" } });
+    expect(edit.statusCode).toBe(400);
+    [a, b, c].forEach((s) => s.close());
+  });
+
+  it("sala de voz da roda não vai para o histórico; chamada aberta no reinício termina ao subir", async () => {
+    const a = await connect(ana);
+    a.send({ type: "voice.join", channelId: voiceChannelId(t) });
+    await a.waitFor("voice.channel", (e) => e.members.length === 1);
+    expect(a.events.some((e) => e.type === "message.create")).toBe(false);
+    a.close();
+
+    const { id } = t.ctx.store.createConversation("dm", "", [ana.id, bia.id]);
+    t.ctx.store.startCall(id, ana.id);
+    t.ctx.store.endOpenCalls();
+    expect(t.ctx.store.listMessages(id, undefined, 50)[0]?.call?.endedAt).toEqual(expect.any(Number));
+  });
+});
+
 describe("tempo do toque", () => {
   it("sem resposta em 30 s vira 'não atendeu' e para de tocar", () => {
     vi.useFakeTimers();

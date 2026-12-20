@@ -466,6 +466,13 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE users ADD COLUMN message_on TEXT;
   ALTER TABLE users ADD COLUMN message_coins INTEGER NOT NULL DEFAULT 0;
   `,
+  // 30: chamada da conversa vira uma linha no histórico ("ana iniciou uma chamada que durou 2 horas"):
+  // quem entrou (lista JSON; preenchida = é chamada) e quando acabou; o índice acha a chamada aberta.
+  `
+  ALTER TABLE messages ADD COLUMN call_participants TEXT;
+  ALTER TABLE messages ADD COLUMN call_ended_at INTEGER;
+  CREATE INDEX messages_open_call ON messages (channel_id) WHERE call_participants IS NOT NULL AND call_ended_at IS NULL;
+  `,
 ];
 
 /**

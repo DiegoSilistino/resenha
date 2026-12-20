@@ -7,7 +7,7 @@ import { InVoice } from "../components/InVoice.tsx";
 import { MuteButton } from "../components/MuteButton.tsx";
 import { ChatPanel } from "../chat/ChatPanel.tsx";
 import { prefetchMessages } from "../chat/prefetch.ts";
-import { plainText } from "../chat/plain.ts";
+import { callLine, plainText } from "../chat/plain.ts";
 import { BackToRoda } from "../layout/BackToRoda.tsx";
 import { api } from "../lib/api.ts";
 import { lazyChunk } from "../lib/chunks.ts";
@@ -88,11 +88,14 @@ export function ConversationRow({ conversation: c, active, avatarSize = 46 }: { 
   const unread = useApp((s) => s.unread[c.id] ?? 0);
   const typing = useApp((s) => Object.entries(s.typing[c.id] ?? {}).some(([uid, until]) => uid !== meId && until > Date.now()));
   const last = c.lastMessage;
+  const call = last?.call ? callLine(last, meId) : null;
   const preview = typing
     ? "digitando…"
-    : last
-      ? `${last.authorId === meId ? "Você: " : c.type === "group" ? `${displayNameOf(users, last.authorId)}: ` : ""}${plainText(last.content) || "anexo"}`
-      : "Sem mensagens ainda.";
+    : last && call
+      ? `${call.before}${displayNameOf(users, last.authorId)}${call.after}`
+      : last
+        ? `${last.authorId === meId ? "Você: " : c.type === "group" ? `${displayNameOf(users, last.authorId)}: ` : ""}${plainText(last.content) || "anexo"}`
+        : "Sem mensagens ainda.";
   return (
     <li>
       <Link

@@ -216,6 +216,8 @@ interface MessageRow {
   pinned_at: number | null;
   forwarded: number;
   thread_root: number | null;
+  call_participants: string | null;
+  call_ended_at: number | null;
 }
 
 /** Tamanho do trecho da mensagem original mostrado na citação. */
@@ -1649,6 +1651,49 @@ export class Store {
     return this.messageById(id);
   }
 
+  // ---------- chamadas da conversa no histórico ----------
+
+  /** Alguém ligou na conversa: vira uma linha no histórico, aberta até a última pessoa sair. */
+  startCall(channelId: string, callerId: string): Message {
+    const res = this.db
+      .prepare("INSERT INTO messages (channel_id, author_id, content, created_at, call_participants) VALUES (?, ?, '', ?, ?)")
+      .run(channelId, callerId, Date.now(), JSON.stringify([callerId]));
+    return this.messageById(Number(res.lastInsertRowid))!;
+  }
+
+  /** Entrou na chamada aberta da conversa. Devolve a linha atualizada (null: sem chamada aberta ou já estava). */
+  joinCall(channelId: string, userId: string): Message | null {
+    const open = this.openCall(channelId);
+    if (!open) return null;
+    const ids = JSON.parse(open.call_participants) as string[];
+    if (ids.includes(userId)) return null;
+    this.db.prepare("UPDATE messages SET call_participants = ? WHERE id = ?").run(JSON.stringify([...ids, userId]), open.id);
+    return this.messageById(open.id);
+  }
+
+  /** A chamada ficou vazia: termina agora. Devolve a linha atualizada (null: não era chamada de conversa). */
+  endCall(channelId: string): Message | null {
+    const open = this.openCall(channelId);
+    if (!open) return null;
+    this.db.prepare("UPDATE messages SET call_ended_at = ? WHERE id = ?").run(Date.now(), open.id);
+    return this.messageById(open.id);
+  }
+
+  /**
+   * Ao subir: quem estava na chamada caiu junto com o servidor, então as abertas terminam agora.
+   * shortcut: reiniciar no meio da chamada parte o histórico em duas linhas (quem volta liga de novo); se
+   * incomodar, continuar a chamada aberta quando a primeira pessoa voltar logo depois do início.
+   */
+  endOpenCalls(): void {
+    this.db.prepare("UPDATE messages SET call_ended_at = ? WHERE call_participants IS NOT NULL AND call_ended_at IS NULL").run(Date.now());
+  }
+
+  private openCall(channelId: string): { id: number; call_participants: string } | undefined {
+    return this.db
+      .prepare("SELECT id, call_participants FROM messages WHERE channel_id = ? AND call_participants IS NOT NULL AND call_ended_at IS NULL ORDER BY id DESC LIMIT 1")
+      .get(channelId) as { id: number; call_participants: string } | undefined;
+  }
+
   /** As respostas do tópico, em ordem. shortcut: no máximo as 500 primeiras; se um tópico passar disso, paginar. */
   threadMessages(rootId: number): Message[] {
     const rows = this.db.prepare("SELECT * FROM messages WHERE thread_root = ? ORDER BY id LIMIT 500").all(rootId) as unknown as MessageRow[];
@@ -2360,6 +2405,7 @@ export class Store {
       forwarded: r.forwarded === 1,
       threadRoot: r.thread_root ?? null,
       thread: threads.get(r.id) ?? null,
+      call: r.call_participants === null ? null : { endedAt: r.call_ended_at ?? null, participantIds: JSON.parse(r.call_participants) as string[] },
     }));
   }
 

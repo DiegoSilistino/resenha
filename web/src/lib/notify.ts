@@ -156,7 +156,8 @@ export { notificationBody };
 
 export function onNewMessage(m: Message): void {
   const s = useApp.getState();
-  if (!s.me || s.blocked.includes(m.authorId)) return; // de quem você bloqueou: nem som, nem aviso
+  // de quem você bloqueou: nem som, nem aviso; chamada no histórico: quem avisa é o toque
+  if (!s.me || s.blocked.includes(m.authorId) || m.call) return;
   const settings = useSettings.getState();
   if (isSilenced(s, m.channelId, m.authorId)) return;
   const conv = s.conversations[m.channelId];

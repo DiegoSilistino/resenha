@@ -303,16 +303,21 @@ export const useApp = create<AppState>()((set, get) => ({
         }
         return set(patch);
       }
-      case "message.update":
+      case "message.update": {
         get().upsertMessage(event.message);
+        // a prévia na lista de conversas acompanha a última (texto editado, chamada que acabou)
+        const conv = s.conversations[event.message.channelId];
+        const conversations = conv?.lastMessage?.id === event.message.id ? { ...s.conversations, [conv.id]: { ...conv, lastMessage: event.message } } : s.conversations;
         // citações dessa mensagem em respostas mostram o texto novo
         return set({
+          conversations,
           messages: patchReplies(get().messages, event.message.channelId, event.message.id, (r) => ({
             ...r,
             content: event.message.content.slice(0, 200),
             attachmentCount: event.message.attachments.length,
           })),
         });
+      }
       case "message.reactions": {
         const withReactions = (m: Message) => (m.id === event.messageId ? { ...m, reactions: event.reactions } : m);
         const threads = mapThreads(s.threads, (t) => ({ root: withReactions(t.root), items: t.items.map(withReactions) }));

@@ -173,6 +173,16 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; c
   await ctx.backups.init();
   voice.onChannelEmpty((channelId) => ctx.watch.endSession(channelId));
   voice.onChannelEmpty((channelId) => ringer.end(channelId)); // quem ligou desistiu antes de atenderem
+  // a chamada da conversa ganha a duração no histórico; desligando (banco fechado), fica para o próximo início
+  store.endOpenCalls();
+  voice.onChannelEmpty((channelId) => {
+    try {
+      const message = store.endCall(channelId);
+      if (message) hub.publish(audienceOf(channelId), { type: "message.update", message });
+    } catch {
+      /* banco fechado: endOpenCalls fecha ao subir */
+    }
+  });
 
   const app = Fastify({
     trustProxy: config.trustProxy,

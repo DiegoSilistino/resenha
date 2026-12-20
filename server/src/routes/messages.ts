@@ -118,6 +118,7 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
       const user = currentUser(req);
       const original = visibleMessage(req.params.id, user.id);
       if (original.poll) throw badRequest("Enquete não dá para encaminhar");
+      if (original.call) throw badRequest("Chamada não dá para encaminhar");
       const channel = messageChannel(parse(forwardMessageBody, req.body).channelId, user.id);
       const perms = store.channelPerms(user, channel.id);
       if (!perms.has("enviar")) throw forbidden("Você não pode mandar mensagens lá");
@@ -146,6 +147,7 @@ export function registerMessageRoutes(app: FastifyInstance, ctx: AppContext) {
     const existing = visibleMessage(req.params.id, currentUser(req).id);
     if (existing.authorId !== currentUser(req).id) throw forbidden("Você só pode editar suas mensagens");
     if (existing.poll) throw badRequest("Enquete não dá para editar");
+    if (existing.call) throw badRequest("Chamada não dá para editar");
     const { content } = parse(editMessageBody, req.body);
     const message = store.editMessage(existing.id, content)!;
     publish(message.channelId, { type: "message.update", message });

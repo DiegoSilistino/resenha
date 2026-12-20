@@ -166,19 +166,26 @@ export function registerSocket(app: FastifyInstance, ctx: AppContext) {
         return;
       }
 
-      case "voice.join":
+      case "voice.join": {
         if (!store.canCall(conn.userId, msg.channelId)) return;
+        const conversation = !!store.channelById(msg.channelId)?.conversation;
+        const audience = () => store.channelAudience(msg.channelId);
         // primeira pessoa na chamada de uma conversa privada: toca para os outros (antes do aviso de
-        // quem está na chamada, para o app de quem recebe já saber que é toque); depois disso, entrar é atender
-        if (voice.members(msg.channelId).length === 0 && store.channelById(msg.channelId)?.conversation) {
+        // quem está na chamada, para o app de quem recebe já saber que é toque); depois disso, entrar é atender.
+        // A chamada fica no histórico da conversa, com quem entrou e (ao esvaziar) quanto durou.
+        if (voice.members(msg.channelId).length === 0 && conversation) {
           ringer.start(msg.channelId, conn.userId);
           const ring = ringer.snapshot()[msg.channelId];
           if (ring) ctx.push?.ring(msg.channelId, conn.userId, ring.pending);
+          hub.publish(audience(), { type: "message.create", message: store.startCall(msg.channelId, conn.userId) });
         } else {
           ringer.answered(msg.channelId, conn.userId);
+          const message = conversation ? store.joinCall(msg.channelId, conn.userId) : null;
+          if (message) hub.publish(audience(), { type: "message.update", message });
         }
         voice.join(conn.userId, conn.id, msg.channelId);
         return;
+      }
 
       case "call.decline":
         ringer.decline(msg.channelId, conn.userId);

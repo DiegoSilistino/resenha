@@ -1,4 +1,24 @@
-import { parseGifMessage, type GifResult } from "@resenha/shared";
+import { parseGifMessage, type GifResult, type Message } from "@resenha/shared";
+
+/** Quanto durou a chamada, como o Discord escreve: "alguns segundos", "3 minutos", "uma hora", "2 horas". */
+export function callDuration(ms: number): string {
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return "alguns segundos";
+  if (min < 2) return "um minuto";
+  if (min < 60) return `${min} minutos`;
+  const hours = Math.floor(min / 60);
+  return hours < 2 ? "uma hora" : `${hours} horas`;
+}
+
+/** A chamada no histórico, em volta do nome de quem ligou: perdeu (não entrou) e quanto durou, depois de acabar. */
+export function callLine(m: Message, meId: string | null | undefined): { missed: boolean; before: string; after: string } {
+  const { endedAt, participantIds } = m.call!;
+  if (endedAt === null) return { missed: false, before: "", after: " iniciou uma chamada." };
+  const took = callDuration(endedAt - m.createdAt);
+  return meId && !participantIds.includes(meId)
+    ? { missed: true, before: "Você perdeu uma chamada de ", after: ` que durou ${took}.` }
+    : { missed: false, before: "", after: ` iniciou uma chamada que durou ${took}.` };
+}
 
 /** Texto puro, GIF e figurinha vêm do shared: o servidor usa as mesmas regras no push do celular. */
 export { GIF_URL, parseGifMessage, parseStickerMessage, plainText, stickerMessage } from "@resenha/shared";

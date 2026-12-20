@@ -2913,6 +2913,37 @@ img.roda-badge {
   border-top: 1px solid var(--danger);
 }
 
+/* Chamada da conversa no histórico: telefone verde na coluna do avatar (cinza se você perdeu). */
+.call-log {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+  padding: 4px 16px 1px 12px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.call-log > svg {
+  justify-self: center;
+  color: var(--online);
+}
+.call-log[data-missed] > svg {
+  color: var(--faint);
+}
+.call-log p {
+  margin: 0;
+}
+.call-log strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.call-log time {
+  margin-left: 4px;
+  font: 400 10px var(--font-mono);
+  color: var(--faint);
+}
+
 /* Balões: dos outros à esquerda (avatar no começo da sequência), os seus à direita em lima. */
 .message {
   position: relative;

@@ -13,6 +13,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 40, // 2026-12-20
+    novidades: [
+      "As chamadas nas conversas e nos grupos agora ficam no histórico, como no Discord: quem ligou e quanto durou. Se você não entrou, aparece \"Você perdeu uma chamada\".",
+    ],
+  },
+  {
     id: 39, // 2026-12-15
     novidades: [
       "Jogar junto: o botão de controle na call abre uma sala nova na Sala de Jogos e manda o convite no chat da call. Quem clicar em Entrar cai na mesma sala, e o primeiro a chegar escolhe o jogo.",
