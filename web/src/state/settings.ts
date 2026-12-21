@@ -28,6 +28,8 @@ export interface Settings {
   transcribe: boolean;
   captionsLang: string;
   watchVolume: number;
+  /** Legenda do Assistir juntos (só sua): código do idioma da faixa do YouTube; "" = desligada. */
+  watchCaptions: string;
   /** Largura do mini player do Assistir juntos, em px (o canto de cima redimensiona). */
   watchMiniWidth: number;
   /** Último perfil de qualidade usado para transmitir a tela. */
@@ -128,6 +130,7 @@ export const useSettings = create<Settings>()(
       transcribe: false,
       captionsLang: "pt-BR",
       watchVolume: 60,
+      watchCaptions: "",
       watchMiniWidth: 360,
       screenQuality: DEFAULT_SCREEN_QUALITY,
       screenAudio: true,

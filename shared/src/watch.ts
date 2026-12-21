@@ -9,6 +9,7 @@ export type WatchAction =
   | { kind: "pause" }
   | { kind: "resume" }
   | { kind: "seek"; seconds: number }
+  | { kind: "rate"; rate: number }
   /** Um cliente avisou que o vídeo atual acabou. Idempotente: só avança se `itemId` ainda for o atual. */
   | { kind: "ended"; itemId: string }
   | { kind: "clear" };
@@ -22,6 +23,7 @@ export function createWatchState(channelId: string): WatchState {
     playing: false,
     startedAt: 0,
     pausedPosition: 0,
+    rate: 1,
     version: 0,
   };
 }
@@ -30,7 +32,12 @@ export function createWatchState(channelId: string): WatchState {
 export function watchPositionAt(state: WatchState, serverNowMs: number): number {
   if (!state.current) return 0;
   if (!state.playing) return state.pausedPosition;
-  return Math.max(0, (serverNowMs - state.startedAt) / 1000);
+  return Math.max(0, ((serverNowMs - state.startedAt) / 1000) * state.rate);
+}
+
+/** startedAt que põe o vídeo em `seconds` agora, na velocidade `rate`. */
+function startAt(now: number, seconds: number, rate: number): number {
+  return now - (seconds * 1000) / rate;
 }
 
 /**
@@ -64,14 +71,20 @@ function applyAction(s: WatchState, action: WatchAction, now: number): WatchStat
       return { ...s, playing: false, pausedPosition: watchPositionAt(s, now) };
     case "resume":
       if (!s.current || s.playing) return s;
-      return { ...s, playing: true, startedAt: now - s.pausedPosition * 1000 };
+      return { ...s, playing: true, startedAt: startAt(now, s.pausedPosition, s.rate) };
     case "seek": {
       if (!s.current || !Number.isFinite(action.seconds)) return s;
       const seconds = Math.max(0, action.seconds);
       return s.playing
-        ? { ...s, startedAt: now - seconds * 1000 }
+        ? { ...s, startedAt: startAt(now, seconds, s.rate) }
         : { ...s, pausedPosition: seconds };
     }
+    case "rate":
+      if (!s.current || s.rate === action.rate) return s;
+      // muda a velocidade sem pular: continua do ponto em que estava
+      return s.playing
+        ? { ...s, rate: action.rate, startedAt: startAt(now, watchPositionAt(s, now), action.rate) }
+        : { ...s, rate: action.rate };
     case "clear":
       if (!s.current && s.queue.length === 0) return s;
       return endSession(s);
@@ -85,7 +98,7 @@ function advance(s: WatchState, now: number): WatchState {
 }
 
 function endSession(s: WatchState): WatchState {
-  return { ...s, sessionId: null, current: null, queue: [], playing: false, startedAt: 0, pausedPosition: 0 };
+  return { ...s, sessionId: null, current: null, queue: [], playing: false, startedAt: 0, pausedPosition: 0, rate: 1 };
 }
 
 function playItem(s: WatchState, item: WatchItem, queue: WatchItem[], now: number): WatchState {

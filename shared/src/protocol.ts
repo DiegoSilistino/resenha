@@ -4,7 +4,7 @@
  * - `ServerEvent` descreve tudo que o servidor envia pelo WebSocket.
  */
 import { z } from "zod";
-import { AVATAR_COLORS, LIMITS, MUTE_FOREVER, POLL_HOURS, PROFILE_COLORS, shopItem, TIMEOUT_MINUTES, USERNAME_PATTERN, type ShopSlot } from "./constants.ts";
+import { AVATAR_COLORS, LIMITS, MUTE_FOREVER, POLL_HOURS, PROFILE_COLORS, shopItem, TIMEOUT_MINUTES, USERNAME_PATTERN, WATCH_RATES, type ShopSlot } from "./constants.ts";
 import { PERMISSIONS } from "./types.ts";
 import type {
   CallRing,
@@ -303,6 +303,7 @@ export const watchClientAction = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("pause") }),
   z.object({ kind: z.literal("resume") }),
   z.object({ kind: z.literal("seek"), seconds: z.number().min(0).max(60 * 60 * 24) }),
+  z.object({ kind: z.literal("rate"), rate: z.number().refine((r) => WATCH_RATES.includes(r)) }),
   z.object({ kind: z.literal("ended"), itemId: id }),
   z.object({ kind: z.literal("clear") }),
 ]);

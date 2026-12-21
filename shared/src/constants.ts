@@ -9,6 +9,9 @@ export const TIMEOUT_MINUTES = [5, 10, 60, 1440, 10080] as const;
 /** Durações da enquete, em horas (1 hora a 1 semana). */
 export const POLL_HOURS = [1, 4, 8, 24, 72, 168] as const;
 
+/** Velocidades do Assistir juntos: as mesmas que o player do YouTube aceita. */
+export const WATCH_RATES: readonly number[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
 export const LIMITS = {
   usernameMin: 3,
   usernameMax: 24,

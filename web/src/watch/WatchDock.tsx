@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { Link } from "react-router";
-import { ExternalLink, ListPlus, Maximize, Maximize2, Minimize, Pause, Play, SkipForward, Square, Volume2, X } from "lucide-react";
-import { watchPositionAt, youTubeWatchUrl, type WatchClientAction, type WatchState } from "@resenha/shared";
+import { ExternalLink, ListPlus, Maximize, Maximize2, Minimize, Pause, Play, Settings, SkipForward, Square, Volume2, X } from "lucide-react";
+import { WATCH_RATES, watchPositionAt, youTubeWatchUrl, type WatchClientAction, type WatchState } from "@resenha/shared";
 import { clock, realtime } from "../lib/realtime.ts";
 import { formatDuration } from "../lib/format.ts";
 import { useApp } from "../state/app.ts";
@@ -12,7 +12,7 @@ import { useIsFullscreen } from "../voice/Tiles.tsx";
 import { useWatchSlot } from "./slot.ts";
 import { WatchPanel } from "./WatchPanel.tsx";
 import { useWatchUi, useWatchVisibility } from "./visibility.ts";
-import { loadYouTubeApi, YT_STATE, type YTPlayer } from "./youtube.ts";
+import { loadYouTubeApi, YT_STATE, type CaptionTrack, type YTPlayer } from "./youtube.ts";
 
 /** Diferença tolerada entre o seu player e o relógio do servidor antes de corrigir. */
 const DRIFT_PLAYING_S = 1.5;
@@ -43,7 +43,7 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
     setIdle(false);
     clearTimeout(idleTimer.current);
     // em cima dos controles ou da fila, continuam à mostra
-    if (!(e.target as Element).closest(".watch-controls, .watch-drawer")) idleTimer.current = window.setTimeout(() => setIdle(true), IDLE_MS);
+    if (!(e.target as Element).closest(".watch-controls, .watch-drawer, .watch-settings")) idleTimer.current = window.setTimeout(() => setIdle(true), IDLE_MS);
   };
   useEffect(() => {
     if (!fullscreen) return;
@@ -53,8 +53,9 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
       setIdle(false);
     };
   }, [fullscreen]);
-  /** Gaveta por cima do vídeo com o campo do link e a fila (fechada, não tampa nada). */
-  const [queueOpen, setQueueOpen] = useState(false);
+  /** Por cima do vídeo: a gaveta do link e da fila ou o menu da engrenagem (fechados, não tampam nada). */
+  const [panel, setPanel] = useState<"queue" | "settings" | null>(null);
+  const toggle = (p: "queue" | "settings") => setPanel(panel === p ? null : p);
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
   const loadedItemRef = useRef<string | null>(null);
@@ -66,6 +67,8 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
   const [, setTick] = useState(0);
 
   const volume = useSettings((s) => s.watchVolume);
+  const captions = useSettings((s) => s.watchCaptions);
+  const [tracks, setTracks] = useState<CaptionTrack[]>([]);
   const miniWidth = useSettings((s) => s.watchMiniWidth);
   const deafened = useVoice((s) => s.deafened);
 
@@ -90,12 +93,14 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
     if (loadedItemRef.current !== s.current.id) {
       loadedItemRef.current = s.current.id;
       setDuration(0);
+      setTracks([]); // as do vídeo novo chegam pelo onApiChange
       const opts = { videoId: s.current.videoId, startSeconds: expected };
       if (s.playing) p.loadVideoById(opts);
       else p.cueVideoById(opts);
       return;
     }
 
+    if (p.getPlaybackRate() !== s.rate) p.setPlaybackRate(s.rate);
     const ps = p.getPlayerState();
     const now = p.getCurrentTime();
     const d = p.getDuration();
@@ -109,6 +114,25 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
     } else {
       if (ps === YT_STATE.PLAYING || ps === YT_STATE.BUFFERING) p.pauseVideo();
       if (canSeek && Math.abs(now - expected) > DRIFT_PAUSED_S) p.seekTo(expected, true);
+    }
+  }, []);
+
+  /**
+   * Liga a legenda escolhida se o vídeo tiver essa faixa; senão desliga. Sem isso o YouTube
+   * liga sozinho a legenda quando o vídeo não é no idioma do navegador.
+   */
+  const applyCaptions = useCallback(() => {
+    const p = playerRef.current;
+    if (!p) return;
+    try {
+      const all = p.getOption("captions", "tracklist") ?? [];
+      // a manual e a gerada automaticamente podem ter o mesmo idioma: o YouTube escolhe entre elas
+      const list = all.filter((t, i) => all.findIndex((u) => u.languageCode === t.languageCode) === i);
+      setTracks(list);
+      const lang = useSettings.getState().watchCaptions;
+      p.setOption("captions", "track", list.some((t) => t.languageCode === lang) ? { languageCode: lang } : {});
+    } catch {
+      // API fora da documentação: se o YouTube mudá-la, o vídeo segue tocando, só sem o menu de legendas
     }
   }, []);
 
@@ -136,6 +160,7 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
           events: {
             onReady: () => setReady(true),
             onAutoplayBlocked: () => setBlocked(true),
+            onApiChange: applyCaptions,
             onStateChange: (e) => {
               if (e.data === YT_STATE.PLAYING) setBlocked(false);
               const cur = stateRef.current.current;
@@ -162,7 +187,11 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
       host?.replaceChildren(); // não deixa div órfã empurrando o próximo player
       setReady(false);
     };
-  }, [send]);
+  }, [send, applyCaptions]);
+
+  useEffect(() => {
+    if (ready) applyCaptions();
+  }, [ready, captions, applyCaptions]);
 
   useEffect(() => {
     if (ready) sync();
@@ -241,9 +270,43 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
             <Maximize2 size={16} />
           </Link>
         )}
-        {queueOpen && !mini && (
-          <div className="watch-drawer" onKeyDown={(e) => e.key === "Escape" && setQueueOpen(false)}>
+        {panel === "queue" && !mini && (
+          <div className="watch-drawer" onKeyDown={(e) => e.key === "Escape" && setPanel(null)}>
             <WatchPanel channelId={state.channelId} state={state} />
+          </div>
+        )}
+        {panel === "settings" && !mini && (
+          <div className="watch-settings" role="group" aria-label="Configurações do vídeo" onKeyDown={(e) => e.key === "Escape" && setPanel(null)}>
+            <label>
+              <span>
+                Velocidade <small>(para todos)</small>
+              </span>
+              <select value={state.rate} onChange={(e) => send({ kind: "rate", rate: Number(e.target.value) })}>
+                {WATCH_RATES.map((r) => (
+                  <option key={r} value={r}>
+                    {r === 1 ? "Normal" : `${r.toLocaleString("pt-BR")}×`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>
+                Legenda <small>(só para você)</small>
+              </span>
+              <select
+                value={tracks.some((t) => t.languageCode === captions) ? captions : ""}
+                disabled={!tracks.length}
+                onChange={(e) => useSettings.getState().set({ watchCaptions: e.target.value })}
+              >
+                <option value="">{tracks.length ? "Desativada" : "Nenhuma neste vídeo"}</option>
+                {tracks.map((t) => (
+                  <option key={t.languageCode} value={t.languageCode}>
+                    {t.displayName}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>Qualidade: automática. O YouTube escolhe pela internet de cada um, sem atrapalhar os outros.</p>
           </div>
         )}
         {blocked && (
@@ -333,11 +396,23 @@ function Dock({ state, sessionId }: { state: WatchState; sessionId: string }) {
         {!mini && (
           <button
             type="button"
+            className="icon-btn"
+            aria-expanded={panel === "settings"}
+            aria-label="Velocidade, legenda e qualidade"
+            title="Velocidade, legenda e qualidade"
+            onClick={() => toggle("settings")}
+          >
+            <Settings size={18} />
+          </button>
+        )}
+        {!mini && (
+          <button
+            type="button"
             className="icon-btn watch-queue-btn"
-            aria-expanded={queueOpen}
+            aria-expanded={panel === "queue"}
             aria-label={`Adicionar vídeo e ver a fila${state.queue.length ? ` (${state.queue.length} na fila)` : ""}`}
             title="Adicionar vídeo e ver a fila"
-            onClick={() => setQueueOpen(!queueOpen)}
+            onClick={() => toggle("queue")}
           >
             <ListPlus size={18} />
             {state.queue.length > 0 && <span className="watch-queue-count">{state.queue.length}</span>}

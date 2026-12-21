@@ -383,7 +383,7 @@ export interface WatchItem {
  * Estado sincronizado do "Assistir juntos" de um canal de voz.
  *
  * A posição nunca é transmitida como "tempo atual": ela é derivada do relógio
- * do servidor. Tocando: posição = (agora - startedAt) / 1000. Pausado: pausedPosition.
+ * do servidor. Tocando: posição = (agora - startedAt) / 1000 × rate. Pausado: pausedPosition.
  * Assim, qualquer cliente que entre no meio calcula exatamente onde o vídeo está.
  */
 export interface WatchState {
@@ -397,10 +397,12 @@ export interface WatchState {
   current: WatchItem | null;
   queue: WatchItem[];
   playing: boolean;
-  /** Epoch (ms, relógio do servidor) em que a posição 0 teria ocorrido. */
+  /** Epoch (ms, relógio do servidor) em que a posição 0 teria ocorrido, na velocidade atual. */
   startedAt: number;
   /** Posição em segundos enquanto pausado. */
   pausedPosition: number;
+  /** Velocidade, igual para todos (senão cada um ficaria num ponto do vídeo). Um de WATCH_RATES. */
+  rate: number;
   version: number;
 }
 

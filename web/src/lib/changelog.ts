@@ -13,6 +13,13 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    id: 41, // 2026-12-20
+    novidades: [
+      "Assistir juntos: a engrenagem do player muda a velocidade (para todos) e a legenda (só para você). A qualidade é automática: o YouTube escolhe pela internet de cada um.",
+    ],
+    correcoes: ["A legenda do Assistir juntos não liga mais sozinha."],
+  },
+  {
     id: 40, // 2026-12-20
     novidades: [
       "As chamadas nas conversas e nos grupos agora ficam no histórico, como no Discord: quem ligou e quanto durou. Se você não entrou, aparece \"Você perdeu uma chamada\".",

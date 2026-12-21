@@ -136,6 +136,26 @@ describe("reduceWatch", () => {
     expect(s.sessionId).toBe("c"); // sessão nova, outra identidade
   });
 
+  it("velocidade: muda sem pular, vale para retomar, seek e o próximo vídeo, e volta a 1 no fim", () => {
+    let s = withItems("a", "b"); // tocando desde 1_000
+    s = reduceWatch(s, { kind: "rate", rate: 2 }, 11_000);
+    expect(watchPositionAt(s, 11_000)).toBe(10);
+    expect(watchPositionAt(s, 16_000)).toBe(20);
+
+    s = reduceWatch(s, { kind: "pause" }, 16_000);
+    s = reduceWatch(s, { kind: "resume" }, 30_000);
+    expect(watchPositionAt(s, 31_000)).toBe(22);
+
+    s = reduceWatch(s, { kind: "seek", seconds: 100 }, 40_000);
+    expect(watchPositionAt(s, 41_000)).toBe(102);
+    expect(reduceWatch(s, { kind: "rate", rate: 2 }, 41_000)).toBe(s);
+
+    s = reduceWatch(s, { kind: "skip" }, 50_000);
+    expect(s.rate).toBe(2);
+    s = reduceWatch(s, { kind: "skip" }, 51_000);
+    expect(s.rate).toBe(1);
+  });
+
   it("encerrar (clear) acaba a sessão", () => {
     const s = reduceWatch(withItems("a", "b"), { kind: "clear" }, 2_000);
     expect(s).toMatchObject({ sessionId: null, current: null, queue: [], playing: false });

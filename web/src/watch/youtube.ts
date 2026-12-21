@@ -11,7 +11,17 @@ export interface YTPlayer {
   getDuration(): number;
   getPlayerState(): number;
   getVideoData?(): { video_id?: string };
+  getPlaybackRate(): number;
+  setPlaybackRate(rate: number): void;
+  /** Módulo de legendas: fora da documentação oficial, mas é o que o próprio player do YouTube usa. */
+  getOption(module: "captions", option: "tracklist"): CaptionTrack[] | undefined;
+  setOption(module: "captions", option: "track", value: { languageCode?: string }): void;
   destroy(): void;
+}
+
+export interface CaptionTrack {
+  languageCode: string;
+  displayName: string;
 }
 
 export const YT_STATE = {
@@ -37,6 +47,8 @@ interface YTNamespace {
         onStateChange?: (e: { data: number; target: YTPlayer }) => void;
         onError?: (e: { data: number }) => void;
         onAutoplayBlocked?: () => void;
+        /** O módulo de legendas carregou (a cada vídeo): a lista de faixas já está disponível. */
+        onApiChange?: () => void;
       };
     },
   ) => YTPlayer;

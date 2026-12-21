@@ -5125,10 +5125,44 @@ svg[data-forced] {
   border-radius: var(--r-md);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
 }
+/* engrenagem: velocidade (para todos), legenda (só sua) e o aviso da qualidade, no canto como a do YouTube */
+.watch-settings {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: grid;
+  gap: 10px;
+  width: min(280px, calc(100% - 16px));
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--panel);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  font-size: 13px;
+}
+.watch-dock:fullscreen .watch-settings {
+  bottom: 92px; /* acima dos controles, que flutuam sobre o vídeo */
+}
+.watch-settings label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.watch-settings small,
+.watch-settings p {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 400;
+}
+.watch-settings select {
+  padding: 6px 8px;
+}
 .watch-queue-btn {
   position: relative;
 }
-.watch-queue-btn[aria-expanded="true"] {
+.watch-controls [aria-expanded="true"] {
   background: var(--panel-2);
   color: var(--text);
 }
